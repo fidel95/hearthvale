@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BUILDINGS_BY_ID, BUILDING_TYPES, PRIZE_TYPES } from './buildings'
 import { FESTIVALS, festivalAt, weekAt, weeklyChallenges } from './eventData'
 import { GameState } from './GameState'
@@ -19,6 +19,12 @@ function town() {
 }
 
 describe('Town events', () => {
+  // These tests are set during the fall festival. The game also asks the real
+  // clock what day it is (Date.now()), so pin that clock to the same day, or
+  // the tests stop passing once the real calendar moves on to winter.
+  beforeEach(() => vi.useFakeTimers({ now: OCT, toFake: ['Date'] }))
+  afterEach(() => vi.useRealTimers())
+
   it('follow the real calendar: a festival each season, winter across the new year', () => {
     expect(festivalAt(OCT).festival.id).toBe('fall')
     expect(festivalAt(new Date(2027, 0, 10).getTime()).key).toBe('winter-2026')
