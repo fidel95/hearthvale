@@ -363,9 +363,12 @@ removed, and gives City two hooks:
   sine waves), not stored data, so every world has the same coast. City
   refuses to build on water; walkers won't walk on it; an all-sea lot isn't for
   sale; a building marked `onShore` (the Dock) needs two sea tiles along its
-  edges. LandView draws grass up to the shore, a beach and the sea (strips with
-  vertices that rise and fall each frame; `flatShading` means no normals to
-  recompute).
+  edges. LandView draws grass up to the shore, and `coast.ts` the beach, the
+  foam and the sea. They follow `shoreZ(x)`, a smooth curve through the
+  staircase of whole tiles that never comes inland of it (so the rules and
+  the picture agree about every land tile). The sea is colored by depth, and
+  its waves are moved in its shader (`onBeforeCompile`), with no work per
+  vertex on the main thread.
 - **Goods.** City keeps a goods count (like coins) and a storage capacity
   (100 + each building's `storage`). `collect` on a shop with `goodsPerSale`
   needs that many goods and uses them. `harvest` puts goods into storage if the

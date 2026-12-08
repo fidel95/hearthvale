@@ -1,4 +1,4 @@
-import type { Tile } from './grid'
+import { GRID_SIZE, type Tile } from './grid'
 
 // The shape of the world: where the land ends and the sea begins.
 // The coast runs along the south of the world (high z), wavy rather than
@@ -14,6 +14,36 @@ export function coastZ(x: number): number {
 
 export function isWater(tile: Tile): boolean {
   return tile.z >= coastZ(tile.x)
+}
+
+// ---- The shoreline, as drawn
+
+// coastZ works in whole tiles, so the shore it describes is a staircase. The
+// rules keep using it (a tile is either land or sea), but the sea and the
+// beach are drawn along a smooth curve instead: shoreZ gives, for any x along
+// the coast (in tiles, fractions too), the z where the water begins.
+//
+// The curve runs through the staircase's outer corners and is then smoothed.
+// It never comes inland of the staircase, so every land tile stays dry: only
+// a corner of a sea tile here and there becomes sand.
+
+// The coast carries on past the world's sides as it was at the edge.
+const coastAt = (column: number) => coastZ(Math.max(0, Math.min(GRID_SIZE - 1, column)))
+// The staircase's outer corner on the line between two columns: the deeper of the two.
+const outerCorner = (edge: number) => Math.max(coastAt(edge - 1), coastAt(edge))
+// A corner tucked in below both of its neighbors (a one-tile notch) is eased
+// out toward them, or the curve would have to kink into it and out again.
+const shoreCorner = (edge: number) => Math.max(outerCorner(edge), (outerCorner(edge - 1) + outerCorner(edge + 1)) / 2 - 0.25)
+
+export function shoreZ(x: number): number {
+  const i = Math.floor(x)
+  const t = x - i
+  // A Catmull-Rom curve: a smooth curve that passes through every point,
+  // shaped by the point before and the point after.
+  const [p0, p1, p2, p3] = [i - 1, i, i + 1, i + 2].map(shoreCorner)
+  const smooth = 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t)
+  // Curves can bulge a little between points: never let it reach the land.
+  return Math.max(smooth, coastAt(i))
 }
 
 // ---- The Highlands

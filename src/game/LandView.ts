@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js'
 import type { City } from './City'
+import { createBeach, createFoam, createSea, type WaveClock } from './coast'
 import {
   GRID_SIZE,
   LOTS_PER_SIDE,
@@ -19,16 +20,17 @@ import { grassTint } from './seasons'
 import { RIVER, RIVER_HALF_WIDTH, coastZ, isRock, isWater, riverDistance } from './terrain'
 
 // Draws the ground: the whole world as muted land, the lots the town owns as
-// lush grass (a tile grid shows while building), a sandy beach along the coast, the sea with
-// gentle waves, the Highlands' river between sandy banks, and a "for sale" sign on every lot you could buy next. The
-// land is rebuilt whenever it changes (rare), so it can be simple.
+// lush grass (a tile grid shows while building), the coast (the sea, the beach
+// and the foam: coast.ts), the Highlands' river between sandy banks, and a
+// "for sale" sign on every lot you could buy next. The land is rebuilt
+// whenever it changes (rare), so it can be simple.
 
 // Owned grass is a natural lawn: greens that drift softly across the land,
 // with darker and sunnier patches. Land beyond the town is a paler green,
 // still clearly not yours.
 const GRID_FAINT = 0.28
 const GRID_STRONG = 0.6 // while building, so every tile is easy to see
-const COLORS = { owned: ['#69c055', '#93db6e', '#4ea544'], unowned: '#a8dc8c', grid: '#ffffff', sand: '#f6e3a4', sea: '#2fa3e0', river: '#3cb0e6', bank: '#d8c68e' }
+const COLORS = { owned: ['#69c055', '#93db6e', '#4ea544'], unowned: '#a8dc8c', grid: '#ffffff', river: '#3cb0e6', bank: '#d8c68e' }
 
 // Smooth noise (0 to 1) over the ground, so the grass varies gently instead
 // of tile by tile: a few overlapping waves at different angles.
@@ -40,9 +42,6 @@ function grassNoise(x: number, z: number): number {
     Math.sin(x * 1.9 + z * 1.6) * 0.1
   return Math.min(1, Math.max(0, n * 0.75 + 0.5))
 }
-// How far the sea reaches past the edges of the world, so it fades into the distance.
-const SEA_BEYOND = 40
-
 // The lawn's texture: thousands of short blades, a little lighter or darker
 // than a light gray, which the grass colors tint green. One texture covers
 // LAWN_REPEAT tiles each way and repeats, its blades wrapped at the edges so
@@ -100,7 +99,8 @@ export class LandView {
   private edge: THREE.Mesh | null = null
   private grid: THREE.LineSegments | null = null
   private signs = new Map<string, CSS2DObject>()
-  private sea: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
+  // The time the sea's waves and the foam are drawn at (coast.ts).
+  private waves: WaveClock = { value: 0 }
   private gridVisible = true
   private gridStrong = false
   // With reduced motion the sea holds still.
@@ -138,8 +138,7 @@ export class LandView {
     scene.add(world)
     this.scenery = new Scenery(scene)
     this.lawn = new Scenery(scene, { lawn: true })
-    this.sea = this.createSea()
-    scene.add(this.sea, this.createBeach(), this.createRiver(RIVER_HALF_WIDTH + 0.4, COLORS.bank, 0.009), this.createRiver(RIVER_HALF_WIDTH + 0.1, COLORS.river, 0.013))
+    scene.add(createSea(this.waves), createBeach(), createFoam(this.waves), this.createRiver(RIVER_HALF_WIDTH + 0.4, COLORS.bank, 0.009), this.createRiver(RIVER_HALF_WIDTH + 0.1, COLORS.river, 0.013))
 
     city.onChange((event) => {
       if (event.kind === 'land') this.rebuild()
@@ -344,37 +343,10 @@ export class LandView {
     ;(this.grid.material as THREE.LineBasicMaterial).opacity = strong ? GRID_STRONG : GRID_FAINT
   }
 
-  // Called every frame: a slow swell across the sea.
+  // Called every frame: the sea's swell and the foam move on (the graphics
+  // card does the moving, in coast.ts's shaders; this just tells them the time).
   update(seconds: number) {
-    if (this.calmSea) seconds = 0
-    const pos = this.sea.geometry.getAttribute('position') as THREE.BufferAttribute
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i)
-      const z = pos.getZ(i)
-      // Kept above the ground plane (y = 0) even in the troughs.
-      pos.setY(i, 0.06 + 0.03 * Math.sin(seconds * 1.2 + x * 0.6 + z * 0.4))
-    }
-    // flatShading works out lighting per triangle on the GPU, so moving the
-    // vertices is enough: no need to recompute normals every frame.
-    pos.needsUpdate = true
-  }
-
-  // The sea: one strip per world column, from the coast out past the world's
-  // edge, cut into 1-tile segments so the waves have vertices to move.
-  private createSea() {
-    const strips: THREE.BufferGeometry[] = []
-    for (let x = -SEA_BEYOND; x < GRID_SIZE + SEA_BEYOND; x++) {
-      const from = x >= 0 && x < GRID_SIZE ? coastZ(x) : coastZ(Math.max(0, Math.min(GRID_SIZE - 1, x)))
-      const length = GRID_SIZE + SEA_BEYOND - from
-      const start = tileToWorld({ x, z: from })
-      strips.push(new THREE.PlaneGeometry(1, length, 1, length).rotateX(-Math.PI / 2).translate(start.x, 0, start.z - 0.5 + length / 2))
-    }
-    const geometry = mergeGeometries(strips)
-    for (const g of strips) g.dispose()
-    return new THREE.Mesh(
-      geometry,
-      new THREE.MeshStandardMaterial({ color: COLORS.sea, roughness: 0.35, metalness: 0.1, flatShading: true }),
-    )
+    this.waves.value = this.calmSea ? 0 : seconds
   }
 
   // The river (or its banks, a little wider): a ribbon along its line, flat
@@ -406,28 +378,6 @@ export class LandView {
     geometry.computeVertexNormals()
     const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.4, side: THREE.DoubleSide }))
     mesh.receiveShadow = true
-    return mesh
-  }
-
-  // Sand on every land tile that touches the sea.
-  private createBeach() {
-    const tiles: THREE.BufferGeometry[] = []
-    for (let x = 0; x < GRID_SIZE; x++) {
-      for (let z = coastZ(x) - 2; z < coastZ(x); z++) {
-        const tile = { x, z }
-        const touches = [
-          { x: x + 1, z },
-          { x: x - 1, z },
-          { x, z: z + 1 },
-        ].some(isWater)
-        if (!touches) continue
-        const c = tileToWorld(tile)
-        tiles.push(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(c.x, 0.012, c.z))
-      }
-    }
-    const mesh = new THREE.Mesh(mergeGeometries(tiles), new THREE.MeshStandardMaterial({ color: COLORS.sand }))
-    mesh.receiveShadow = true
-    for (const g of tiles) g.dispose()
     return mesh
   }
 

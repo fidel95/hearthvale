@@ -360,16 +360,26 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
 
 ## Stage 8: the coast, goods and docks
 
-**Files:** `terrain.ts`, `LandView.ts` (sea, beach), `ShipView.ts`, `Docks.ts`,
+**Files:** `terrain.ts`, `coast.ts` (sea, beach, foam), `ShipView.ts`, `Docks.ts`,
 `ui/DockPanel.ts`, `City.ts` (goods), `Taxes.ts` (inventory), `supply.test.ts`
 
 - **Procedural terrain.** The coast is `46 + 2·sin(x/5) + sin(x/2.3 + 1)`.
   Two waves of different lengths look natural, and because it's a formula, not
   random, every world and every test sees the same coast.
-- **Animating vertices.** The sea is strips of quads whose vertices move up and
-  down each frame. With `flatShading`, lighting comes from each triangle's
-  shape on the GPU, so there are no normals to recompute. Boats sample the
-  same wave formula so they ride the swell.
+- **Animating vertices, on the graphics card.** The sea is a sheet of points
+  whose height follows a wave formula. At first JavaScript moved every point
+  each frame; now a few lines added to three.js's own shader
+  (`onBeforeCompile`) do it on the GPU, which is built for exactly that, and
+  JavaScript only passes in the time. With `flatShading`, lighting comes from
+  each triangle's shape on the GPU, so there are no normals to recompute.
+  Boats use the same wave formula so they ride the swell.
+- **The rules and the picture can differ.** The rules need whole tiles (a tile
+  is land or sea), which makes a staircase coast. The drawing follows a smooth
+  curve through the staircase's outer corners (`shoreZ`), which never comes
+  inland of it, so no building ever stands in the water. A test checks that.
+- **Color carries depth.** Turquoise shallows, a darker blue further out, wet
+  sand at the water's edge and a band of foam that runs up the sand and back
+  read as "water" far better than one flat blue.
 - **Position as a function of time.** A cargo ship's position is computed from
   `orderedAt` and `arrivesAt` and the clock, not moved a little each frame.
   It's in the right place after a reload, or after an hour away, for free.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BUILDINGS_BY_ID } from './buildings'
 import { City } from './City'
 import { GRID_SIZE, footprintTiles } from './grid'
-import { HIGHLANDS_X, PEAKS, coastZ, isRiver, isRock, isWater, nearMountain } from './terrain'
+import { HIGHLANDS_X, PEAKS, coastZ, isRiver, isRock, isWater, nearMountain, shoreZ } from './terrain'
 import { SaveSystem } from './SaveSystem'
 import { GameState } from './GameState'
 
@@ -27,6 +27,16 @@ describe('the coast', () => {
     expect(city.canPlace(cottage, { x, z: shore - 4 })).toBe(true)
     // Lot row 5 (tiles 50–59) is all sea.
     expect(city.canBuyLot({ x: 2, z: 5 })).toBe(false)
+  })
+
+  it('is drawn as a smooth curve that never covers a land tile and stays close to the tiles', () => {
+    for (let x = -5; x < GRID_SIZE + 5; x += 0.05) {
+      const column = Math.max(0, Math.min(GRID_SIZE - 1, Math.floor(x)))
+      expect(shoreZ(x)).toBeGreaterThanOrEqual(coastZ(column)) // land stays dry
+      expect(shoreZ(x)).toBeLessThanOrEqual(coastZ(column) + 2) // never far out to sea
+    }
+    // Smooth: no sudden jumps from one point to the next.
+    for (let x = 0; x < GRID_SIZE; x += 0.05) expect(Math.abs(shoreZ(x + 0.05) - shoreZ(x))).toBeLessThan(0.15)
   })
 })
 
