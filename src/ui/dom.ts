@@ -1,12 +1,17 @@
 import type { Player } from '../game/Player'
+import { withIcons } from './icons'
 
-// Tiny helpers for building UI with plain DOM calls. Setting textContent
-// (never innerHTML) means text is always shown as text, never run as HTML.
+// Tiny helpers for building UI with plain DOM calls. Text goes in as text
+// (never innerHTML), so it's always shown as text, never run as HTML.
 
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = '') {
   const node = document.createElement(tag)
   node.className = className
-  node.textContent = text
+  // The coin, goods, energy and star emoji become the game's own icons
+  // (icons.ts), to match the top bar. A menu's option can only show plain
+  // text, so it keeps the emoji.
+  if (tag === 'option') node.textContent = text
+  else node.append(withIcons(text))
   return node
 }
 

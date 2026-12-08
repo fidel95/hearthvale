@@ -18,6 +18,7 @@ import {
 import { Scenery, meadow, woodland } from './scenery'
 import { grassTint } from './seasons'
 import { RIVER, RIVER_HALF_WIDTH, coastZ, isRock, isWater, riverDistance } from './terrain'
+import { icon, setText } from '../ui/icons'
 
 // Draws the ground: the whole world as muted land, the lots the town owns as
 // lush grass (a tile grid shows while building), the coast (the sea, the beach
@@ -419,9 +420,7 @@ export class LandView {
     const el = document.createElement('button')
     el.className = 'land-sign'
     el.title = 'Land for sale'
-    const tag = document.createElement('span')
-    tag.className = 'land-sign-tag'
-    tag.textContent = '🏷️'
+    const tag = icon('tag')
     const price = document.createElement('span')
     price.className = 'land-sign-price'
     el.append(tag, price)
@@ -435,10 +434,9 @@ export class LandView {
 
   private refreshSigns() {
     const price = this.city.nextLotPrice
-    const text = `🪙 ${price.toLocaleString()}`
     for (const sign of this.signs.values()) {
-      const shown = sign.element.querySelector('.land-sign-price')!
-      if (shown.textContent !== text) shown.textContent = text
+      // Redrawn only when the price changes (this runs whenever coins change).
+      setText(sign.element.querySelector('.land-sign-price')!, `🪙 ${price.toLocaleString()}`)
       // Read out in full by screen readers, which don't see the tag's picture.
       sign.element.setAttribute('aria-label', `Land for sale: ${price.toLocaleString()} coins`)
       sign.element.classList.toggle('unaffordable', this.city.coins < price)

@@ -51,6 +51,18 @@ button {
   color: inherit;
 }
 
+/* ---- The game's own icons (icons.ts) ----
+   A little bigger than the text around them, like the emoji they replaced,
+   so wherever an emoji was sized by font-size, the icon is too. */
+.icon {
+  display: inline-block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.22em;
+  overflow: visible; /* outlines can reach a hair past the 24 × 24 grid */
+}
+
 /* ---- HUD layout ----
    The HUD covers the screen but lets taps fall through to the map, except on
    its bars and buttons. The map stays visible between the top bar and the
@@ -166,6 +178,11 @@ button {
   filter: drop-shadow(0 2px 0 rgba(150, 90, 0, 0.35));
 }
 
+.chip-level .icon {
+  width: 1em;
+  height: 1em;
+}
+
 .chip-level .chip-value {
   position: absolute;
   left: 1px;
@@ -220,6 +237,7 @@ button {
 
 .chip-settings {
   padding: 4px 9px;
+  color: #7a5634; /* the icon's color (it draws in currentColor) */
 }
 
 .chip.bump {
@@ -684,7 +702,15 @@ button {
   scale: 1.1;
 }
 
-/* Bubble colors by what they ask for: gold coins, green "plant", white "harvest", grey "withered". */
+/* Bubble colors by what they ask for: gold-ringed coins, green "plant", white "harvest", grey "withered". */
+/* Coins: a cream bubble with a gold ring, so the gold coin inside stands out
+   (a gold coin on a gold bubble was hard to see). */
+.bubble-coins .bubble-face,
+.bubble-coins .bubble-face::after {
+  background: #fffaf0;
+  border-color: #f5b72a;
+}
+
 .bubble-plant .bubble-face,
 .bubble-plant .bubble-face::after {
   background: #c9ecb4;
@@ -1803,8 +1829,12 @@ button {
 .labels.far .land-sign {
   padding: 3px;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1;
+}
+
+.labels.far .land-sign .icon {
+  display: block;
 }
 
 .labels.far .land-sign-price {

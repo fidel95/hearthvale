@@ -8,6 +8,7 @@ import { QUESTS, type Quests } from '../game/quests'
 import { expansionQuest } from '../game/land'
 import { PROPERTY_TAX_RATE } from '../game/taxRules'
 import { coins, el } from './dom'
+import { setText } from './icons'
 import { Sheet, button } from './Sheet'
 
 // The window for buying a lot of land: what it costs, what it needs, and what
@@ -65,7 +66,7 @@ export class LandPanel {
     buyMaterials.hidden = !short || tooLow
     this.sheet.setButtons(buyMaterials, this.buy)
     this.buy.disabled = !result.ok
-    this.buy.textContent = result.ok
+    setText(this.buy, result.ok
       ? `Buy for ${coins(price)}`
       : result.reason === 'level'
         ? `Reach level ${level} first`
@@ -73,7 +74,7 @@ export class LandPanel {
           ? `Finish the quest “${result.quest}” first`
         : result.reason === 'coins'
           ? 'Not enough coins'
-          : `Needs ${materialsText(missing)} more`
+          : `Needs ${materialsText(missing)} more`)
     this.sheet.open()
   }
 

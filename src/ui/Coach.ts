@@ -1,5 +1,6 @@
 import type { Tutorial } from '../game/tutorial'
 import { el } from './dom'
+import { withIcons } from './icons'
 
 // The tutorial's card: one instruction at a time, just above the toolbar,
 // with a way to skip the rest.
@@ -20,7 +21,8 @@ export class Coach {
       const step = tutorial.current
       this.card.hidden = step === null
       if (!step) return
-      this.text.textContent = step.text
+      // "Tap the 🪙 over your Cottage" shows the same coin as the bubble.
+      this.text.replaceChildren(withIcons(step.text))
       this.next.hidden = !step.info // steps that only explain something need a "Got it"
     }
     tutorial.onChange(show)

@@ -1,6 +1,7 @@
 import { INCOME_LABELS, SPENDING_LABELS, OPERATING, type Finances, type IncomeSource, type Month, type Spending, type Totals } from '../game/Finances'
 import { MONTH_NAMES, type GameClock } from '../game/GameClock'
 import { coins, el } from './dom'
+import { setText } from './icons'
 import { Sheet, button } from './Sheet'
 
 // The financial report: how the town is doing as a business. Income, running
@@ -113,7 +114,7 @@ export class FinancePanel {
       else bar.style.top = `${zero}%`
       col.append(bar, el('span', 'fin-month', MONTH_NAMES[m.index % 12][0]))
       const show = () => {
-        readout.textContent = describe(m, t)
+        setText(readout, describe(m, t))
         for (const c of plot.querySelectorAll('.fin-col')) c.classList.toggle('active', c === col)
       }
       col.addEventListener('pointerenter', show)
@@ -122,7 +123,7 @@ export class FinancePanel {
     })
     // The latest month's value, labeled directly.
     const latest = totals.at(-1)
-    if (latest) readout.textContent = `This month so far: profit ${signed(latest.profit)}. Tap a month to see its numbers.`
+    if (latest) setText(readout, `This month so far: profit ${signed(latest.profit)}. Tap a month to see its numbers.`)
     box.append(plot, readout)
     return box
   }

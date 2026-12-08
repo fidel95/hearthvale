@@ -73,7 +73,12 @@ bonuses, the rating), `Taxes`, `Docks`, `Inventory`, `Collections`,
 ## Screens and windows
 
 The HUD (`ui/Hud.ts`) is a top bar of stat chips, each also a button, and a
-bottom toolbar. Everything else is a **Sheet** or a **Modal** (`ui/Sheet.ts`):
+bottom toolbar. Their icons are the game's own (`ui/icons.ts`): small SVG
+drawings, so they look the same on every device, where emoji differ from one
+brand of phone to the next. The coin, goods, energy and star emoji in any text
+become the same icons too: `el()` and `setText()` pass text through
+`withIcons()`, which swaps each of those emoji for its icon (with a label for
+screen readers). Everything else is a **Sheet** or a **Modal** (`ui/Sheet.ts`):
 
 - A Sheet slides up from the bottom (a drawer on the right on wide screens)
   and leaves the city visible. Only one is open at a time, and tapping the map
@@ -586,7 +591,8 @@ context, those numbers can't lift a label above the HUD or a window.
   `Taxes.test.ts`, and explain it in `docs/TAXES.md` and the in-game explainer
   (`TaxPanel.explainer`).
 - **A new HUD element:** add it in `Hud.ts`, use `el()` from `ui/dom.ts`
-  (which sets `textContent`, never `innerHTML`), style it in `style.css`, and
+  (which adds text as text, never `innerHTML`), and `setText()` from
+  `ui/icons.ts` for text that changes; style it in `style.css`, and
   remember `.hud` has `pointer-events: none`, so interactive elements need
   `pointer-events: auto`.
 

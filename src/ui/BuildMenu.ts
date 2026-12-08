@@ -6,6 +6,7 @@ import type { Player } from '../game/Player'
 import type { UnlockSystem } from '../game/UnlockSystem'
 import { UTILITIES, UTILITY_INFO } from '../game/utilityRules'
 import { el, timeSpan } from './dom'
+import { setText } from './icons'
 import { Sheet, button } from './Sheet'
 import { PARADE } from '../game/Army'
 import { PRODUCTS, inputsText, soldBy } from '../game/products'
@@ -210,10 +211,11 @@ export class BuildMenu {
       card.classList.toggle('locked', locked)
       card.classList.toggle('unaffordable', !locked && !check.ok)
       card.classList.toggle('new', !locked && type.unlockLevel === this.player.level && this.player.level > 1)
-      price.textContent = locked ? `🔒 Level ${type.unlockLevel}` : this.placement.freeBuild ? 'Free' : `🪙 ${type.cost.toLocaleString()}`
+      setText(price, locked ? `🔒 Level ${type.unlockLevel}` : this.placement.freeBuild ? 'Free' : `🪙 ${type.cost.toLocaleString()}`)
       // The price tag already says it's locked.
-      status.textContent = locked ? '' : (check.problems[0] ?? '')
-      status.hidden = status.textContent === ''
+      const problem = locked ? '' : (check.problems[0] ?? '')
+      setText(status, problem)
+      status.hidden = problem === ''
     }
     if (this.chosen) this.choose(this.chosen)
   }

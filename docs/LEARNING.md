@@ -701,6 +701,13 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
 - **Draw less when there's less room.** HTML labels stay the same size on
   screen however far you zoom out, so a zoomed-out town disappears under its
   bubbles. One class on the labels layer (`far`) lets the CSS shrink them.
+- **Your own icons.** Emoji are drawn by the device, so the same 🪙 is gold on
+  one phone and silver on another. `icons.ts` draws the game's icons as SVG:
+  shapes described in text (circles, paths), sharp at any size, colored like
+  the game. Sized in `em`, an icon is as big as the text around it, so the
+  font sizes that sized the emoji size the icons too. `withIcons()` swaps the
+  coin, goods, energy and star emoji in any text for the icons, so a pop-up,
+  a price and the top bar all show the same coin.
 - **Ship through CI.** The deploy workflow runs the tests before building, so a
   failing test blocks a release.
 

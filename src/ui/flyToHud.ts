@@ -2,13 +2,15 @@
 // in an arc up to their counter in the top bar, which bumps as they land.
 // Plain DOM and the Web Animations API, so it costs nothing in the 3D scene.
 
+import { withIcons } from './icons'
+
 export function flyToHud(from: { x: number; y: number }, icon: string, target: HTMLElement, count = 3, onArrive?: () => void) {
   const to = target.getBoundingClientRect()
   const end = { x: to.left + 18, y: to.top + to.height / 2 }
   for (let i = 0; i < count; i++) {
     const el = document.createElement('div')
     el.className = 'fly-icon'
-    el.textContent = icon
+    el.append(withIcons(icon))
     document.body.append(el)
     // Each one bursts out a little differently, then curves up to the counter.
     const spread = { x: (Math.random() - 0.5) * 70, y: -30 - Math.random() * 40 }

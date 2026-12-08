@@ -4,6 +4,7 @@ import { sizeOf, type PlacedBuilding } from './City'
 import type { CityView } from './CityView'
 import { footprintCenter } from './grid'
 import type { IncomeView } from './IncomeView'
+import { setText } from '../ui/icons'
 
 // The small menu that floats above a selected building: its name, what it's
 // doing right now, and buttons for what you can do with it. It's an HTML
@@ -65,8 +66,9 @@ export class ContextMenu {
     if (!b) return
     this.label.position.copy(footprintCenter(b.tile, sizeOf(b))).setY(this.cityView.topOf(b.id) + 0.3)
     const [title, status] = this.incomeView.describe(b, now)
-    if (this.title.textContent !== title) this.title.textContent = title
-    if (this.status.textContent !== status) this.status.textContent = status
+    // Only touches the page when the words change (this runs every frame).
+    setText(this.title, title)
+    setText(this.status, status)
     this.status.hidden = status === ''
   }
 }

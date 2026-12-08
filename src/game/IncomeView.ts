@@ -14,6 +14,7 @@ import { repairCost } from './Disasters'
 import { PRODUCTS, inputsText, soldBy } from './products'
 import { MARKET_ID } from './market'
 import { UTILITY_INFO, shortIcons } from './utilityRules'
+import { setText, withIcons } from '../ui/icons'
 
 // Labels floating over buildings: bubbles that say "tap me" (coins to
 // collect, crops to harvest, plots to plant), "+15" pop-ups and the hover
@@ -171,10 +172,11 @@ export class IncomeView {
     // Sit above the bubble instead of covering it.
     this.info.element.classList.toggle('over-bubble', this.bubbles.has(b.id))
     const [title, status] = this.describe(b, now)
-    // Only touch the DOM when the text changes; rewriting it every frame is wasteful.
+    // setText only touches the page when the text changes; rewriting it every
+    // frame would be wasteful.
     const [titleEl, lineEl] = this.info.element.children as unknown as [HTMLElement, HTMLElement]
-    if (titleEl.textContent !== title) titleEl.textContent = title
-    if (lineEl.textContent !== status) lineEl.textContent = status
+    setText(titleEl, title)
+    setText(lineEl, status)
     lineEl.hidden = status === ''
   }
 
@@ -267,7 +269,8 @@ export class IncomeView {
     el.className = `bubble bubble-${kind}`
     const face = document.createElement('span')
     face.className = 'bubble-face'
-    face.textContent = icon
+    // The game's own coin and crate pictures where the bubble asks for them.
+    face.append(withIcons(icon))
     el.append(face)
     el.title = { coins: 'Collect', plant: 'Plant a crop', harvest: 'Harvest', withered: 'Clear the withered crop', stock: 'Restock', cargo: 'Unload', build: 'Finish building', noroad: 'Needs a road' }[kind]
     el.addEventListener('click', () => this.onTap(building))
@@ -290,7 +293,7 @@ export class IncomeView {
   popup(building: PlacedBuilding, text: string, variant: 'coins' | 'note' | 'xp' | 'goods' = 'coins') {
     const el = document.createElement('div')
     el.className = `popup popup-${variant}`
-    el.textContent = text
+    el.append(withIcons(text))
     const popup = new CSS2DObject(el)
     popup.center.set(0.5, 1)
     popup.position.copy(this.abovePoint(building))

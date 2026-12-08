@@ -6,6 +6,7 @@ import type { Services } from '../game/Services'
 import { shortIcons } from '../game/utilityRules'
 import { PRODUCTS, PRODUCT_IDS } from '../game/products'
 import { duration, el } from './dom'
+import { icon, setText, type IconName } from './icons'
 
 // The HUD is built around the city: a slim bar of stats along the top, a
 // toolbar along the bottom, hints and messages under the top bar, and the map
@@ -52,13 +53,15 @@ export interface HudCallbacks {
 }
 
 // A top-bar stat: an icon, a value, and an optional extra shown on wider screens.
-function chip(icon: string, label: string, onClick: () => void) {
+function chip(picture: IconName, label: string, onClick: () => void) {
   const button = el('button', 'chip')
   button.setAttribute('aria-label', label)
   button.title = label
   const value = el('span', 'chip-value')
   const extra = el('span', 'chip-extra')
-  button.append(el('span', 'chip-icon', icon), value, extra)
+  const bubble = el('span', 'chip-icon')
+  bubble.append(icon(picture))
+  button.append(bubble, value, extra)
   button.addEventListener('click', onClick)
   return { button, value, extra }
 }
@@ -90,17 +93,17 @@ export class Hud {
     const hud = el('div', 'hud')
 
     // ---- Top bar
-    this.coins = chip('🪙', 'Coins and finances', callbacks.onOpenFinances)
-    this.goods = chip('📦', 'Goods and inventory', callbacks.onOpenInventory)
-    this.people = chip('👥', 'Population and services', callbacks.onOpenTown)
-    this.energy = chip('⚡', 'Energy', () => {
+    this.coins = chip('coin', 'Coins and finances', callbacks.onOpenFinances)
+    this.goods = chip('crate', 'Goods and inventory', callbacks.onOpenInventory)
+    this.people = chip('people', 'Population and services', callbacks.onOpenTown)
+    this.energy = chip('bolt', 'Energy', () => {
       const next = player.nextEnergyAt(Date.now())
       this.toast(
         `Energy: ${player.energy(Date.now())} of ${player.maxEnergy}. Collecting, harvesting, planting and unloading a ship use 1; unloading a cargo plane uses 2. ${next ? `Next in ${duration(next - Date.now())}.` : 'Full!'}`,
       )
     })
-    this.level = chip('⭐', 'Level and quests', callbacks.onOpenQuests)
-    this.date = chip('📅', 'Calendar and taxes', callbacks.onOpenTaxes)
+    this.level = chip('star', 'Level and quests', callbacks.onOpenQuests)
+    this.date = chip('calendar', 'Calendar and taxes', callbacks.onOpenTaxes)
     this.date.button.classList.add('chip-date')
     // Each counter's icon sits in a bubble of its own color (style.css).
     this.coins.button.classList.add('chip-coins')
@@ -115,18 +118,19 @@ export class Hud {
     month.append(this.monthBar)
     this.date.button.append(month)
     // Small icon buttons, each with a label for screen readers and a tooltip.
-    const iconButton = (icon: string, label: string, onClick: () => void) => {
-      const b = el('button', 'chip chip-settings', icon)
+    const iconButton = (picture: IconName, label: string, onClick: () => void) => {
+      const b = el('button', 'chip chip-settings')
+      b.append(icon(picture))
       b.setAttribute('aria-label', label)
       b.title = label
       b.addEventListener('click', onClick)
       return b
     }
-    const recenter = iconButton('🎯', 'Back to my town (Home key)', callbacks.onRecenter)
-    const rotate = iconButton('🔄', 'Turn the view (Q and E keys, or twist two fingers)', callbacks.onRotate)
-    const help = iconButton('❓', 'Help', callbacks.onOpenHelp)
-    const settings = iconButton('⚙️', 'Settings', callbacks.onOpenSettings)
-    this.adminButton = iconButton('🛠️', 'Admin tools', callbacks.onOpenAdmin)
+    const recenter = iconButton('home', 'Back to my town (Home key)', callbacks.onRecenter)
+    const rotate = iconButton('rotate', 'Turn the view (Q and E keys, or twist two fingers)', callbacks.onRotate)
+    const help = iconButton('help', 'Help', callbacks.onOpenHelp)
+    const settings = iconButton('gear', 'Settings', callbacks.onOpenSettings)
+    this.adminButton = iconButton('wrench', 'Admin tools', callbacks.onOpenAdmin)
     this.adminButton.hidden = !import.meta.env.DEV
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Home' && !(e.target instanceof HTMLInputElement)) callbacks.onRecenter()
@@ -158,12 +162,12 @@ export class Hud {
     buy.addEventListener('click', () => builder.confirmPlacement())
     builder.onBuyChanged = (label) => {
       buy.hidden = label === null
-      buy.textContent = label ?? ''
+      setText(buy, label ?? '')
     }
     buy.hidden = true
     hint.append(hintText, placeInfo, buy, removeRoads, done)
     builder.onPlacementInfo = (text) => {
-      placeInfo.textContent = text ?? ''
+      setText(placeInfo, text ?? '')
       placeInfo.hidden = !text
     }
     hint.hidden = true
@@ -172,16 +176,18 @@ export class Hud {
 
     // ---- Bottom toolbar
     const toolbar = this.toolbar
-    const tools: [string, string, () => void][] = [
-      ['🔨', 'Build', callbacks.onOpenBuild],
-      ['📜', 'Quests', callbacks.onOpenQuests],
-      ['🎒', 'Inventory', callbacks.onOpenInventory],
-      ['🏆', 'Collections', callbacks.onOpenCollections],
-      ['🗺️', 'Map', callbacks.onOpenMap],
+    const tools: [IconName, string, () => void][] = [
+      ['hammer', 'Build', callbacks.onOpenBuild],
+      ['scroll', 'Quests', callbacks.onOpenQuests],
+      ['backpack', 'Inventory', callbacks.onOpenInventory],
+      ['trophy', 'Collections', callbacks.onOpenCollections],
+      ['map', 'Map', callbacks.onOpenMap],
     ]
-    for (const [icon, label, onClick] of tools) {
+    for (const [picture, label, onClick] of tools) {
       const b = el('button', label === 'Build' ? 'tool tool-build' : 'tool')
-      b.append(el('span', 'tool-icon', icon), el('span', 'tool-label', label))
+      const holder = el('span', 'tool-icon')
+      holder.append(icon(picture))
+      b.append(holder, el('span', 'tool-label', label))
       b.addEventListener('click', onClick)
       const badge = el('span', 'tool-badge')
       badge.hidden = true
@@ -191,7 +197,7 @@ export class Hud {
     }
 
     builder.onModeChange((mode) => {
-      hintText.textContent = hintFor(mode)
+      setText(hintText, hintFor(mode))
       hint.hidden = mode.kind === 'select'
       removeRoads.hidden = mode.kind !== 'removeRoads'
       done.textContent = mode.kind === 'removeRoads' ? 'Cancel' : 'Done'

@@ -12,6 +12,7 @@ import { HELP_REWARD, dayKey, planTown, type Neighbor } from './neighborData'
 import type { Neighbors } from './Neighbors'
 import { PeopleView } from './PeopleView'
 import { RoadView } from './RoadView'
+import { withIcons } from '../ui/icons'
 
 // A visit to a neighbor's town. It's a whole little world of its own: its own
 // scene, its own City (generated from the neighbor's seed by planTown), and the
@@ -103,7 +104,7 @@ export class Visit {
       el.className = 'bubble bubble-help'
       const face = document.createElement('span')
       face.className = 'bubble-face'
-      face.textContent = `🤝${HELP_ICONS[kind]}`
+      face.append(withIcons(`🤝${HELP_ICONS[kind]}`))
       el.append(face)
       el.title = `Help ${this.neighbor.name}`
       el.addEventListener('click', () => this.help(b))
@@ -154,7 +155,7 @@ export class Visit {
   private popup(b: PlacedBuilding, text: string) {
     const el = document.createElement('div')
     el.className = 'popup popup-coins'
-    el.textContent = text
+    el.append(withIcons(text))
     const popup = new CSS2DObject(el)
     popup.center.set(0.5, 1)
     popup.position.copy(footprintCenter(b.tile, sizeOf(b))).setY(1.2)

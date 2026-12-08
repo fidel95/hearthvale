@@ -1,6 +1,7 @@
 import type { SettingsStore } from '../game/settings'
 import type { Tips } from '../game/tips'
 import { el } from './dom'
+import { setText } from './icons'
 
 // A tip about a newer feature (tips.ts), in the tutorial card's spot and
 // style: one at a time, with "Got it" and a way to turn tips off.
@@ -21,7 +22,7 @@ export class TipCard {
       const tip = tips.current()
       shown = tip?.id ?? null
       this.card.hidden = !tip
-      if (tip) this.text.textContent = tip.text
+      if (tip) setText(this.text, tip.text)
     }
     ok.addEventListener('click', () => shown && tips.dismiss(shown))
     off.addEventListener('click', () => settings.set('tips', false))

@@ -3,6 +3,7 @@ import { CROP_TYPES, cropState, masteryBonus, profitPerMinute, type CropType } f
 import { PRODUCTS } from '../game/products'
 import type { Player } from '../game/Player'
 import { coins, el, outOfEnergyMessage, timeSpan } from './dom'
+import { setText } from './icons'
 import { isPlot } from '../game/buildings'
 import { IN_SEASON_BONUS, SEASON_INFO, seasonOf } from '../game/seasons'
 import { Sheet } from './Sheet'
@@ -66,7 +67,7 @@ export class CropPicker {
   private render() {
     const empty = this.emptyPlots().length
     this.allRow.hidden = empty < 2
-    this.allText.textContent = `Plant all ${empty} empty plots (⚡ 1 each)`
+    setText(this.allText, `Plant all ${empty} empty plots (⚡ 1 each)`)
 
     this.list.replaceChildren(
       ...CROP_TYPES.map((crop) => {
