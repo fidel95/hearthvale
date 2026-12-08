@@ -6,6 +6,7 @@ import { isTrack, isPlot } from './buildings'
 import { AIM, type Aim } from './frontierModels'
 import { nearestPeak } from './terrain'
 import { createBuildingObject, createConstructionSite, createCropObject, cropLookFor, disposeBuildingObject, disposeCropObject } from './models'
+import { castsContactShadow, ContactShadows, type Base } from './contactShadows'
 
 const POP_MS = 350
 const POP_FROM = 0.3 // starting size, as a share of full size
@@ -33,11 +34,19 @@ export class CityView {
   // Other moving parts (the Coal Mine's and Landfill's machines): each has
   // userData.animate(seconds), called every frame.
   private animated = new Map<number, ((seconds: number) => void)[]>()
+  // The soft shade round each building's foot, and whether it needs redrawing
+  // (it's redrawn at most once a frame, however many buildings changed).
+  private shadows: ContactShadows
+  private shadowsStale = true
+  // Each model's outline on the ground (for its shade), measured once it's loaded.
+  private bases = new Map<number, Base>()
 
   constructor(scene: THREE.Scene, city: City) {
     this.scene = scene
     this.city = city
+    this.shadows = new ContactShadows(scene)
     city.onChange((event) => {
+      if (['added', 'restored', 'finished', 'upgraded', 'moved', 'removed', 'stored'].includes(event.kind)) this.shadowsStale = true
       switch (event.kind) {
         case 'added':
         case 'restored':
@@ -66,6 +75,15 @@ export class CityView {
   // its crop model only when the look actually changes (a few times per crop).
   // lifeTime: seconds of town life (Game's PACE), for the machines at work.
   update(now: number, lifeTime: number) {
+    if (this.shadowsStale) {
+      this.shadowsStale = false
+      const bases: Base[] = []
+      for (const b of this.city.all()) {
+        const base = castsContactShadow(b) && this.baseOf(b.id)
+        if (base) bases.push(base)
+      }
+      this.shadows.rebuild(bases)
+    }
     this.animatePops()
     this.animateBounces()
     for (const jib of this.cranes.values()) jib.rotation.y = Math.sin(lifeTime / 2.6 + jib.id) * 1.4
@@ -100,6 +118,7 @@ export class CityView {
   setVisible(id: number, visible: boolean) {
     const obj = this.objects.get(id)
     if (obj) obj.visible = visible
+    this.shadowsStale = true
   }
 
   isVisible(id: number): boolean {
@@ -125,15 +144,31 @@ export class CityView {
     const cached = this.tops.get(id)
     if (cached !== undefined) return cached
     const obj = this.objects.get(id)
-    // Leave out anything that flies off (the Spaceport's rocket).
-    const flying: [THREE.Object3D, THREE.Object3D][] = []
-    obj?.traverse((o) => o.userData.flies && o.parent && flying.push([o, o.parent]))
-    for (const [o] of flying) o.removeFromParent()
-    const box = obj ? new THREE.Box3().setFromObject(obj) : null
-    for (const [o, parent] of flying) parent.add(o)
+    const box = obj ? measure(obj) : null
     if (!box || box.isEmpty()) return 1.2
     this.tops.set(id, box.max.y)
     return box.max.y
+  }
+
+  // The ground a building's model covers, from above, for its contact shadow.
+  // Measured from the model itself (a cottage is narrower than its lot), and
+  // remembered. null for a building being carried (hidden while it's moved),
+  // which leaves no shade behind.
+  private baseOf(id: number): Base | null {
+    const obj = this.objects.get(id)
+    if (!obj?.visible) return null
+    const known = this.bases.get(id)
+    if (known) return known
+    const box = measure(obj)
+    if (box.isEmpty()) return null
+    // While it springs into place it's smaller than it will be: measure what
+    // it will be (it grows from its middle, at obj.position).
+    const growth = obj.scale.x / (obj.userData.baseScale ?? 1)
+    const center = box.getCenter(new THREE.Vector3()).sub(obj.position).divideScalar(growth).add(obj.position)
+    const size = box.getSize(new THREE.Vector3()).divideScalar(growth)
+    const base = { x: center.x, z: center.z, w: size.x, d: size.z }
+    this.bases.set(id, base)
+    return base
   }
 
   private create(b: PlacedBuilding, pop = false) {
@@ -163,7 +198,14 @@ export class CityView {
       else this.animated.delete(b.id)
     }
     collect()
-    if (obj.userData.ready instanceof Promise) obj.userData.ready.then(collect)
+    if (obj.userData.ready instanceof Promise) {
+      obj.userData.ready.then(collect)
+      // The real model has replaced the placeholder: measure it again for its shade.
+      obj.userData.ready.then(() => {
+        this.bases.delete(b.id)
+        this.shadowsStale = true
+      })
+    }
     this.scene.add(obj)
     this.position(b)
   }
@@ -218,6 +260,7 @@ export class CityView {
     }
     this.objects.delete(id)
     this.tops.delete(id)
+    this.bases.delete(id)
     this.removeCrop(id)
   }
 
@@ -231,6 +274,7 @@ export class CityView {
 
   private position(b: PlacedBuilding) {
     const obj = this.objects.get(b.id)!
+    this.bases.delete(b.id) // its shade is measured again where it now stands
     obj.position.copy(footprintCenter(b.tile, sizeOf(b)))
     // A quarter turn each; the model is centered, so turning it in place fits the turned footprint.
     obj.rotation.y = (-b.rotation * Math.PI) / 2
@@ -246,6 +290,16 @@ export class CityView {
       ;(aim.userData.aim as Aim | undefined)?.(Math.hypot(dx, dz), peak)
     }
   }
+}
+
+// The box round a model, leaving out anything that flies off (the Spaceport's rocket).
+function measure(obj: THREE.Object3D): THREE.Box3 {
+  const flying: [THREE.Object3D, THREE.Object3D][] = []
+  obj.traverse((o) => o.userData.flies && o.parent && flying.push([o, o.parent]))
+  for (const [o] of flying) o.removeFromParent()
+  const box = new THREE.Box3().setFromObject(obj)
+  for (const [o, parent] of flying) parent.add(o)
+  return box
 }
 
 // Whether an object and everything it sits in are visible.

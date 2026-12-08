@@ -280,6 +280,12 @@ months in one frame, and has a development-only `speed` multiplier (`?speed=60`)
   lighter in the meadows), under a faint grass-blade texture.
 - **Shadow bias:** without `shadow.bias` and `normalBias`, surfaces shadow
   themselves in a speckled pattern ("shadow acne") that grays out colors.
+- **Contact shadows:** `contactShadows.ts` darkens the ground softly round the
+  foot of every building (not roads, plots or decorations), sized from each
+  model's measured outline (`CityView.baseOf`), so buildings look grounded
+  even with the sun's shadows off. One InstancedMesh with a small shader that
+  fades the shade by distance from the outline in tiles, so the soft band is
+  the same width round every building.
 - **Camera:** an `OrthographicCamera` at `(20, 20, 20)` relative to its target,
   looking at it. Orthographic means no perspective, so this angle gives the
   classic isometric look. `CameraController` moves the *target* to pan and

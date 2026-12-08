@@ -701,6 +701,11 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
 - **Draw less when there's less room.** HTML labels stay the same size on
   screen however far you zoom out, so a zoomed-out town disappears under its
   bubbles. One class on the labels layer (`far`) lets the CSS shrink them.
+- **Fake what's expensive.** Real soft shade where walls meet the ground
+  ("ambient occlusion") is costly to work out. A dark, soft-edged square
+  under each building, drawn just above the grass, looks almost the same for
+  next to nothing (`contactShadows.ts`). The fade is worked out per pixel in
+  tiles from the model's outline, so a stretched square doesn't stretch it.
 - **Your own icons.** Emoji are drawn by the device, so the same 🪙 is gold on
   one phone and silver on another. `icons.ts` draws the game's icons as SVG:
   shapes described in text (circles, paths), sharp at any size, colored like
