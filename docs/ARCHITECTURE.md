@@ -296,6 +296,15 @@ night flash by. Settings can hold it at day, golden hour or night instead.
   even with the sun's shadows off. One InstancedMesh with a small shader that
   fades the shade by distance from the outline in tiles, so the soft band is
   the same width round every building.
+- **Mountains:** `mountainShape.ts` builds each peak like a lampshade, from
+  the summit down in rings. Each ring keeps its height but its points are
+  pushed out along spurs and pulled in along gullies (two waves round the
+  mountain), every point is nudged a little, and each flat-shaded face is
+  colored snow, rock or grass by its height and steepness, a shade lighter or
+  darker than the next. The Highlands' lower halves keep exactly to
+  `mountainHeight` (the cable car's top station and the tunnel stand on
+  them). Beyond the world's edge, LandView lays a coarser copy of the
+  countryside (same colors, texture and seasons), so there's no seam.
 - **Time of day:** `timeOfDay.ts` pins five complete looks (night, dawn, day,
   golden hour, dusk: light colors and strengths, the sun's height, the sky,
   how lit the windows are) to hours, and blends between the two either side

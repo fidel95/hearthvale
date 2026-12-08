@@ -144,6 +144,14 @@ export class LandView {
     const world = new THREE.Mesh(this.createField(), this.worldMaterial)
     world.receiveShadow = true
     scene.add(world)
+    // The land beyond the world's edge, under the mountains and out into the
+    // haze: colored and textured the same way (its woods and meadows carry
+    // on), so there's no seam where the world ends. A hair lower, so inside
+    // the edge the world's own ground covers it. Two tiles per square: far
+    // away, a coarser sheet looks the same.
+    const beyond = new THREE.Mesh(this.createField(260, 130).translate(0, -0.02, 0), this.worldMaterial)
+    beyond.receiveShadow = true
+    scene.add(beyond)
     this.scenery = new Scenery(scene)
     this.lawn = new Scenery(scene, { lawn: true })
     scene.add(createSea(this.waves, this.unlitTint), createBeach(), createFoam(this.waves, this.unlitTint), this.createRiver(RIVER_HALF_WIDTH + 0.4, COLORS.bank, 0.009), this.createRiver(RIVER_HALF_WIDTH + 0.1, COLORS.river, 0.013))
@@ -237,8 +245,10 @@ export class LandView {
   // The countryside under everything: a sheet with a point at every tile
   // corner, each colored by the woods and meadows there, with grass blades
   // running across it like the lawn's.
-  private createField(): THREE.BufferGeometry {
-    const geometry = new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE, GRID_SIZE, GRID_SIZE).rotateX(-Math.PI / 2)
+  // size: how wide it is (world units, centered on the world's middle);
+  // cells: how many squares across.
+  private createField(size = GRID_SIZE, cells = GRID_SIZE): THREE.BufferGeometry {
+    const geometry = new THREE.PlaneGeometry(size, size, cells, cells).rotateX(-Math.PI / 2)
     const pos = geometry.getAttribute('position')
     const colors: number[] = []
     const uvs: number[] = []

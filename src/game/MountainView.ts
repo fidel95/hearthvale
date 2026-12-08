@@ -2,15 +2,17 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { sizeOf, type City } from './City'
 import { GRID_SIZE } from './grid'
+import { hillPart, mountainPart, type Part } from './mountainShape'
 import { seededRandom } from './neighborData'
-import { PEAKS } from './terrain'
+import { PEAKS, mountainHeight } from './terrain'
 
 // Mountains: a range of snow-capped peaks beyond the edge of the world along
 // the back (north and west, the far side from the usual view), and the
-// Highlands' peaks inside it (terrain.ts), with a wide stretch of countryside
-// under it all. Built once; never changes, except that a peak standing between
-// the camera and what you're looking at turns see-through (the view can be
-// turned to look from any side).
+// Highlands' peaks inside it (terrain.ts). Built once; never changes, except
+// that a peak standing between the camera and what you're looking at turns
+// see-through (the view can be turned to look from any side). Their shapes
+// come from mountainShape.ts: ridged, rough, faceted rock with snow up high
+// and grass low down. (The countryside under them is LandView's.)
 //
 // The grassy foothills round a peak's foot lie over land you can build on, so
 // they give way: a foothill that a building, a construction site or a road
@@ -18,17 +20,14 @@ import { PEAKS } from './terrain'
 
 const HALF = GRID_SIZE / 2
 
-// What each part of a peak is made of, and its color with no snow and how far
-// it turns white under snow.
-const ROCK = 0
-const SNOW = 1
-const GREEN = 2
-const COLORS = ['#7e8c84', '#f7fbff', '#5f9c55']
+// The colors of rock, snow and grass (mountainShape.ts's ROCK, SNOW and GREEN,
+// in that order), and how far each turns white in snow mode.
+const COLORS = ['#7e8c84', '#f7fbff', '#68a85c']
 const SNOWED = [0.35, 0, 0.75]
 const SEE_THROUGH = 0.28 // opacity of a peak in the way
 
-// A grassy foothill: a cone in the peak's mesh, where it stands (in tiles),
-// which of the mesh's vertices are its own, and whether it's levelled now.
+// A grassy foothill: a dome in the peak's mesh, where it stands (in tiles),
+// which of the mesh's points are its own, and whether it's levelled now.
 interface Foothill {
   x: number
   z: number
@@ -41,9 +40,10 @@ interface Foothill {
 
 interface Peak {
   foothills: Foothill[]
-  groundY: Float32Array // each vertex's height as built, to bring a foothill back
+  groundY: Float32Array // each point's height as built, to bring a foothill back
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
-  kinds: Uint8Array // per vertex: ROCK, SNOW or GREEN
+  kinds: Uint8Array // per point: ROCK, SNOW or GREEN
+  shades: Float32Array // per point: its face a little lighter or darker (1: as it is)
   base: THREE.Vector3
   top: THREE.Vector3
   radius: number
@@ -51,50 +51,42 @@ interface Peak {
 }
 
 export class MountainView {
-  private land: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>
   private peaks: Peak[] = []
 
   constructor(scene: THREE.Scene, city?: City) {
-    // Land all around, under the world (the sea covers it to the south).
-    this.land = new THREE.Mesh(new THREE.PlaneGeometry(260, 260).rotateX(-Math.PI / 2).translate(0, -0.02, 0), new THREE.MeshStandardMaterial({ color: '#a2d488' }))
-    this.land.receiveShadow = true
-    scene.add(this.land)
-
     const rand = seededRandom(7)
-    // The Highlands' peaks, inside the world (terrain.ts): each a main cone
+    // The Highlands' peaks, inside the world (terrain.ts): each a main peak
     // over its rock tiles, a lower shoulder or two, and snow on the tall ones.
     for (const p of PEAKS) {
-      const parts: [THREE.BufferGeometry, number][] = []
+      const parts: Part[] = []
       const hills: { part: number; x: number; z: number; r: number; h: number }[] = []
       const x = p.x - HALF
       const z = p.z - HALF
-      const turn = rand() * Math.PI
-      // Broad flanks, then a steeper summit on top of them (terrain.ts mountainHeight).
       const base = p.radius + 0.4
-      const flank = p.height * 0.5
-      const waist = base * 0.48
-      parts.push([new THREE.CylinderGeometry(waist, base, flank, 7).rotateY(turn).translate(x, flank / 2 - 0.1, z), ROCK])
-      parts.push([new THREE.ConeGeometry(waist, p.height - flank, 7).rotateY(turn).translate(x, flank + (p.height - flank) / 2 - 0.1, z), ROCK])
-      if (p.height >= 8) {
-        const cap = 0.55 // of the summit
-        const h = (p.height - flank) * cap
-        parts.push([new THREE.ConeGeometry(waist * cap * 1.06, h, 7).rotateY(turn).translate(x, p.height - h / 2 - 0.08, z), SNOW])
-      }
-      // Lower shoulders, and grassy foothills round the foot.
+      // The shape terrain.ts describes (mountainHeight: broad flanks, then a
+      // steeper summit). Its lower half is kept to exactly that shape (the
+      // cable car's top station and the tunnel stand on it), so the ridges
+      // are on the summit, and its roughness is small.
+      const surface = (d: number) => mountainHeight(p, d)
+      parts.push(mountainPart({ x, z, height: p.height, radius: base, surface, rand, ridges: 0.16, rough: 0.1, snowline: p.height >= 8 ? 0.66 : null, treeline: 0.1, sides: 11, rings: 7, exactFoot: 0.5 }))
+      // Lower shoulders, poking out of its flanks.
+      const turn = rand() * Math.PI
       for (let i = 0; i < 2; i++) {
         const a = turn + i * 2.6 + rand()
         const h = p.height * (0.35 + rand() * 0.12)
-        const r = p.radius * 0.5
-        const d = p.radius - r * 0.7
-        parts.push([new THREE.ConeGeometry(r, h, 6).rotateY(a).translate(x + Math.cos(a) * d, h / 2 - 0.1, z + Math.sin(a) * d), ROCK])
+        const r = p.radius * 0.6
+        const d = p.radius - r * 0.6
+        const surface = (dd: number) => h * Math.pow(Math.max(0, 1 - dd / r), 1.2)
+        parts.push(mountainPart({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, height: h, radius: r, surface, rand, ridges: 0.12, rough: 0.12, snowline: null, treeline: 0.25, sides: 8, rings: 4 }))
       }
+      // Grassy foothills round the foot.
       for (let i = 0; i < 3; i++) {
         const a = turn + i * 2.1 + rand() * 0.8
         const h = 0.9 + rand() * 0.6
         const r = 1.3 + rand() * 0.5
         const d = p.radius - 0.6
         hills.push({ part: parts.length, x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d, r, h })
-        parts.push([new THREE.ConeGeometry(r, h, 7).translate(x + Math.cos(a) * d, h / 2 - 0.15, z + Math.sin(a) * d), GREEN])
+        parts.push(hillPart(x + Math.cos(a) * d, z + Math.sin(a) * d, r, h, rand))
       }
       this.add(scene, parts, new THREE.Vector3(x, 0, z), p.height, base, hills)
     }
@@ -102,16 +94,20 @@ export class MountainView {
     // Close behind the edge of the world, so they rise just past the far lots.
     const peak = (x: number, z: number) => {
       const height = 7 + rand() * 6
-      const radius = height * (0.55 + rand() * 0.2)
-      const turn = rand() * Math.PI
-      const parts: [THREE.BufferGeometry, number][] = []
-      parts.push([new THREE.ConeGeometry(radius, height, 6).rotateY(turn).translate(x, height / 2 - 0.5, z), ROCK])
-      // The snowcap: the top part of the same cone, a touch larger so it sits on top.
-      const cap = 0.45 + rand() * 0.12
-      parts.push([new THREE.ConeGeometry(radius * cap * 1.04, height * cap, 6).rotateY(turn).translate(x, height - (height * cap) / 2 - 0.45, z), SNOW])
-      // Wooded foothills in front.
-      const hill = 2 + rand() * 2
-      parts.push([new THREE.ConeGeometry(hill * 1.6, hill, 7).translate(x + (rand() - 0.5) * 6, hill / 2 - 0.3, z + 4 + rand() * 2), GREEN])
+      const radius = height * (0.8 + rand() * 0.25)
+      // Concave flanks: steep near the summit, spreading wide at the foot.
+      const surface = (h: number, r: number) => (d: number) => h * Math.pow(Math.max(0, 1 - d / r), 1.4)
+      const parts: Part[] = [mountainPart({ x, z, height, radius, surface: surface(height, radius), rand, ridges: 0.16, rough: 0.3, snowline: 0.5, treeline: 0.12, sides: 12, rings: 7 })]
+      // Often a lower second summit beside it, so it reads as a range, not a row of cones.
+      if (rand() < 0.6) {
+        const a = rand() * Math.PI * 2
+        const h = height * (0.5 + rand() * 0.2)
+        const r = radius * 0.65
+        parts.push(mountainPart({ x: x + Math.cos(a) * radius * 0.55, z: z + Math.sin(a) * radius * 0.55, height: h, radius: r, surface: surface(h, r), rand, ridges: 0.14, rough: 0.25, snowline: 0.55, treeline: 0.15, sides: 10, rings: 5 }))
+      }
+      // A low, rolling foothill in front.
+      const hill = 1.4 + rand() * 1.4
+      parts.push(hillPart(x + (rand() - 0.5) * 6, z + 4 + rand() * 2, hill * 2.2, hill, rand))
       this.add(scene, parts, new THREE.Vector3(x, 0, z), height, radius)
     }
     for (let x = -HALF - 10; x < HALF + 30; x += 6 + rand() * 4) peak(x, -HALF - 8 - rand() * 6)
@@ -134,25 +130,25 @@ export class MountainView {
 
   private refresh: () => void = () => {}
 
-  // One mesh per peak, colored by its vertices, so each can turn see-through on its own.
-  private add(
-    scene: THREE.Scene,
-    parts: [THREE.BufferGeometry, number][],
-    base: THREE.Vector3,
-    height: number,
-    radius: number,
-    hills: { part: number; x: number; z: number; r: number; h: number }[] = [],
-  ) {
-    const kinds: number[] = []
-    const starts: number[] = [] // where each part's vertices begin in the merged mesh
-    for (const [g, kind] of parts) {
-      starts.push(kinds.length)
-      for (let i = 0; i < g.attributes.position.count; i++) kinds.push(kind)
+  // One mesh per peak, colored by its points, so each can turn see-through on its own.
+  private add(scene: THREE.Scene, parts: Part[], base: THREE.Vector3, height: number, radius: number, hills: { part: number; x: number; z: number; r: number; h: number }[] = []) {
+    // Where each part's points begin in the merged mesh, and how many there are in all.
+    const starts: number[] = []
+    let count = 0
+    for (const part of parts) {
+      starts.push(count)
+      count += part.geometry.attributes.position.count
     }
-    const foothills = hills.map((f) => ({ x: f.x, z: f.z, r: f.r, h: f.h, start: starts[f.part], count: parts[f.part][0].attributes.position.count, levelled: false }))
-    const geometry = mergeGeometries(parts.map(([g]) => g))
-    for (const [g] of parts) g.dispose()
-    geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(kinds.length * 3), 3))
+    const kinds = new Uint8Array(count)
+    const shades = new Float32Array(count)
+    parts.forEach((part, i) => {
+      kinds.set(part.kinds, starts[i])
+      shades.set(part.shades, starts[i])
+    })
+    const foothills = hills.map((f) => ({ x: f.x, z: f.z, r: f.r, h: f.h, start: starts[f.part], count: parts[f.part].geometry.attributes.position.count, levelled: false }))
+    const geometry = mergeGeometries(parts.map((part) => part.geometry))
+    for (const part of parts) part.geometry.dispose()
+    geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
     const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }))
     mesh.receiveShadow = true
     mesh.castShadow = true
@@ -160,7 +156,7 @@ export class MountainView {
     const positions = geometry.attributes.position
     const groundY = new Float32Array(positions.count)
     for (let i = 0; i < positions.count; i++) groundY[i] = positions.getY(i)
-    this.peaks.push({ mesh, kinds: Uint8Array.from(kinds), base, top: base.clone().setY(height), radius, opacity: 1, foothills, groundY })
+    this.peaks.push({ mesh, kinds, shades, base, top: base.clone().setY(height), radius, opacity: 1, foothills, groundY })
   }
 
   // Level the foothills that anything stands on, and bring back the ones
@@ -190,14 +186,16 @@ export class MountainView {
     }
   }
 
-  // How snowy the countryside is (0 to 1), for snow mode.
+  // How snowy the mountains are (0 to 1), for snow mode.
   setSnow(amount: number) {
     const white = new THREE.Color('#f4f8fb')
-    this.land.material.color.set('#a2d488').lerp(white, amount * 0.9)
     const colors = COLORS.map((c, kind) => new THREE.Color(c).lerp(white, amount * SNOWED[kind]))
     for (const p of this.peaks) {
       const attribute = p.mesh.geometry.attributes.color as THREE.BufferAttribute
-      p.kinds.forEach((kind, i) => attribute.setXYZ(i, colors[kind].r, colors[kind].g, colors[kind].b))
+      p.kinds.forEach((kind, i) => {
+        const shade = p.shades[i]
+        attribute.setXYZ(i, colors[kind].r * shade, colors[kind].g * shade, colors[kind].b * shade)
+      })
       attribute.needsUpdate = true
     }
   }

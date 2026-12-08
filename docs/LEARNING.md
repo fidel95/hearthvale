@@ -706,6 +706,11 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
   under each building, drawn just above the grass, looks almost the same for
   next to nothing (`contactShadows.ts`). The fade is worked out per pixel in
   tiles from the model's outline, so a stretched square doesn't stretch it.
+- **Shape from a few rules.** A believable mountain isn't modeled point by
+  point: rings from the summit down, pushed in and out by two sine waves
+  (spurs and gullies), every point nudged at random, each face colored by
+  how high and how steep it is (`mountainShape.ts`). Seeded random numbers
+  make it come out the same every time.
 - **Keyframes, not rules.** Day and night aren't worked out from physics:
   five complete looks are written down (night, dawn, day, golden hour,
   dusk), each pinned to an hour, and the game blends between the two either
