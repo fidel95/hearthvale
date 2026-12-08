@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { BUILDING_TYPES, type BuildingType } from '../game/buildings'
+import { TownLights } from '../game/lighting'
 import { createBuildingObject } from '../game/models'
 
 // Pictures of buildings for the build menu, drawn by three.js itself: one
@@ -19,10 +20,10 @@ function setUp() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.setSize(WIDTH, HEIGHT)
   scene = new THREE.Scene()
-  scene.add(new THREE.HemisphereLight('#ffffff', '#6b8e4e', 1.4))
-  const sun = new THREE.DirectionalLight('#fff4e0', 2)
-  sun.position.set(15, 25, 10)
-  scene.add(sun)
+  // The same lights as the town (lighting.ts), from the same side, so the
+  // pictures match what you'll see. The camera looks from (1, 1, 1), which is
+  // the game's own angle before the view is turned.
+  new TownLights(scene, 0).aim(new THREE.Vector3(0, 0, 0))
 }
 
 export function thumbnail(type: BuildingType): Promise<string> {

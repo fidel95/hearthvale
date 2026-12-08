@@ -1,6 +1,6 @@
 import { clearSave, downloadText, importSave, unreadableBackup, type AutoSaver } from '../game/save'
 import { SaveSystem } from '../game/SaveSystem'
-import { SETTING_LABELS, type SettingsStore, type SwitchSetting } from '../game/settings'
+import { GRAPHICS_LABELS, GRAPHICS_NOTES, SETTING_LABELS, type GraphicsChoice, type SettingsStore, type SwitchSetting } from '../game/settings'
 import { el } from './dom'
 import { Sheet, button } from './Sheet'
 
@@ -13,18 +13,27 @@ export class SettingsPanel {
   private saver: AutoSaver
   private toast: (message: string, kind?: 'info' | 'warn') => void
   private sheet: Sheet | null = null
+  // What the game is drawing at right now (e.g. 'high'), for the Graphics row.
+  private graphicsNow: () => string
+  private graphicsNote = el('p', 'muted setting-note', '')
 
-  constructor(container: HTMLElement, settings: SettingsStore, saver: AutoSaver, toast: (message: string, kind?: 'info' | 'warn') => void) {
+  constructor(container: HTMLElement, settings: SettingsStore, saver: AutoSaver, toast: (message: string, kind?: 'info' | 'warn') => void, graphicsNow: () => string) {
     this.container = container
     this.settings = settings
     this.saver = saver
     this.toast = toast
+    this.graphicsNow = graphicsNow
   }
 
   // Built the first time it opens, so the backup button reflects the current state.
   open() {
     this.sheet ??= this.build()
+    this.showGraphicsNow()
     this.sheet.open()
+  }
+
+  private showGraphicsNow() {
+    this.graphicsNote.textContent = `${GRAPHICS_NOTES[this.settings.values.graphics]} Drawing at ${this.graphicsNow()} quality right now.`
   }
 
   private build(): Sheet {
@@ -67,6 +76,22 @@ export class SettingsPanel {
     })
     sizeRow.append(sizeLabel, size)
     sheet.body.append(sizeRow)
+
+    // Graphics: how much detail to draw. A drop-down, since there are three choices.
+    const graphicsRow = el('label', 'setting-row')
+    const graphics = el('select', '')
+    for (const [value, label] of Object.entries(GRAPHICS_LABELS)) {
+      const option = el('option', '', label)
+      option.value = value
+      graphics.append(option)
+    }
+    graphics.addEventListener('change', () => {
+      this.settings.set('graphics', graphics.value as GraphicsChoice)
+      this.showGraphicsNow()
+    })
+    this.settings.onChange((s) => (graphics.value = s.graphics))
+    graphicsRow.append(el('span', '', '🖼️ Graphics'), graphics)
+    sheet.body.append(graphicsRow, this.graphicsNote)
 
     // Admin tools: cheats, behind a switch so nobody turns them on by accident.
     const adminRow = el('label', 'setting-row')

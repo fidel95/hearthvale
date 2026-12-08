@@ -43,12 +43,14 @@ import { CROPS_BY_ID, CROP_TYPES } from './crops'
 import { BUILDING_TYPES, BUILDINGS_BY_ID, OVERPASS_TYPE, isTrack } from './buildings'
 import { FEATURE_LEVELS } from './UnlockSystem'
 import { MONTH_MS, MONTH_NAMES, YEAR_MS } from './GameClock'
-import { QualityGovernor, type QualityLevel } from './quality'
+import { QUALITY_LEVELS, QualityGovernor, type QualityLevel } from './quality'
+import type { GraphicsChoice } from './settings'
 import { GameState } from './GameState'
 import { SaveSystem } from './SaveSystem'
 import { LOTS_PER_SIDE, LOT_FOOTPRINT, footprintCenter, lotCorner, tileToWorld, worldToTile, type Lot, type Tile } from './grid'
 import { IncomeView } from './IncomeView'
 import { LandView } from './LandView'
+import { TownLights } from './lighting'
 import { WELCOME_BACK_AFTER_MS, awaySummary } from './offline'
 import { PeopleView } from './PeopleView'
 import { RailView } from './RailView'
@@ -101,8 +103,6 @@ const PACE = 0.65
 
 // How many world units of the map fit vertically on screen at zoom 1.
 const VIEW_SIZE = 24
-// Where the sun sits relative to the point the camera looks at.
-const SUN_OFFSET = new THREE.Vector3(15, 25, 10)
 
 // Creates every piece of the game, wires them together and runs the frame loop.
 // The pieces don't know about each other beyond what's passed in here, so this
@@ -115,7 +115,8 @@ export class Game {
   private scene = new THREE.Scene()
   private camera: THREE.OrthographicCamera
   private controls: CameraController
-  private sun = new THREE.DirectionalLight('#fff4e0', 2)
+  // The sun, a soft fill light and the sky's light (lighting.ts).
+  private lights = new TownLights(this.scene)
 
   // Every game system (GameState.ts), and the save (SaveSystem.ts). The
   // short names below are just for convenience in this file.
@@ -169,7 +170,6 @@ export class Game {
   private mountains: MountainView
   private flashEl = document.createElement('div')
   private lastSnow = -1
-  private ambient = new THREE.HemisphereLight('#e8f4ff', '#8fbf6a', 1.3)
   private landView: LandView
   private shipView: ShipView
   private portView: PortView
@@ -182,6 +182,8 @@ export class Game {
   private lifeTime = 0 // seconds of town life so far, at PACE
   private loaded = false
   private quality = new QualityGovernor()
+  private graphics: GraphicsChoice | null = null // the Graphics setting last applied
+  private drawing: QualityLevel = QUALITY_LEVELS[0] // the quality being drawn at
 
   constructor(container: HTMLElement) {
     this.container = container
@@ -210,8 +212,6 @@ export class Game {
     this.camera = new THREE.OrthographicCamera()
     this.controls = new CameraController(this.camera, this.renderer.domElement)
 
-    this.addLights()
-
     // Everything that listens to City must exist before the town is loaded,
     // or it misses the 'added' events.
     const landView = new LandView(this.scene, this.city)
@@ -235,7 +235,7 @@ export class Game {
     this.roadNetworks = new RoadNetworkView(this.scene, this.city)
     this.ambientView = new AmbientView(this.scene, this.city, this.cityView, this.effects, () => this.controls.target)
     this.mountains = new MountainView(this.scene, this.city)
-    this.weather = new WeatherView(this.scene, () => this.controls.target, [this.sun, this.ambient])
+    this.weather = new WeatherView(this.scene, () => this.controls.target, this.lights.all)
     this.disasterView = new DisasterView(this.scene, this.city, this.state.disasters, {
       notice: (message, warn) => this.hud.toast(message, warn ? 'warn' : 'info'),
       flash: () => {
@@ -379,6 +379,12 @@ export class Game {
       this.peopleView.setRaining(this.weather.isRaining && !s.snowMode)
       this.weather.showDrops = !s.reduceMotion
       builder.confirmPurchases = s.confirmPurchases
+      // Graphics: start Auto afresh from the top, or hold the quality the player chose.
+      if (s.graphics !== this.graphics) {
+        this.graphics = s.graphics
+        this.quality = new QualityGovernor()
+        this.applyQuality(s.graphics === 'low' ? QUALITY_LEVELS[QUALITY_LEVELS.length - 1] : QUALITY_LEVELS[0])
+      }
       document.body.classList.toggle('reduce-motion', s.reduceMotion)
       this.cityView.popIn = this.loaded && !s.reduceMotion
       // Admin tools (only while they're switched on).
@@ -443,7 +449,7 @@ export class Game {
     this.incomeView.marketReady = () => this.state.market.anyDeliverable()
 
     this.saver = new AutoSaver(() => this.saves.toSave())
-    this.settingsPanel = new SettingsPanel(container, this.settings, this.saver, (message, kind) => this.hud.toast(message, kind))
+    this.settingsPanel = new SettingsPanel(container, this.settings, this.saver, (message, kind) => this.hud.toast(message, kind), () => this.drawing.name)
     const { savedAt: leftAt, problem } = this.saves.restoreOrStart()
     this.state.townEvents.refresh()
     // In development, ?focus=x,z,zoom points the camera at a tile (for browser checks).
@@ -505,7 +511,8 @@ export class Game {
     const frameTime = performance.now()
     const dt = frameTime - this.lastFrame
     this.lastFrame = frameTime
-    const quality = this.quality.frame(dt)
+    // Auto graphics: the governor lowers (or raises) the quality to keep frames smooth.
+    const quality = this.settings.values.graphics === 'auto' ? this.quality.frame(dt) : null
     if (quality) this.applyQuality(quality)
 
     for (const month of this.clock.advance(dt)) {
@@ -514,7 +521,8 @@ export class Game {
       this.state.tourism.endOfMonth()
       this.taxes.endOfMonth(month)
     }
-    this.followSun()
+    // The sun keeps to the viewer's left, wherever the camera has moved or turned.
+    this.lights.aim(this.controls.target, this.controls.viewYaw)
 
     const now = Date.now()
     // A frame's step, capped so a tab coming back from the background
@@ -1021,7 +1029,7 @@ export class Game {
     builder.setMode({ kind: 'select' })
     builder.select(null)
     this.homeView = this.controls.target.clone()
-    this.visit = new Visit(container, n, this.neighbors, this.controls)
+    this.visit = new Visit(container, n, this.neighbors, this.controls, this.lights.sun.castShadow ? this.lights.sun.shadow.mapSize.x : 0)
     this.visit.resize(this.container.clientWidth, this.container.clientHeight)
     this.labelRenderer.domElement.hidden = true
     this.controls.centerOn(new THREE.Vector3(0, 0, 0))
@@ -1149,15 +1157,12 @@ export class Game {
     })
   }
 
-  // Lower the drawing quality (quality.ts decides when).
+  // Change the drawing quality (quality.ts decides when, or the Graphics setting).
   private applyQuality(level: QualityLevel) {
+    this.drawing = level
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, level.maxPixelRatio))
-    this.sun.castShadow = level.shadowMapSize > 0
-    if (level.shadowMapSize > 0 && level.shadowMapSize !== this.sun.shadow.mapSize.x) {
-      this.sun.shadow.mapSize.set(level.shadowMapSize, level.shadowMapSize)
-      this.sun.shadow.map?.dispose()
-      this.sun.shadow.map = null // three.js makes a new one at the new size
-    }
+    this.lights.setShadows(level.shadowMapSize)
+    this.visit?.lights.setShadows(level.shadowMapSize)
     this.resize()
     if (import.meta.env.DEV) console.info(`Drawing quality: ${level.name}`)
   }
@@ -1176,32 +1181,5 @@ export class Game {
     this.renderer.setSize(w, h)
     this.labelRenderer.setSize(w, h)
     this.visit?.resize(w, h)
-  }
-
-  private addLights() {
-    // Sky-blue light from above and warm green bounce from below keep shadows colorful, not gray.
-    this.scene.add(this.ambient)
-
-    // Shadows are drawn into a square texture covering the sun's "shadow
-    // camera" box. Covering the whole 60×60 world would make them blurry, so
-    // the box covers about what's on screen and follows the view (followSun).
-    const sun = this.sun
-    sun.castShadow = true
-    sun.shadow.mapSize.set(2048, 2048)
-    // Nudge shadow tests off each surface, or surfaces shadow themselves in
-    // a speckled pattern ("shadow acne") that grays out their colors.
-    sun.shadow.bias = -0.0005
-    sun.shadow.normalBias = 0.03
-    const s = 24
-    Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s })
-    this.scene.add(sun, sun.target)
-    this.followSun()
-  }
-
-  // Keep the sun at the same angle to whatever the camera is looking at.
-  private followSun() {
-    const target = this.controls.target
-    this.sun.target.position.copy(target)
-    this.sun.position.copy(target).add(SUN_OFFSET)
   }
 }

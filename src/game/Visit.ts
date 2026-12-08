@@ -6,6 +6,7 @@ import { CityView } from './CityView'
 import { CROPS_BY_ID, cropState } from './crops'
 import { footprintCenter, worldToTile } from './grid'
 import { LandView } from './LandView'
+import { TownLights } from './lighting'
 import { isSharedGeometry } from './models'
 import { HELP_REWARD, dayKey, planTown, type Neighbor } from './neighborData'
 import type { Neighbors } from './Neighbors'
@@ -38,23 +39,15 @@ export class Visit {
   private bubbles = new Map<string, CSS2DObject>()
   private neighbors: Neighbors
   private controls: CameraController
+  readonly lights: TownLights
 
-  constructor(container: HTMLElement, neighbor: Neighbor, neighbors: Neighbors, controls: CameraController, now = Date.now()) {
+  constructor(container: HTMLElement, neighbor: Neighbor, neighbors: Neighbors, controls: CameraController, shadowMapSize: number, now = Date.now()) {
     this.neighbor = neighbor
     this.neighbors = neighbors
     this.controls = controls
     this.scene.background = new THREE.Color('#9fd4f0')
-    this.scene.add(new THREE.HemisphereLight('#e8f4ff', '#8fbf6a', 1.3))
-    const sun = new THREE.DirectionalLight('#fff4e0', 2)
-    sun.position.set(15, 25, 10)
-    sun.castShadow = true
-    sun.shadow.mapSize.set(2048, 2048)
-    // Nudge shadow tests off each surface, or surfaces shadow themselves in
-    // a speckled pattern ("shadow acne") that grays out their colors.
-    sun.shadow.bias = -0.0005
-    sun.shadow.normalBias = 0.03
-    Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24 })
-    this.scene.add(sun, sun.target)
+    // Lit just like your town (lighting.ts), with shadows as sharp as yours.
+    this.lights = new TownLights(this.scene, shadowMapSize)
 
     this.labels.domElement.className = 'labels'
     container.append(this.labels.domElement)
@@ -172,6 +165,7 @@ export class Visit {
   // Called every frame instead of drawing your town.
   // dt and lifeTime are at the town's pace (Game's PACE); seconds is real time.
   update(dt: number, seconds: number, now: number, lifeTime: number) {
+    this.lights.aim(this.controls.target, this.controls.viewYaw)
     this.cityView.update(now, lifeTime)
     this.roadView.update()
     this.landView.update(seconds)

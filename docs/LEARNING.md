@@ -23,12 +23,16 @@ up where this leaves off.
   isometric view classic city builders use.
 - **Lights and shadows.** A `HemisphereLight` gives soft sky/ground fill. A
   `DirectionalLight` is the sun; it casts shadows from objects with `castShadow`
-  onto objects with `receiveShadow`.
+  onto objects with `receiveShadow`. Where the sun stands matters as much as
+  how bright it is: from behind the camera, every shadow hides behind what
+  casts it and the town looks flat. From the side, walls get a light side and
+  a shade side, and shadows show (`lighting.ts`). A second, gentle "fill"
+  light from the viewer keeps the shade side from going black.
 - **The game loop.** `setAnimationLoop` calls `tick()` once per screen refresh.
 
 **Try it:** change the camera offset in `CameraController.ts` to
 `(20, 30, 20)`. What happens to the view angle? Then change the sun's position
-in `Game.addLights` and watch the shadows move.
+(`SUN_OFFSET` in `lighting.ts`) and watch the shadows move.
 
 ---
 
@@ -668,8 +672,14 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
 - **Relative paths make a build portable.** With `base: './'` the same files
   work at a domain's root or in a GitHub Pages project folder.
 - **Measure, then adapt.** `QualityGovernor` watches the frame rate and lowers
-  resolution, then shadows, a step at a time, and never steps back up mid-game
-  so the picture doesn't flicker between settings. It's a pure class with tests.
+  resolution, then shadows, a step at a time. It waits until the game has
+  finished opening (loading is always slow, and says nothing about the
+  phone), checks that each step actually helped (a phone in Low Power Mode
+  shows 30 frames a second however little it draws, so dropping shadows there
+  would only make the town uglier), and steps back up when there's room, but
+  gives up on a level that was too slow twice, so the picture doesn't keep
+  changing. Settings → Graphics can also hold it at Best looks or Battery
+  saver. It's a pure class with tests.
 - **Animate only what's new.** Buildings spring into place when built, but not
   while a saved town loads, and not with Reduce motion on.
 - **Ship through CI.** The deploy workflow runs the tests before building, so a

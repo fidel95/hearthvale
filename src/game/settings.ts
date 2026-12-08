@@ -17,8 +17,26 @@ export interface Settings {
   roadOverlay: boolean // always show road networks (they show while building roads anyway)
   tips: boolean // one-time tips about newer features (tips.ts)
   uiScale: number // the size of the interface: 0.8 to 1.3
+  graphics: GraphicsChoice // how much detail to draw (quality.ts)
   soundVolume: number // 0 (muted) to 1
   admin: AdminSettings
+}
+
+// How much detail to draw: 'auto' lowers it on a slow phone to keep the game
+// smooth (quality.ts), 'high' always draws everything, 'low' saves battery.
+export type GraphicsChoice = 'auto' | 'high' | 'low'
+
+export const GRAPHICS_LABELS: Record<GraphicsChoice, string> = {
+  auto: 'Auto (recommended)',
+  high: 'Best looks',
+  low: 'Battery saver',
+}
+
+// What each choice does, shown under the drop-down.
+export const GRAPHICS_NOTES: Record<GraphicsChoice, string> = {
+  auto: 'Draws less detail on a slow phone, to keep things smooth.',
+  high: 'Always sharp, with shadows, even if a slow phone gets jumpy.',
+  low: 'Fewer pixels and no shadows, to save battery.',
 }
 
 // Admin tools (cheats), off unless turned on in Settings.
@@ -47,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   roadOverlay: false,
   tips: true,
   uiScale: 1,
+  graphics: 'auto',
   soundVolume: 0.6,
   admin: { enabled: false, freeBuild: false, infiniteEnergy: false, instantTimers: false, infiniteCoins: false, calendarSpeed: 1 },
 }

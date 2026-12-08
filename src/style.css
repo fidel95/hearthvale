@@ -1830,6 +1830,23 @@ button {
   width: 140px;
 }
 
+.setting-row select {
+  max-width: 60%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fffdf6;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9em;
+}
+
+/* A line of explanation under a setting. */
+.setting-note {
+  margin: 4px 0 0;
+  font-size: 0.85em;
+}
+
 /* ---- Keyboard focus: a clear ring on whatever has focus (not on mouse clicks). */
 :focus-visible {
   outline: 3px solid #3f7fe0;

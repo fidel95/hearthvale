@@ -355,6 +355,11 @@ export class CameraController {
     return { up, right: new THREE.Vector3(-up.z, 0, up.x) }
   }
 
+  // How far the view is turned (radians), for things that turn with it, like the sun.
+  get viewYaw(): number {
+    return this.yaw
+  }
+
   private offset(): THREE.Vector3 {
     return OFFSET.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw)
   }

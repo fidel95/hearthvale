@@ -218,8 +218,10 @@ first and loads the save last.
    ended, `services.endOfMonth()` pays the utilities' running costs, then
    `taxes.endOfMonth(month)` runs: property tax and depreciation accrue,
    the quarter's sales tax is sent, and in December the return is filed.
-3. The sun moves to stay over the point the camera looks at, so the shadow
-   box (sharp, but only ~48 tiles wide) covers what's on screen.
+3. The lights (`lighting.ts`) move to stay over the point the camera looks
+   at, so the shadow box (sharp, but only ~48 tiles wide) covers what's on
+   screen. They turn with the view too: the sun always shines from the
+   screen's left, so shadows fall to the right where you can see them.
 4. `cityView.update(now)` swaps a farm plot's crop model when its look
    changes (sprout → young → grown → ripe → withered).
 5. `peopleView.update(dt)` moves the walking residents.
