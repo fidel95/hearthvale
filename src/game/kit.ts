@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { markShared } from './modelLoading'
+import { lightWindows } from './windowGlow'
 
 // Hearthvale's modelling kit in code: the same look as the Blender kit
 // (assets-src/blender/hv.py), for models built when the game starts instead
@@ -44,7 +45,8 @@ export const PALETTE = {
 export type Paint = keyof typeof PALETTE | `#${string}`
 
 // What a part is made of: matte paint, shiny (water, glass) or glowing (lamps).
-type Finish = 'matte' | 'shiny' | 'glow'
+// Shiny glass is drawn as 'window', which lights up at night (windowGlow.ts).
+type Finish = 'matte' | 'shiny' | 'glow' | 'window'
 
 export interface PartOptions {
   bevel?: number // edge bevel width (boxes)
@@ -54,16 +56,20 @@ export interface PartOptions {
 }
 
 // Glowing parts are unlit, so they show their full color in any light.
+// Windows are shiny like water, but light up in the evening.
+const windowGlass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05 })
+lightWindows(windowGlass, null)
 const materials: Record<Finish, THREE.Material> = {
   matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 }),
   shiny: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05 }),
   glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
+  window: windowGlass,
 }
 
 const UP = new THREE.Vector3(0, 1, 0)
 
 export class Kit {
-  private parts: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [] }
+  private parts: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [], window: [] }
 
   // ---- Basic shapes
 
@@ -505,14 +511,16 @@ export class Kit {
       colors[i * 3 + 2] = base.b * k
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-    this.parts[o.finish ?? 'matte'].push(geo)
+    // Shiny glass is a window, which glows at night; other shiny parts (water) don't.
+    const glass = o.finish === 'shiny' && (color === 'glass' || color === 'glassdark')
+    this.parts[glass ? 'window' : (o.finish ?? 'matte')].push(geo)
     return geo
   }
 
   // Merge everything into one mesh per finish, shared by every building of this kind.
   build(): THREE.Group {
     const group = new THREE.Group()
-    for (const finish of ['matte', 'shiny', 'glow'] as Finish[]) {
+    for (const finish of ['matte', 'shiny', 'glow', 'window'] as Finish[]) {
       const parts = this.parts[finish]
       if (!parts.length) continue
       const merged = mergeGeometries(parts)

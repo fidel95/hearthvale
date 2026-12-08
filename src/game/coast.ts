@@ -81,8 +81,9 @@ export type WaveClock = { value: number }
 // The sea: a sheet of points from the shoreline out past the world's edge,
 // colored by depth. The waves are moved by the graphics card, in the shader:
 // a few extra lines added to three.js's own (onBeforeCompile), so no work is
-// done per point on the main thread each frame.
-export function createSea(clock: WaveClock): THREE.Mesh {
+// done per point on the main thread each frame. `tint` (shared, like the
+// foam's) deepens its colors at night, when bright turquoise would look lit up.
+export function createSea(clock: WaveClock, tint = new THREE.Color('#ffffff')): THREE.Mesh {
   const rows = seaRows()
   const positions: number[] = []
   const colors: number[] = []
@@ -101,6 +102,9 @@ export function createSea(clock: WaveClock): THREE.Mesh {
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   // flatShading: each triangle is lit as one flat face, so the waves show as facets.
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1, flatShading: true })
+  // The material's color multiplies the points' colors: shared with LandView,
+  // so changing that one color tints the whole sea.
+  material.color = tint
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = clock
     shader.vertexShader =
@@ -157,7 +161,9 @@ const FOAM_TO = 0.55
 // slides back with the swell, a little out of step along the shore, with a
 // lacy edge. Drawn with a small shader of its own (it's just white with a
 // changing see-through-ness), with the haze (fog) like everything else.
-export function createFoam(clock: WaveClock): THREE.Mesh {
+// It isn't lit, so `tint` (shared: change it and the foam changes) dims it at
+// night, or it would glow white in the dark.
+export function createFoam(clock: WaveClock, tint = new THREE.Color('#ffffff')): THREE.Mesh {
   const positions: number[] = []
   const across: number[] = []
   let columns = 0
@@ -172,7 +178,7 @@ export function createFoam(clock: WaveClock): THREE.Mesh {
   const geometry = gridGeometry(positions, columns, 5)
   geometry.setAttribute('across', new THREE.Float32BufferAttribute(across, 1))
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: clock, uColor: { value: new THREE.Color('#ffffff') } },
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: clock, uColor: { value: tint } },
     vertexShader: /* glsl */ `
       attribute float across;
       varying float vAcross; // tiles from the water's edge (negative: up the sand)

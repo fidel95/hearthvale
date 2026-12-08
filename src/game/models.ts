@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { BuildingType } from './buildings'
 import { isSharedGeometry, loadModel, markShared, modelCopy } from './modelLoading'
 import type { CropState, CropType } from './crops'
+import { lightWindows, paletteOf } from './windowGlow'
 import { buildCoalMine, buildLandfill, buildOilRefinery } from './quarryModels'
 import { buildCableCar, buildLodge, buildSpaceport, buildTunnelWorks } from './frontierModels'
 import { buildBakery, buildDairy, buildMarket, buildOrchard, buildTractorShed, buildWinery } from './farmModels'
@@ -22,6 +23,10 @@ import {
 const MAX_HEIGHT_PER_TILE = 1.2
 
 export { isSharedGeometry, modelCopy } from './modelLoading'
+
+// The colors of the windows on the simple models built in code (placeholders),
+// as #hex without the #: they light up at night (windowGlow.ts).
+const WINDOW_COLORS = new Set(['9cc8e8', '9fd3f0'])
 
 // ---- Colorful homes
 //
@@ -232,6 +237,8 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
   // Which colors it gets: suburban homes and commercial-kit buildings are repainted.
   const kind = type.model?.includes('/commercial/') ? 'shop' : type.category === 'home' ? 'home' : null
   const scheme = kind === 'shop' ? colorKey % SHOP_SCHEMES.length : kind === 'home' ? colorKey % HOME_SCHEMES.length : null
+  // Which palette its model is painted from, to light its windows at night.
+  const palette = type.model ? paletteOf(type.model) : null
 
   const fill = (content: THREE.Object3D) => {
     // The see-through ghost leaves out the machines at work (they load in later, solid).
@@ -248,6 +255,12 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
       else if (obj.material instanceof THREE.MeshStandardMaterial && NATURE_GREENS.has(obj.material.name)) obj.material = natureGreen
       else if (scheme !== null && obj.material instanceof THREE.MeshStandardMaterial && obj.material.map) {
         obj.material = schemeMaterial(obj.material, kind!, scheme)
+      }
+      // Windows that light up in the evening: the window swatch of a painted
+      // model, or a code-built window's own material.
+      if (!overrideMaterial && obj.material instanceof THREE.MeshStandardMaterial) {
+        if (palette && obj.material.map) lightWindows(obj.material, palette)
+        else if (!obj.material.map && WINDOW_COLORS.has(obj.material.color.getHexString())) lightWindows(obj.material, null)
       }
     })
     group.add(content)

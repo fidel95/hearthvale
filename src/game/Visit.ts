@@ -7,6 +7,7 @@ import { CROPS_BY_ID, cropState } from './crops'
 import { footprintCenter, worldToTile } from './grid'
 import { LandView } from './LandView'
 import { TownLights } from './lighting'
+import type { Look } from './timeOfDay'
 import { isSharedGeometry } from './models'
 import { HELP_REWARD, dayKey, planTown, type Neighbor } from './neighborData'
 import type { Neighbors } from './Neighbors'
@@ -161,6 +162,14 @@ export class Visit {
     popup.position.copy(footprintCenter(b.tile, sizeOf(b))).setY(1.2)
     el.addEventListener('animationend', () => popup.removeFromParent())
     this.scene.add(popup)
+  }
+
+  // The time of day, the same as in your own town (timeOfDay.ts).
+  setLook(look: Look) {
+    this.lights.setLook(look)
+    ;(this.scene.background as THREE.Color).copy(look.background)
+    this.roadView.setGlow(look.glow)
+    this.landView.unlitTint.copy(look.unlit)
   }
 
   // Called every frame instead of drawing your town.

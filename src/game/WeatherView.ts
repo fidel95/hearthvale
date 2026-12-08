@@ -1,15 +1,25 @@
 import * as THREE from 'three'
 
 // Rain showers, for looks: every few minutes it clouds over and rains for a
-// while. The rain fades in and out; while it's raining the light dims, the
-// sky turns gray, walkers open umbrellas and the beach empties (Game passes
-// that on). Nothing in the game depends on it.
+// while. The rain fades in and out; while it's raining the light dims (Game
+// passes `dimming` to the lights), the sky turns gray, walkers open umbrellas
+// and the beach empties (Game passes that on too). Nothing in the game
+// depends on it.
 
 const DROPS = 1400
 const AREA = 26 // half-width of the box of rain around the view
 const HEIGHT = 16
 const FALL = 16 // world units per second
 const SKY = { clear: new THREE.Color('#9fd4f0'), rain: new THREE.Color('#8b9aa6'), winter: new THREE.Color('#c9d8e4') }
+// How rain and winter change the sky, as amounts to multiply each of its red,
+// green and blue by: worked out from the daytime colors above, so a clear day
+// turns exactly the gray it always did, and the same change works on any sky
+// (a navy night sky gets grayer and darker, not daytime gray).
+const ratio = (to: THREE.Color, from: THREE.Color) => new THREE.Color(to.r / from.r, to.g / from.g, to.b / from.b)
+const RAIN_TINT = ratio(SKY.rain, SKY.clear)
+const WINTER_TINT = ratio(SKY.winter, SKY.clear)
+const WHITE = new THREE.Color('#ffffff')
+const RAIN_COLOR = new THREE.Color('#dbe9f5')
 const FLAKES = 900
 const SNOW_FALL = 1.6
 
@@ -25,27 +35,31 @@ export class WeatherView {
   // passes it to the land, trees and hills).
   snow = false
   snowCover = 0
+  // The sky without clouds: the time of day sets it (timeOfDay.ts).
+  readonly clearSky = SKY.clear.clone()
+  // A tint for the rain and snow, which are drawn without light, so they
+  // don't glow white at night (timeOfDay.ts's unlit).
+  readonly tint = WHITE.clone()
   private forced = false // a storm someone asked for (DisasterView)
   private flakes: THREE.Points
   private flakeData: Float32Array
 
   private scene: THREE.Scene
   private center: () => THREE.Vector3
-  private lights: { light: THREE.Light; base: number }[]
   private rain: THREE.LineSegments
+  private skyTint = new THREE.Color()
   private drops: Float32Array
   private raining = false
   private untilChange = 70 + Math.random() * 60 // first shower after a minute or two
 
-  constructor(scene: THREE.Scene, center: () => THREE.Vector3, lights: THREE.Light[]) {
+  constructor(scene: THREE.Scene, center: () => THREE.Vector3) {
     this.scene = scene
     this.center = center
-    this.lights = lights.map((light) => ({ light, base: light.intensity }))
     this.drops = new Float32Array(DROPS * 6)
     for (let i = 0; i < DROPS; i++) this.resetDrop(i, Math.random() * HEIGHT)
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.BufferAttribute(this.drops, 3))
-    this.rain = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: '#dbe9f5', transparent: true, opacity: 0 }))
+    this.rain = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: RAIN_COLOR, transparent: true, opacity: 0 }))
     this.rain.frustumCulled = false
     this.rain.visible = false
     scene.add(this.rain)
@@ -73,6 +87,11 @@ export class WeatherView {
     return this.raining
   }
 
+  // How much of the light the clouds take away now (0 to 0.4).
+  get dimming(): number {
+    return (this.snow ? 0.2 : 0.4) * this.intensity
+  }
+
   // Start or stop the rain now (Admin tools).
   toggle() {
     this.raining = !this.raining
@@ -98,11 +117,16 @@ export class WeatherView {
     const cover = this.snow ? 1 : 0
     this.snowCover += Math.sign(cover - this.snowCover) * Math.min(Math.abs(cover - this.snowCover), dt / 5)
 
-    for (const { light, base } of this.lights) light.intensity = base * (1 - (this.snow ? 0.2 : 0.4) * this.intensity)
+    // The sky: the clear sky for this time of day, paler with snow on the
+    // ground and grayer in the rain.
     if (this.scene.background instanceof THREE.Color) {
-      this.scene.background.copy(SKY.clear).lerp(SKY.winter, this.snowCover * 0.7).lerp(SKY.rain, this.intensity * (this.snow ? 0.4 : 1))
-      if (this.scene.fog) this.scene.fog.color.copy(this.scene.background)
+      const sky = this.scene.background.copy(this.clearSky)
+      sky.multiply(this.skyTint.copy(WHITE).lerp(WINTER_TINT, this.snowCover * 0.7))
+      sky.multiply(this.skyTint.copy(WHITE).lerp(RAIN_TINT, this.intensity * (this.snow ? 0.4 : 1)))
+      if (this.scene.fog) this.scene.fog.color.copy(sky)
     }
+    ;(this.rain.material as THREE.LineBasicMaterial).color.copy(RAIN_COLOR).multiply(this.tint)
+    ;(this.flakes.material as THREE.PointsMaterial).color.copy(this.tint)
 
     this.flakes.visible = this.snow && this.intensity > 0.01 && this.showDrops
     if (this.flakes.visible) this.fallSnow(dt)

@@ -33,15 +33,24 @@ describe('Drawn decorations', () => {
 
 describe('Woods and meadows', () => {
   it('rise and dip gently over the land, between 0 and 1', () => {
+    // The lowest, the highest, and the biggest change over a quarter of a tile,
+    // over the whole map. (Checked once at the end: tens of thousands of
+    // separate expect() calls would make this test slow.)
+    let lowest = Infinity
+    let highest = -Infinity
+    let biggestStep = 0
     for (let x = 0; x < 60; x += 0.25) {
       for (let z = 0; z < 60; z += 0.25) {
         const here = patchNoise(x, z, 7, 1)
-        expect(here).toBeGreaterThanOrEqual(0)
-        expect(here).toBeLessThanOrEqual(1)
-        // A quarter of a tile further on, it has barely changed: no sudden jumps.
-        expect(Math.abs(patchNoise(x + 0.25, z, 7, 1) - here)).toBeLessThan(0.1)
+        lowest = Math.min(lowest, here)
+        highest = Math.max(highest, here)
+        biggestStep = Math.max(biggestStep, Math.abs(patchNoise(x + 0.25, z, 7, 1) - here))
       }
     }
+    expect(lowest).toBeGreaterThanOrEqual(0)
+    expect(highest).toBeLessThanOrEqual(1)
+    // A quarter of a tile further on, it has barely changed: no sudden jumps.
+    expect(biggestStep).toBeLessThan(0.1)
   })
 
   it('come in patches: some deep woods, some open meadows, and plenty of plain grass', () => {

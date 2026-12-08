@@ -108,6 +108,9 @@ export class LandView {
   private signs = new Map<string, CSS2DObject>()
   // The time the sea's waves and the foam are drawn at (coast.ts).
   private waves: WaveClock = { value: 0 }
+  // A tint for the foam, which isn't lit, and the sea: dimmer at night
+  // (timeOfDay.ts's unlit), or they'd glow against the dark land.
+  readonly unlitTint = new THREE.Color('#ffffff')
   private gridVisible = true
   private gridStrong = false
   // With reduced motion the sea holds still.
@@ -143,7 +146,7 @@ export class LandView {
     scene.add(world)
     this.scenery = new Scenery(scene)
     this.lawn = new Scenery(scene, { lawn: true })
-    scene.add(createSea(this.waves), createBeach(), createFoam(this.waves), this.createRiver(RIVER_HALF_WIDTH + 0.4, COLORS.bank, 0.009), this.createRiver(RIVER_HALF_WIDTH + 0.1, COLORS.river, 0.013))
+    scene.add(createSea(this.waves, this.unlitTint), createBeach(), createFoam(this.waves, this.unlitTint), this.createRiver(RIVER_HALF_WIDTH + 0.4, COLORS.bank, 0.009), this.createRiver(RIVER_HALF_WIDTH + 0.1, COLORS.river, 0.013))
 
     city.onChange((event) => {
       if (event.kind === 'land') this.rebuild()

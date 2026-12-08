@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { BUILDING_TYPES, type BuildingType } from '../game/buildings'
 import { TownLights } from '../game/lighting'
+import { setWindowGlow, windowGlow } from '../game/windowGlow'
 import { createBuildingObject } from '../game/models'
 
 // Pictures of buildings for the build menu, drawn by three.js itself: one
@@ -51,7 +52,11 @@ async function draw(type: BuildingType): Promise<string> {
   camera.lookAt(sphere.center)
 
   scene.add(object)
+  // Pictures are always of a sunny day: windows unlit, even if it's night in town.
+  const glow = windowGlow()
+  setWindowGlow(0)
   renderer!.render(scene, camera)
+  setWindowGlow(glow)
   scene.remove(object)
   return renderer!.domElement.toDataURL('image/png')
 }

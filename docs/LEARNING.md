@@ -706,6 +706,23 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
   under each building, drawn just above the grass, looks almost the same for
   next to nothing (`contactShadows.ts`). The fade is worked out per pixel in
   tiles from the model's outline, so a stretched square doesn't stretch it.
+- **Keyframes, not rules.** Day and night aren't worked out from physics:
+  five complete looks are written down (night, dawn, day, golden hour,
+  dusk), each pinned to an hour, and the game blends between the two either
+  side of now (`timeOfDay.ts`). That's how animators work: draw the key
+  poses, let the computer fill in between. It's easy to tune (change one
+  color, look again) and easy to test (midday must be exactly the old lights).
+- **Share the knob.** Every window material in town points at the same
+  emissive `Color` object (`windowGlow.ts`). Change that one color and every
+  window lights up at once. No list of materials to keep, so none to forget
+  when a building is pulled down.
+- **Paint the light on.** A few hundred real lights would make every pixel do
+  the work of every lamp. A soft glowing circle added on top of the road
+  (`lampGlow.ts`) looks like a pool of lamplight and costs one draw call for
+  all of them.
+- **Unlit things don't get darker.** Foam, rain and smoke are drawn without
+  light (so they're always their full color), which means they'd glow white
+  in the dark. Each takes a tint from the time of day instead.
 - **Your own icons.** Emoji are drawn by the device, so the same 🪙 is gold on
   one phone and silver on another. `icons.ts` draws the game's icons as SVG:
   shapes described in text (circles, paths), sharp at any size, colored like

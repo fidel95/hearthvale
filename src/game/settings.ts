@@ -18,6 +18,7 @@ export interface Settings {
   tips: boolean // one-time tips about newer features (tips.ts)
   uiScale: number // the size of the interface: 0.8 to 1.3
   graphics: GraphicsChoice // how much detail to draw (quality.ts)
+  timeOfDay: TimeChoice // the light and sky: following the player's clock, or held (timeOfDay.ts)
   soundVolume: number // 0 (muted) to 1
   admin: AdminSettings
 }
@@ -37,6 +38,24 @@ export const GRAPHICS_NOTES: Record<GraphicsChoice, string> = {
   auto: 'Draws less detail on a slow phone, to keep things smooth.',
   high: 'Always sharp, with shadows, even if a slow phone gets jumpy.',
   low: 'Fewer pixels and no shadows, to save battery.',
+}
+
+// The time of day: following the player's own clock, or held at one time.
+export type TimeChoice = 'clock' | 'day' | 'evening' | 'night'
+
+export const TIME_LABELS: Record<TimeChoice, string> = {
+  clock: 'Follows your clock (recommended)',
+  day: 'Always day',
+  evening: 'Always golden hour',
+  night: 'Always night',
+}
+
+// What each choice does, shown under the drop-down.
+export const TIME_NOTES: Record<TimeChoice, string> = {
+  clock: 'Sunrise, golden hour and night come with your own clock.',
+  day: 'The sun stays high: bright daylight all the time.',
+  evening: 'The warm, low light just before sunset, all the time.',
+  night: 'A moonlit blue night with glowing windows and street lamps.',
 }
 
 // Admin tools (cheats), off unless turned on in Settings.
@@ -66,6 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tips: true,
   uiScale: 1,
   graphics: 'auto',
+  timeOfDay: 'clock',
   soundVolume: 0.6,
   admin: { enabled: false, freeBuild: false, infiniteEnergy: false, instantTimers: false, infiniteCoins: false, calendarSpeed: 1 },
 }

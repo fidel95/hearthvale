@@ -4,6 +4,7 @@ import type { RoadStyle } from './buildings'
 import type { City } from './City'
 import { roadMask } from './communityRules'
 import { tileToWorld } from './grid'
+import { LampGlow, type Lamp } from './lampGlow'
 import { loadMeshParts } from './models'
 import { isRiver } from './terrain'
 import { BRIDGE_HEIGHT, OVERPASS, bridgeAlongX, liftOnTile } from './bridges'
@@ -71,6 +72,8 @@ const DIRECTIONS = [
 ]
 
 const LAMP_URL = `${import.meta.env.BASE_URL}models/roads/lamps.glb`
+// How bright the lamps' bulbs are by day, and how much brighter at night.
+const BULB = { day: 0.7, night: 1.6 }
 
 export class RoadView {
   private scene: THREE.Scene
@@ -80,10 +83,16 @@ export class RoadView {
   private materials = new Map<string, THREE.MeshStandardMaterial>()
   // The kit's double street lamp: its parts (one per material), once loaded.
   private lampParts: { geometry: THREE.BufferGeometry; material: THREE.Material }[] | null = null
+  // Where its two bulbs are, from the lamp's foot (measured once it's loaded).
+  private lampHeads: THREE.Vector3[] = []
+  // The glow round every lamp at night (lampGlow.ts), and how lit they are.
+  private lampGlow: LampGlow
+  private glow = 0
 
   constructor(scene: THREE.Scene, city: City) {
     this.scene = scene
     this.city = city
+    this.lampGlow = new LampGlow(scene)
     city.onChange((event) => {
       if ((event.kind === 'added' || event.kind === 'removed' || event.kind === 'moved') && event.building.type.category === 'road') {
         // Rebuild once per frame at most: dragging out a road adds many tiles quickly.
@@ -95,9 +104,19 @@ export class RoadView {
         // The lamp heads glow.
         this.lampParts = parts.map(({ geometry, material }) => {
           const m = (material as THREE.MeshStandardMaterial).clone()
-          if (m.name.startsWith('light')) (m.emissive = new THREE.Color('#fff1c4')), (m.emissiveIntensity = 0.6)
+          if (m.name.startsWith('light')) (m.emissive = new THREE.Color('#fff1c4')), (m.emissiveIntensity = BULB.day + BULB.night * this.glow)
           return { geometry, material: m }
         })
+        // Its two bulbs sit at either end of the lit part's longer side.
+        const bulbs = this.lampParts.find((p) => p.material.name.startsWith('light'))
+        if (bulbs) {
+          const box = new THREE.Box3().setFromBufferAttribute(bulbs.geometry.getAttribute('position') as THREE.BufferAttribute)
+          const size = box.getSize(new THREE.Vector3())
+          const middle = box.getCenter(new THREE.Vector3())
+          const alongX = size.x >= size.z
+          const reach = (alongX ? size.x - size.z : size.z - size.x) / 2
+          this.lampHeads = [-1, 1].map((s) => middle.clone().add(new THREE.Vector3(alongX ? s * reach : 0, 0, alongX ? 0 : s * reach)))
+        }
         this.dirty = true
       })
       .catch((err) => console.warn("Couldn't load the avenue lamps; avenues go without", err))
@@ -107,7 +126,7 @@ export class RoadView {
     let m = this.materials.get(color)
     if (!m) {
       const glow = color === GLOW.classic || color === GLOW.lantern
-      m = new THREE.MeshStandardMaterial({ color, side: color === BRIDGE.stone ? THREE.DoubleSide : THREE.FrontSide, ...(glow ? { emissive: color, emissiveIntensity: 0.7 } : {}) })
+      m = new THREE.MeshStandardMaterial({ color, side: color === BRIDGE.stone ? THREE.DoubleSide : THREE.FrontSide, ...(glow ? { emissive: color, emissiveIntensity: BULB.day + BULB.night * this.glow } : {}) })
       this.materials.set(color, m)
     }
     return m
@@ -123,6 +142,7 @@ export class RoadView {
     c: { x: number; z: number },
     mask: number,
     tile: { x: number; z: number },
+    lamp: (head: Lamp) => void,
   ) {
     const top = LOOKS.highway.top
     const W = 0.84 // the lanes, kerb to kerb
@@ -162,8 +182,9 @@ export class RoadView {
       for (const s of [-1, 1]) {
         const arm = at(s * 0.13, 0)
         box(POST, alongX ? 0.03 : 0.26, 0.018, alongX ? 0.26 : 0.03, (m.x + arm.x) / 2 + (alongX ? 0 : s * 0), top + 0.84, (m.z + arm.z) / 2)
-        const lamp = at(s * 0.25, 0)
-        add(HIGHWAY.glow, new THREE.BoxGeometry(alongX ? 0.06 : 0.09, 0.02, alongX ? 0.09 : 0.06).translate(lamp.x, top + 0.83, lamp.z))
+        const head = at(s * 0.25, 0)
+        add(HIGHWAY.glow, new THREE.BoxGeometry(alongX ? 0.06 : 0.09, 0.02, alongX ? 0.09 : 0.06).translate(head.x, top + 0.83, head.z))
+        lamp({ x: head.x, y: top + 0.82, z: head.z, ground: top })
       }
     }
     // A gantry of green signs over both carriageways, every eighth tile.
@@ -204,10 +225,15 @@ export class RoadView {
     }
     const box = (color: string, w: number, h: number, d: number, x: number, y: number, z: number) => add(color, new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z))
     const kitLamps: { x: number; z: number; turn: number }[] = []
+    // Every lamp's head, for the glow at night; and this tile's, to raise
+    // onto a bridge or a ramp with the rest of the tile.
+    const lamps: Lamp[] = []
+    let tileLamps: Lamp[] = []
 
     for (const b of this.city.all()) {
       if (b.type.category !== 'road') continue
       tilePieces = []
+      tileLamps = []
       const style = b.type.road?.style ?? 'asphalt'
       const look = LOOKS[style]
       const top = look.top
@@ -217,7 +243,7 @@ export class RoadView {
       const straight = mask === 5 || mask === 10
       box(look.surface, 1, top, 1, c.x, 0, c.z)
 
-      if (style === 'highway') this.drawHighway(box, add, c, mask, b.tile)
+      if (style === 'highway') this.drawHighway(box, add, c, mask, b.tile, (head) => tileLamps.push(head))
       else {
       // Avenue: a raised median along a straight stretch, and the kit's double lamp on it.
       if (style === 'avenue' && straight) {
@@ -295,6 +321,7 @@ export class RoadView {
         add(POST, new THREE.CylinderGeometry(0.018, 0.024, 0.62, 6).translate(x, 0.31, z))
         add(POST, new THREE.BoxGeometry(0.14, 0.02, 0.03).translate(x - side.dx * 0.06, 0.62, z - side.dz * 0.06))
         add(GLOW.classic, new THREE.SphereGeometry(0.035, 8, 6).translate(x - side.dx * 0.12, 0.6, z - side.dz * 0.12))
+        tileLamps.push({ x: x - side.dx * 0.12, y: 0.6, z: z - side.dz * 0.12, ground: top })
       }
       if (straight && side && look.lamp === 'lantern' && (b.tile.x + b.tile.z) % 2 === 0) {
         const x = c.x + side.dx * 0.46
@@ -302,6 +329,7 @@ export class RoadView {
         add(POST, new THREE.CylinderGeometry(0.014, 0.02, 0.42, 6).translate(x, 0.21, z))
         add(POST, new THREE.CylinderGeometry(0.05, 0.035, 0.03, 4).rotateY(Math.PI / 4).translate(x, 0.53, z)) // its cap
         add(GLOW.lantern, new THREE.BoxGeometry(0.06, 0.09, 0.06).translate(x, 0.465, z))
+        tileLamps.push({ x, y: 0.465, z, ground: top })
       }
       }
 
@@ -325,6 +353,10 @@ export class RoadView {
         for (let i = 0; i < pos.count; i++) {
           pos.setY(i, pos.getY(i) + liftOnTile(this.city, b.tile, pos.getX(i), pos.getZ(i)))
         }
+      }
+      for (const lamp of tileLamps) {
+        const lift = liftOnTile(this.city, b.tile, lamp.x, lamp.z)
+        lamps.push({ ...lamp, y: lamp.y + lift, ground: lamp.ground + lift })
       }
       // A ramp: one solid wedge from the ground up to just under the road, so
       // there's no hollow under it and no overlapping sides to flicker.
@@ -372,12 +404,30 @@ export class RoadView {
       const q = new THREE.Quaternion()
       const one = new THREE.Vector3(1, 1, 1)
       for (const { geometry, material } of this.lampParts) {
-        const lamps = new THREE.InstancedMesh(geometry, material, kitLamps.length)
-        kitLamps.forEach((l, i) => lamps.setMatrixAt(i, m.compose(new THREE.Vector3(l.x, 0.075, l.z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), l.turn), one)))
-        lamps.castShadow = true
-        this.meshes.push(lamps)
-        this.scene.add(lamps)
+        const posts = new THREE.InstancedMesh(geometry, material, kitLamps.length)
+        kitLamps.forEach((l, i) => posts.setMatrixAt(i, m.compose(new THREE.Vector3(l.x, 0.075, l.z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), l.turn), one)))
+        posts.castShadow = true
+        this.meshes.push(posts)
+        this.scene.add(posts)
+      }
+      // The glow at each of the double lamp's two bulbs.
+      for (const l of kitLamps) {
+        for (const head of this.lampHeads) {
+          const at = head.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), l.turn)
+          lamps.push({ x: l.x + at.x, y: 0.075 + at.y, z: l.z + at.z, ground: LOOKS.avenue.top })
+        }
       }
     }
+    this.lampGlow.rebuild(lamps)
+  }
+
+  // Light the lamps up: 0 (by day, a soft glow) to 1 (bright, at night).
+  setGlow(amount: number) {
+    if (amount === this.glow) return
+    this.glow = amount
+    const bulb = BULB.day + BULB.night * amount
+    for (const [color, m] of this.materials) if (color === GLOW.classic || color === GLOW.lantern) m.emissiveIntensity = bulb
+    for (const { material } of this.lampParts ?? []) if (material.name.startsWith('light')) (material as THREE.MeshStandardMaterial).emissiveIntensity = bulb
+    this.lampGlow.setGlow(amount)
   }
 }

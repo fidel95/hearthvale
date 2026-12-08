@@ -28,6 +28,9 @@ interface Particle {
 
 export class EffectsView {
   enabled = true
+  // A tint for soft puffs (dust, smoke), which aren't lit: dimmer at night,
+  // or they'd glow white in the dark (timeOfDay.ts's unlit).
+  readonly unlitTint = new THREE.Color('#ffffff')
   private scene: THREE.Scene
   private particles: Particle[] = []
 
@@ -48,6 +51,7 @@ export class EffectsView {
     const material = glow || soft
       ? new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: !soft })
       : new THREE.MeshLambertMaterial({ color, transparent: true })
+    if (soft && !glow) material.color.multiply(this.unlitTint)
     if (shape === 'flake') material.side = THREE.DoubleSide
     const mesh = new THREE.Mesh(shapes[shape], material)
     mesh.position.copy(at)

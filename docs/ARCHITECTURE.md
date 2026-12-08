@@ -223,7 +223,11 @@ first and loads the save last.
    ended, `services.endOfMonth()` pays the utilities' running costs, then
    `taxes.endOfMonth(month)` runs: property tax and depreciation accrue,
    the quarter's sales tax is sent, and in December the return is filed.
-3. The lights (`lighting.ts`) move to stay over the point the camera looks
+3. The time of day (`timeOfDay.ts`) catches up with the clock and hands its
+   look to the lights, the sky (`WeatherView`), the windows
+   (`setWindowGlow`), the street lamps (`RoadView.setGlow`) and the few
+   unlit things (foam, sea, rain, smoke) that would otherwise glow at night.
+   Then the lights (`lighting.ts`) move to stay over the point the camera looks
    at, so the shadow box (sharp, but only ~48 tiles wide) covers what's on
    screen. They turn with the view too: the sun always shines from the
    screen's left, so shadows fall to the right where you can see them.
@@ -265,6 +269,12 @@ wither time falls between when you left and now.
 `GameClock` also caps each step at 250 ms, so a stalled browser can't skip
 months in one frame, and has a development-only `speed` multiplier (`?speed=60`).
 
+The time of day is a third kind: the **real** hour on the player's clock
+(`timeOfDay.ts`), so an evening game has a sunset and a late one a moonlit
+night. It's only looks, so nothing in the game depends on it. Play time
+couldn't drive it: a game month passes in minutes, which would make day and
+night flash by. Settings can hold it at day, golden hour or night instead.
+
 ## 3D rendering
 
 - **Color:** every home gets one of eight color schemes (`HOME_SCHEMES` in
@@ -286,6 +296,29 @@ months in one frame, and has a development-only `speed` multiplier (`?speed=60`)
   even with the sun's shadows off. One InstancedMesh with a small shader that
   fades the shade by distance from the outline in tiles, so the soft band is
   the same width round every building.
+- **Time of day:** `timeOfDay.ts` pins five complete looks (night, dawn, day,
+  golden hour, dusk: light colors and strengths, the sun's height, the sky,
+  how lit the windows are) to hours, and blends between the two either side
+  of the clock's hour, so the light changes too slowly to notice. Midday is
+  exactly `lighting.ts`'s constants. A new choice in Settings plays like a
+  time-lapse, forward through the hours, in about two seconds.
+  `WeatherView` multiplies whatever sky that gives by its rain and winter
+  tints (worked out from the old daytime colors), and reports `dimming` for
+  the lights.
+- **Lit windows:** buildings are painted from palette textures, and the
+  window glass is one swatch (Kenney's kits: column 11, row 1 of 16 × 4; our
+  Blender kit: `glass` and `glassdark`). `windowGlow.ts` gives each building
+  material an emissive map, a 16 × 4 (or 16 × 8) `DataTexture` with one pixel
+  per swatch, white only for the windows, so only the glass glows. Code-built
+  glass (the kit's `window` finish, placeholder window colors) glows all over.
+  Every window material shares ONE emissive `Color` object, so
+  `setWindowGlow` brightens them all with no list of materials to keep up to
+  date. The build menu's pictures switch it off while they're drawn.
+- **Street lamps:** `RoadView` notes every lamp's head while drawing the
+  roads, brightens the bulbs at night (`setGlow`), and hands the heads to
+  `lampGlow.ts`: an additive pool of light on the road under each lamp (one
+  InstancedMesh) and a halo round each head (one `Points`). Real lights would
+  cost every pixel the work of every lamp.
 - **Camera:** an `OrthographicCamera` at `(20, 20, 20)` relative to its target,
   looking at it. Orthographic means no perspective, so this angle gives the
   classic isometric look. `CameraController` moves the *target* to pan and

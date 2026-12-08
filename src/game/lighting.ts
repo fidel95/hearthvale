@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { Look } from './timeOfDay'
 
 // The town's lights, in one place so your town, a neighbor's town and the
 // build menu's pictures are all lit the same way.
@@ -16,6 +17,9 @@ import * as THREE from 'three'
 //
 // The camera can turn around the town, so the sun and fill turn with it:
 // whichever way you look, the light comes from the same side of the screen.
+//
+// These are the midday lights. Through the day their colors, strengths and
+// the sun's height change with the time of day (timeOfDay.ts, setLook).
 
 // Where the camera sits relative to the point it looks at, before any turning
 // (CameraController's OFFSET): up and back along both ground axes.
@@ -24,6 +28,8 @@ const VIEW = new THREE.Vector3(20, 20, 20)
 // above the ground. (The view's left on the ground is (-1, 0, 1) here.)
 export const SUN_OFFSET = new THREE.Vector3(-14, 22, 14)
 const UP = new THREE.Vector3(0, 1, 0)
+// How far the sun sits from the point it shines at, whatever its height.
+const SUN_DISTANCE = SUN_OFFSET.length()
 
 // Colors and strengths. Strengths are in three.js's light units; together
 // they add up to about the brightness the game had before, just shaped better.
@@ -40,6 +46,8 @@ export class TownLights {
   readonly sun = new THREE.DirectionalLight(LIGHT.sun.color, LIGHT.sun.intensity)
   readonly fill = new THREE.DirectionalLight(LIGHT.fill.color, LIGHT.fill.intensity)
   readonly sky = new THREE.HemisphereLight(LIGHT.sky.color, LIGHT.sky.ground, LIGHT.sky.intensity)
+  // Where the sun is relative to the point it shines at (lower in the evening).
+  private sunOffset = SUN_OFFSET.clone()
 
   // shadowMapSize: how sharp the shadows are (a square texture this many
   // pixels across); 0 turns shadows off. Quality settings change it later.
@@ -68,17 +76,30 @@ export class TownLights {
     }
   }
 
+  // Light the town for a time of day (timeOfDay.ts). dim (0 to 1) takes that
+  // share of the light away, for rain clouds.
+  setLook(look: Look, dim = 0) {
+    const keep = 1 - dim
+    this.sun.color.copy(look.sun.color)
+    this.sun.intensity = look.sun.intensity * keep
+    this.fill.color.copy(look.fill.color)
+    this.fill.intensity = look.fill.intensity * keep
+    this.sky.color.copy(look.sky.color)
+    this.sky.groundColor.copy(look.sky.ground)
+    this.sky.intensity = look.sky.intensity * keep
+    // Still on the viewer's left, just higher or lower: the same direction
+    // along the ground, tipped up by the sun's height (an angle).
+    const along = Math.cos(look.sun.height) * SUN_DISTANCE * Math.SQRT1_2
+    this.sunOffset.set(-along, Math.sin(look.sun.height) * SUN_DISTANCE, along)
+  }
+
   // Point the lights at what the camera is looking at (target), with the view
   // turned by yaw (radians), keeping the sun on the viewer's left.
   aim(target: THREE.Vector3, yaw = 0) {
     this.sun.target.position.copy(target)
-    this.sun.position.copy(SUN_OFFSET).applyAxisAngle(UP, yaw).add(target)
+    this.sun.position.copy(this.sunOffset).applyAxisAngle(UP, yaw).add(target)
     this.fill.target.position.copy(target)
     this.fill.position.copy(VIEW).applyAxisAngle(UP, yaw).add(target)
   }
 
-  // Every light, for things that dim them all (rain clouds).
-  get all(): THREE.Light[] {
-    return [this.sun, this.fill, this.sky]
-  }
 }

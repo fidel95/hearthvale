@@ -51,6 +51,8 @@ import { LOTS_PER_SIDE, LOT_FOOTPRINT, footprintCenter, lotCorner, tileToWorld, 
 import { IncomeView } from './IncomeView'
 import { LandView } from './LandView'
 import { TownLights } from './lighting'
+import { TimeOfDay } from './timeOfDay'
+import { setWindowGlow } from './windowGlow'
 import { WELCOME_BACK_AFTER_MS, awaySummary } from './offline'
 import { PeopleView } from './PeopleView'
 import { RailView } from './RailView'
@@ -117,6 +119,8 @@ export class Game {
   private controls: CameraController
   // The sun, a soft fill light and the sky's light (lighting.ts).
   private lights = new TownLights(this.scene)
+  // Morning, golden hour and night, following the player's clock (timeOfDay.ts).
+  private timeOfDay = new TimeOfDay()
 
   // Every game system (GameState.ts), and the save (SaveSystem.ts). The
   // short names below are just for convenience in this file.
@@ -235,7 +239,7 @@ export class Game {
     this.roadNetworks = new RoadNetworkView(this.scene, this.city)
     this.ambientView = new AmbientView(this.scene, this.city, this.cityView, this.effects, () => this.controls.target)
     this.mountains = new MountainView(this.scene, this.city)
-    this.weather = new WeatherView(this.scene, () => this.controls.target, this.lights.all)
+    this.weather = new WeatherView(this.scene, () => this.controls.target)
     this.disasterView = new DisasterView(this.scene, this.city, this.state.disasters, {
       notice: (message, warn) => this.hud.toast(message, warn ? 'warn' : 'info'),
       flash: () => {
@@ -373,6 +377,7 @@ export class Game {
       document.documentElement.style.setProperty('--ui-scale', String(s.uiScale))
       this.weather.enabled = s.weather
       this.weather.snow = s.snowMode
+      this.timeOfDay.choice = s.timeOfDay
       this.disasterView.enabled = s.disasters
       this.emergencyView.enabled = s.disasters
       this.leisureView.raining = this.weather.isRaining || s.snowMode
@@ -521,6 +526,19 @@ export class Game {
       this.state.tourism.endOfMonth()
       this.taxes.endOfMonth(month)
     }
+    // The time of day (timeOfDay.ts): the light and the sky, and windows and
+    // street lamps lighting up in the evening. Rain clouds dim the light too.
+    this.timeOfDay.update(Math.min(dt, 100) / 1000)
+    const look = this.timeOfDay.look
+    this.lights.setLook(look, this.weather.dimming)
+    this.weather.clearSky.copy(look.background)
+    // Things drawn without light (rain, foam, smoke) are tinted to match.
+    this.weather.tint.copy(look.unlit)
+    this.landView.unlitTint.copy(look.unlit)
+    this.effects.unlitTint.copy(look.unlit)
+    setWindowGlow(look.glow)
+    this.roadView.setGlow(look.glow)
+    this.visit?.setLook(look)
     // The sun keeps to the viewer's left, wherever the camera has moved or turned.
     this.lights.aim(this.controls.target, this.controls.viewYaw)
 

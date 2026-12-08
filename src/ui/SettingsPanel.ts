@@ -1,6 +1,6 @@
 import { clearSave, downloadText, importSave, unreadableBackup, type AutoSaver } from '../game/save'
 import { SaveSystem } from '../game/SaveSystem'
-import { GRAPHICS_LABELS, GRAPHICS_NOTES, SETTING_LABELS, type GraphicsChoice, type SettingsStore, type SwitchSetting } from '../game/settings'
+import { GRAPHICS_LABELS, GRAPHICS_NOTES, SETTING_LABELS, TIME_LABELS, TIME_NOTES, type GraphicsChoice, type SettingsStore, type SwitchSetting, type TimeChoice } from '../game/settings'
 import { el } from './dom'
 import { Sheet, button } from './Sheet'
 
@@ -92,6 +92,23 @@ export class SettingsPanel {
     this.settings.onChange((s) => (graphics.value = s.graphics))
     graphicsRow.append(el('span', '', '🖼️ Graphics'), graphics)
     sheet.body.append(graphicsRow, this.graphicsNote)
+
+    // Time of day: follow the player's clock, or hold one look. A drop-down too.
+    const timeRow = el('label', 'setting-row')
+    const time = el('select', '')
+    for (const [value, label] of Object.entries(TIME_LABELS)) {
+      const option = el('option', '', label)
+      option.value = value
+      time.append(option)
+    }
+    const timeNote = el('p', 'muted setting-note', '')
+    time.addEventListener('change', () => this.settings.set('timeOfDay', time.value as TimeChoice))
+    this.settings.onChange((s) => {
+      time.value = s.timeOfDay
+      timeNote.textContent = TIME_NOTES[s.timeOfDay]
+    })
+    timeRow.append(el('span', '', '🌗 Time of day'), time)
+    sheet.body.append(timeRow, timeNote)
 
     // Admin tools: cheats, behind a switch so nobody turns them on by accident.
     const adminRow = el('label', 'setting-row')
