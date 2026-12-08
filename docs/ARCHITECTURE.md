@@ -238,7 +238,8 @@ first and loads the save last.
    harvest, withered) and refreshes the info card countdown.
 7. `hud.update(clock, now)` refreshes energy (it refills with time, so it's
    checked every frame), the date and the month progress bar.
-8. Draw the 3D scene, then the HTML labels on top.
+8. Draw the 3D scene (straight to the screen, or through the miniature look
+   if it's switched on), then the HTML labels on top.
 
 Nothing in the game "ticks down". Timers are stored as **timestamps**
 (`readyAt`) and compared with the current time. That's cheaper, survives the
@@ -328,6 +329,14 @@ night flash by. Settings can hold it at day, golden hour or night instead.
   `lampGlow.ts`: an additive pool of light on the road under each lamp (one
   InstancedMesh) and a halo round each head (one `Points`). Real lights would
   cost every pixel the work of every lamp.
+- **Miniature look (off unless chosen):** `tiltShift.ts` is post-processing.
+  With it on, `Game.draw` sends each frame through an `EffectComposer`: the
+  scene is drawn into an off-screen picture (half-float, 4× multisampled),
+  blurred twice sideways and up and down by three.js's tilt-shift shaders
+  (more the further from the middle line), then `OutputPass` tone-maps it
+  onto the screen. Neighbors' towns are drawn the same way (`Visit.render`
+  takes the draw function). It's resized with the screen and the quality
+  governor's pixel ratio, and freed when it's switched off.
 - **Camera:** an `OrthographicCamera` at `(20, 20, 20)` relative to its target,
   looking at it. Orthographic means no perspective, so this angle gives the
   classic isometric look. `CameraController` moves the *target* to pan and

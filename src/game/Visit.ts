@@ -182,8 +182,9 @@ export class Visit {
     this.peopleView.update(dt)
   }
 
-  render(renderer: THREE.WebGLRenderer, camera: THREE.OrthographicCamera) {
-    renderer.render(this.scene, camera)
+  // draw: how to draw a scene (Game's, which adds the miniature look if it's on).
+  render(renderer: THREE.WebGLRenderer, camera: THREE.OrthographicCamera, draw = (scene: THREE.Scene, cam: THREE.Camera) => renderer.render(scene, cam)) {
+    draw(this.scene, camera)
     // Zoomed out, the labels shrink, as in your own town.
     this.labels.domElement.classList.toggle('far', camera.zoom < FAR_ZOOM)
     this.labels.render(this.scene, camera)

@@ -51,6 +51,7 @@ import { LOTS_PER_SIDE, LOT_FOOTPRINT, footprintCenter, lotCorner, tileToWorld, 
 import { IncomeView } from './IncomeView'
 import { LandView } from './LandView'
 import { TownLights } from './lighting'
+import { TiltShift } from './tiltShift'
 import { TimeOfDay } from './timeOfDay'
 import { setWindowGlow } from './windowGlow'
 import { WELCOME_BACK_AFTER_MS, awaySummary } from './offline'
@@ -121,6 +122,8 @@ export class Game {
   private lights = new TownLights(this.scene)
   // Morning, golden hour and night, following the player's clock (timeOfDay.ts).
   private timeOfDay = new TimeOfDay()
+  // The miniature look, while it's switched on in Settings (tiltShift.ts).
+  private tiltShift: TiltShift | null = null
 
   // Every game system (GameState.ts), and the save (SaveSystem.ts). The
   // short names below are just for convenience in this file.
@@ -390,6 +393,14 @@ export class Game {
         this.quality = new QualityGovernor()
         this.applyQuality(s.graphics === 'low' ? QUALITY_LEVELS[QUALITY_LEVELS.length - 1] : QUALITY_LEVELS[0])
       }
+      // The miniature look: made when it's switched on, freed when it's off.
+      if (s.tiltShift && !this.tiltShift) {
+        this.tiltShift = new TiltShift(this.renderer)
+        this.tiltShift.setSize(this.container.clientWidth, this.container.clientHeight, this.renderer.getPixelRatio())
+      } else if (!s.tiltShift && this.tiltShift) {
+        this.tiltShift.dispose()
+        this.tiltShift = null
+      }
       document.body.classList.toggle('reduce-motion', s.reduceMotion)
       this.cityView.popIn = this.loaded && !s.reduceMotion
       // Admin tools (only while they're switched on).
@@ -606,10 +617,10 @@ export class Game {
     // Visiting a neighbor: draw their town instead (yours carries on underneath).
     if (this.visit) {
       this.visit.update(life, seconds, now, this.lifeTime)
-      this.visit.render(this.renderer, this.camera)
+      this.visit.render(this.renderer, this.camera, this.draw)
       return
     }
-    this.renderer.render(this.scene, this.camera)
+    this.draw(this.scene, this.camera)
     // Zoomed out, the labels shrink (.labels.far in style.css). Setting a class
     // the element already has (or lacks) changes nothing, so this costs next to
     // nothing on the frames when the zoom stays on the same side.
@@ -1189,6 +1200,12 @@ export class Game {
     if (import.meta.env.DEV) console.info(`Drawing quality: ${level.name}`)
   }
 
+  // Draw a scene: straight to the screen, or through the miniature look if it's on.
+  private draw = (scene: THREE.Scene, camera: THREE.Camera) => {
+    if (this.tiltShift) this.tiltShift.render(scene, camera)
+    else this.renderer.render(scene, camera)
+  }
+
   private resize() {
     const w = this.container.clientWidth
     const h = this.container.clientHeight
@@ -1201,6 +1218,7 @@ export class Game {
     this.camera.far = 200
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
+    this.tiltShift?.setSize(w, h, this.renderer.getPixelRatio())
     this.labelRenderer.setSize(w, h)
     this.visit?.resize(w, h)
   }

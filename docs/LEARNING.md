@@ -728,6 +728,12 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
 - **Unlit things don't get darker.** Foam, rain and smoke are drawn without
   light (so they're always their full color), which means they'd glow white
   in the dark. Each takes a tint from the time of day instead.
+- **Draw to a picture, then change the picture.** Post-processing draws the
+  scene off screen, then runs a shader over every pixel of that picture
+  before it reaches the screen (`tiltShift.ts`). A blur that's 9 samples
+  wide shows as dots when they're spread far apart; blurring twice, gently,
+  is smoother. It costs every pixel a few more steps each frame, so it's a
+  choice in Settings, never the default.
 - **Your own icons.** Emoji are drawn by the device, so the same 🪙 is gold on
   one phone and silver on another. `icons.ts` draws the game's icons as SVG:
   shapes described in text (circles, paths), sharp at any size, colored like

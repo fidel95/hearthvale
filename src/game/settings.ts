@@ -18,6 +18,7 @@ export interface Settings {
   tips: boolean // one-time tips about newer features (tips.ts)
   uiScale: number // the size of the interface: 0.8 to 1.3
   graphics: GraphicsChoice // how much detail to draw (quality.ts)
+  tiltShift: boolean // the "miniature" look: the top and bottom of the screen softly blurred (tiltShift.ts)
   timeOfDay: TimeChoice // the light and sky: following the player's clock, or held (timeOfDay.ts)
   soundVolume: number // 0 (muted) to 1
   admin: AdminSettings
@@ -85,6 +86,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tips: true,
   uiScale: 1,
   graphics: 'auto',
+  tiltShift: false,
   timeOfDay: 'clock',
   soundVolume: 0.6,
   admin: { enabled: false, freeBuild: false, infiniteEnergy: false, instantTimers: false, infiniteCoins: false, calendarSpeed: 1 },
@@ -102,6 +104,7 @@ export const SETTING_LABELS: Record<SwitchSetting, string> = {
   disasters: 'Disasters and fires (they damage, never destroy)',
   roadOverlay: '🛣️ Always show road networks',
   tips: '💡 Tips about new features',
+  tiltShift: '📷 Miniature look (soft blur at the top and bottom)',
 }
 
 export class SettingsStore {
