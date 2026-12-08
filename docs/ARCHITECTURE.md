@@ -269,6 +269,10 @@ months in one frame, and has a development-only `speed` multiplier (`?speed=60`)
   scheme costs one small texture. Owned grass alternates two greens (vertex
   colors), and `scenery.ts` scatters trees, bushes and flowers over land the
   town doesn't own, drawn with instancing so hundreds cost about one draw each.
+  They grow in groves and meadows, not evenly: two smooth "value noise" maps
+  (`woodland` and `meadow`, from `patchNoise`) set the chances, and LandView
+  tints the countryside's ground with the same maps (darker under the woods,
+  lighter in the meadows), under a faint grass-blade texture.
 - **Shadow bias:** without `shadow.bias` and `normalBias`, surfaces shadow
   themselves in a speckled pattern ("shadow acne") that grays out colors.
 - **Camera:** an `OrthographicCamera` at `(20, 20, 20)` relative to its target,
@@ -294,6 +298,10 @@ months in one frame, and has a development-only `speed` multiplier (`?speed=60`)
     the separate `translate` property instead.
   - An element that is itself animating can lose clicks to the canvas below,
     so the bubble is a still button with an animated face inside.
+  Labels stay the same size on screen at any zoom, so zoomed out they would
+  bury a big town. Below `FAR_ZOOM` (CameraController), Game and Visit add the
+  class `far` to the labels layer, and the CSS makes bubbles smaller and shows
+  land-for-sale signs as small tags without prices.
 
 ## Farming: a state machine with no stored state
 

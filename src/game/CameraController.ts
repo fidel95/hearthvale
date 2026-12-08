@@ -13,6 +13,10 @@ const QUARTER = Math.PI / 2
 const YAW_KEY = 'hearthvale.view-angle'
 
 const MIN_ZOOM = 0.4 // far enough out to see the whole 60×60 world
+// Zoomed out further than this, the map's labels shrink (.labels.far in
+// style.css: smaller bubbles, land signs without prices), so they don't
+// bury the view.
+export const FAR_ZOOM = 0.8
 const MAX_ZOOM = 3
 // How far (in pixels) the pointer must move before a press counts as a drag.
 // Below this it's a click, so tiny hand jitters don't swallow clicks.

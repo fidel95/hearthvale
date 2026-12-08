@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BUILDING_TYPES, isDrawn, isTrack } from './buildings'
+import { meadow, patchNoise, woodland } from './scenery'
 import { grassTint } from './seasons'
 
 describe('Grass through the year', () => {
@@ -27,5 +28,29 @@ describe('Drawn decorations', () => {
     const drawn = BUILDING_TYPES.filter((t) => isDrawn(t) && !isTrack(t)).map((t) => t.id)
     expect(drawn.sort()).toEqual(['flower-bed', 'hedge', 'stone-path'])
     for (const t of BUILDING_TYPES.filter(isDrawn)) expect(t.size).toEqual({ x: 1, z: 1 })
+  })
+})
+
+describe('Woods and meadows', () => {
+  it('rise and dip gently over the land, between 0 and 1', () => {
+    for (let x = 0; x < 60; x += 0.25) {
+      for (let z = 0; z < 60; z += 0.25) {
+        const here = patchNoise(x, z, 7, 1)
+        expect(here).toBeGreaterThanOrEqual(0)
+        expect(here).toBeLessThanOrEqual(1)
+        // A quarter of a tile further on, it has barely changed: no sudden jumps.
+        expect(Math.abs(patchNoise(x + 0.25, z, 7, 1) - here)).toBeLessThan(0.1)
+      }
+    }
+  })
+
+  it('come in patches: some deep woods, some open meadows, and plenty of plain grass', () => {
+    const tiles = Array.from({ length: 60 * 60 }, (_, i) => ({ x: i % 60, z: Math.floor(i / 60) }))
+    const share = (test: (t: { x: number; z: number }) => boolean) => tiles.filter(test).length / tiles.length
+    // Each is the "high" part of its map: a real share of the land, but far from all of it.
+    for (const s of [share((t) => woodland(t.x, t.z) > 0.6), share((t) => meadow(t.x, t.z) > 0.6)]) {
+      expect(s).toBeGreaterThan(0.08)
+      expect(s).toBeLessThan(0.5)
+    }
   })
 })

@@ -1069,6 +1069,10 @@ button {
   background: #fff;
 }
 
+.land-sign-price {
+  margin-left: 4px;
+}
+
 .land-sign.unaffordable {
   opacity: 0.7;
 }
@@ -1763,6 +1767,48 @@ button {
 
 .bubble-noroad .bubble-face {
   animation: none;
+}
+
+/* ---- Zoomed out ----
+   While the camera is zoomed out, the labels layer has the class .far (set by
+   Game and Visit), and the labels shrink so a big town isn't buried under
+   them: smaller bubbles, and land-for-sale signs without their prices. Their
+   click targets shrink too; zooming in makes them easy to tap again. */
+
+.labels.far .bubble {
+  width: 30px;
+  height: 38px;
+}
+
+.labels.far .bubble-face {
+  width: 26px;
+  height: 26px;
+  border-width: 1.5px;
+  font-size: 13px;
+}
+
+.labels.far .bubble-face::after {
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  border-width: 1.5px;
+}
+
+.labels.far .bubble-help .bubble-face {
+  width: 36px;
+  border-radius: 13px;
+  font-size: 11px;
+}
+
+.labels.far .land-sign {
+  padding: 3px;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.labels.far .land-sign-price {
+  display: none;
 }
 
 /* ---- City rating ---- */

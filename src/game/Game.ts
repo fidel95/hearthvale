@@ -30,7 +30,7 @@ import { TaxPanel } from '../ui/TaxPanel'
 import { FinancePanel } from '../ui/FinancePanel'
 import { NEARBY_COLLECT_LEVEL, collectReach } from './progression'
 import { Builder } from './Builder'
-import { CameraController } from './CameraController'
+import { CameraController, FAR_ZOOM } from './CameraController'
 import { sizeOf, type PlacedBuilding } from './City'
 import { CityView } from './CityView'
 import { ContextMenu } from './ContextMenu'
@@ -592,6 +592,10 @@ export class Game {
       return
     }
     this.renderer.render(this.scene, this.camera)
+    // Zoomed out, the labels shrink (.labels.far in style.css). Setting a class
+    // the element already has (or lacks) changes nothing, so this costs next to
+    // nothing on the frames when the zoom stays on the same side.
+    this.labelRenderer.domElement.classList.toggle('far', this.camera.zoom < FAR_ZOOM)
     this.labelRenderer.render(this.scene, this.camera)
   }
 

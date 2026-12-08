@@ -111,6 +111,37 @@ function noise(x: number, z: number, salt: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
 }
 
+// Smooth "random" rises and dips over the land, from 0 to 1: a random value at
+// each corner of a coarse grid of cells (`cell` tiles wide), blended smoothly
+// in between ("value noise"). Woods and meadows follow it, so they come in
+// patches the way they do in real countryside, instead of being sprinkled
+// evenly like confetti.
+export function patchNoise(x: number, z: number, cell: number, salt: number): number {
+  const gx = x / cell
+  const gz = z / cell
+  const x0 = Math.floor(gx)
+  const z0 = Math.floor(gz)
+  // smoothstep, so the blend eases in and out with no creases along the grid.
+  const sx = (gx - x0) ** 2 * (3 - 2 * (gx - x0))
+  const sz = (gz - z0) ** 2 * (3 - 2 * (gz - z0))
+  const a = noise(x0, z0, salt)
+  const b = noise(x0 + 1, z0, salt)
+  const c = noise(x0, z0 + 1, salt)
+  const d = noise(x0 + 1, z0 + 1, salt)
+  return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz
+}
+
+// Where the woods are (1: deep in a grove) and where the meadows are (1: a
+// field of flowers), each a big wave of patches with smaller ones on top.
+export const woodland = (x: number, z: number) => patchNoise(x, z, 7, 101) * 0.65 + patchNoise(x, z, 3, 102) * 0.35
+export const meadow = (x: number, z: number) => patchNoise(x, z, 6, 201) * 0.7 + patchNoise(x, z, 2.5, 202) * 0.3
+
+// 0 below edge0, 1 above edge1, easing in between.
+const ease = (edge0: number, edge1: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - edge0) / (edge1 - edge0)))
+  return t * t * (3 - 2 * t)
+}
+
 function pick(options: [KindName, number][], roll: number): KindName {
   const total = options.reduce((sum, [, weight]) => sum + weight, 0)
   let at = roll * total
@@ -190,31 +221,47 @@ export class Scenery {
           continue
         }
         const mountainside = nearMountain({ x, z }, 2.5)
-        const roll = noise(x, z, 1) * (mountainside ? 0.55 : 1)
+        // What grows here: trees mostly in groves, bushes round their edges,
+        // flowers in meadows, a few rocks anywhere. Near the mountains, pine woods.
+        const wood = woodland(x, z)
+        const field = meadow(x, z)
+        const chance = mountainside
+          ? { tree: 0.16, rock: 0.05, bush: 0.04, flowers: 0.02, grass: 0.05 }
+          : {
+              tree: 0.012 + 0.3 * ease(0.52, 0.8, wood),
+              rock: 0.015,
+              bush: 0.012 + 0.07 * ease(0.42, 0.6, wood) * (1 - ease(0.7, 0.85, wood)),
+              flowers: 0.32 * ease(0.6, 0.85, field) * (1 - ease(0.5, 0.7, wood)),
+              grass: 0.025 + 0.06 * ease(0.45, 0.7, field),
+            }
+        let roll = noise(x, z, 1)
         const c = tileToWorld({ x, z })
         const jitter = new THREE.Vector3(noise(x, z, 2) - 0.5, 0, noise(x, z, 3) - 0.5).multiplyScalar(0.5)
         const at = c.clone().add(jitter)
         const size = 0.75 + noise(x, z, 4) * 0.5
         const turn = noise(x, z, 6) * Math.PI * 2
         const green = new THREE.Color(LEAVES[Math.floor(noise(x, z, 5) * LEAVES.length)])
-        if (roll < 0.08) {
+        // One roll picks at most one thing, each with its own chance.
+        if ((roll -= chance.tree) < 0) {
           if (loaded) put(pick(mountainside ? MOUNTAIN_TREES : TREES, noise(x, z, 7)), { at, size, turn, green })
           else trees.push({ at, size, turn, green, color: CROWNS[Math.floor(noise(x, z, 5) * CROWNS.length)] })
-        } else if (roll < 0.1 && loaded) {
-          put(pick(mountainside ? MOUNTAIN_ROCKS : ROCKS, noise(x, z, 7)), { at, size: 0.7 + noise(x, z, 4) * 0.7, turn, green })
-        } else if (roll < 0.13) {
+        } else if ((roll -= chance.rock) < 0) {
+          if (loaded) put(pick(mountainside ? MOUNTAIN_ROCKS : ROCKS, noise(x, z, 7)), { at, size: 0.7 + noise(x, z, 4) * 0.7, turn, green })
+        } else if ((roll -= chance.bush) < 0) {
           if (loaded) put(pick(BUSHES, noise(x, z, 7)), { at, size: 0.8 + noise(x, z, 4) * 0.5, turn, green })
           else bushes.push({ at, size: 0.6 + noise(x, z, 4) * 0.4 })
-        } else if (roll < 0.2) {
-          // A little patch of flowers, all one color.
-          const k = Math.floor(noise(x, z, 5) * FLOWERS.length)
-          const color = BLOOMS[Math.floor(noise(x, z, 5) * BLOOMS.length)]
-          for (let i = 0; i < 5; i++) {
-            const offset = new THREE.Vector3(noise(x, z, 10 + i) - 0.5, 0, noise(x, z, 20 + i) - 0.5).multiplyScalar(0.7)
-            if (loaded) put(FLOWERS[k], { at: c.clone().add(offset), size: 0.8 + noise(x, z, 30 + i) * 0.4, turn: noise(x, z, 40 + i) * 6.3, green })
+        } else if ((roll -= chance.flowers) < 0) {
+          // A little patch of flowers. Neighboring patches share a color, so a
+          // meadow is a drift of one or two colors rather than confetti.
+          const k = Math.min(FLOWERS.length - 1, Math.floor(patchNoise(x, z, 5, 301) * FLOWERS.length))
+          const color = BLOOMS[Math.min(BLOOMS.length - 1, Math.floor(patchNoise(x, z, 5, 302) * BLOOMS.length))]
+          // Seven flowers close together, so each patch reads as a clump of color.
+          for (let i = 0; i < 7; i++) {
+            const offset = new THREE.Vector3(noise(x, z, 10 + i) - 0.5, 0, noise(x, z, 20 + i) - 0.5).multiplyScalar(0.5)
+            if (loaded) put(FLOWERS[k], { at: c.clone().add(offset), size: 0.85 + noise(x, z, 30 + i) * 0.4, turn: noise(x, z, 40 + i) * 6.3, green })
             else flowers.push({ at: c.clone().add(offset), color })
           }
-        } else if (roll < 0.26 && loaded) {
+        } else if ((roll -= chance.grass) < 0 && loaded) {
           // Tufts of long grass, and now and then a clump of mushrooms.
           put(noise(x, z, 7) < 0.12 ? 'mushrooms' : 'grass', { at, size: 0.8 + noise(x, z, 4) * 0.5, turn, green })
         }
@@ -279,10 +326,14 @@ export class Scenery {
     this.setSnow(this.snow)
   }
 
-  // A lawn tile: now and then a tuft of long grass, a few flowers, or mushrooms.
+  // A lawn tile: now and then a tuft of long grass, a few flowers (where the
+  // meadow patches are), or mushrooms. Sparing, so a lawn looks mown, not speckled.
   private lawnTile(x: number, z: number, put: (kind: KindName, p: Placed) => void) {
     const roll = noise(x, z, 11)
-    if (roll > 0.2) return
+    // Flowers (0.13 to 0.19) only in the lawn's meadow patches.
+    if (roll >= 0.13 && roll < 0.19 && meadow(x, z) < 0.6) return
+    // Half as many grass tufts (0.065 to 0.13 grow nothing), and fewer mushrooms.
+    if ((roll >= 0.065 && roll < 0.13) || roll > 0.195) return
     const c = tileToWorld({ x, z })
     const green = new THREE.Color(LEAVES[Math.floor(noise(x, z, 5) * LEAVES.length)])
     const spot = (salt: number, spread: number) => c.clone().add(new THREE.Vector3(noise(x, z, salt) - 0.5, 0, noise(x, z, salt + 1) - 0.5).multiplyScalar(spread))

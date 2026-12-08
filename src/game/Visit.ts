@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
-import type { CameraController } from './CameraController'
+import { FAR_ZOOM, type CameraController } from './CameraController'
 import { City, sizeOf, type PlacedBuilding } from './City'
 import { CityView } from './CityView'
 import { CROPS_BY_ID, cropState } from './crops'
@@ -172,8 +172,10 @@ export class Visit {
     this.peopleView.update(dt)
   }
 
-  render(renderer: THREE.WebGLRenderer, camera: THREE.Camera) {
+  render(renderer: THREE.WebGLRenderer, camera: THREE.OrthographicCamera) {
     renderer.render(this.scene, camera)
+    // Zoomed out, the labels shrink, as in your own town.
+    this.labels.domElement.classList.toggle('far', camera.zoom < FAR_ZOOM)
     this.labels.render(this.scene, camera)
   }
 

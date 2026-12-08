@@ -15,7 +15,7 @@ import {
   tileToWorld,
   type Lot,
 } from './grid'
-import { Scenery } from './scenery'
+import { Scenery, meadow, woodland } from './scenery'
 import { grassTint } from './seasons'
 import { RIVER, RIVER_HALF_WIDTH, coastZ, isRock, isWater, riverDistance } from './terrain'
 
@@ -30,7 +30,11 @@ import { RIVER, RIVER_HALF_WIDTH, coastZ, isRock, isWater, riverDistance } from 
 // still clearly not yours.
 const GRID_FAINT = 0.28
 const GRID_STRONG = 0.6 // while building, so every tile is easy to see
-const COLORS = { owned: ['#69c055', '#93db6e', '#4ea544'], unowned: '#a8dc8c', grid: '#ffffff', river: '#3cb0e6', bank: '#d8c68e' }
+const COLORS = { owned: ['#69c055', '#93db6e', '#4ea544'], grid: '#ffffff', river: '#3cb0e6', bank: '#d8c68e' }
+// The countryside: paler than the town's grass, a little darker and cooler
+// under the woods and lighter and warmer in the meadows (scenery.ts puts its
+// groves and flowers in the same places).
+const FIELD = { grass: new THREE.Color('#a8dc8c'), woods: new THREE.Color('#8ecb79'), meadow: new THREE.Color('#bde394') }
 
 // Smooth noise (0 to 1) over the ground, so the grass varies gently instead
 // of tile by tile: a few overlapping waves at different angles.
@@ -42,13 +46,15 @@ function grassNoise(x: number, z: number): number {
     Math.sin(x * 1.9 + z * 1.6) * 0.1
   return Math.min(1, Math.max(0, n * 0.75 + 0.5))
 }
+
 // The lawn's texture: thousands of short blades, a little lighter or darker
 // than a light gray, which the grass colors tint green. One texture covers
 // LAWN_REPEAT tiles each way and repeats, its blades wrapped at the edges so
-// the seams don't show. Drawn once, on a canvas.
+// the seams don't show. Drawn once, on a canvas. contrast: 1 for the town's
+// lawn, less for the countryside's quieter grass.
 const LAWN_REPEAT = 4
 const LAWN_GRAY = 225
-function lawnTexture(): THREE.CanvasTexture {
+function lawnTexture(contrast = 1): THREE.CanvasTexture {
   const size = 512
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
@@ -63,7 +69,7 @@ function lawnTexture(): THREE.CanvasTexture {
     const y = rand() * size
     const length = 4 + rand() * 7
     const lean = (rand() - 0.5) * 5
-    const v = rand() < 0.6 ? 150 + rand() * 50 : 245 + rand() * 10
+    const v = LAWN_GRAY + ((rand() < 0.6 ? 150 + rand() * 50 : 245 + rand() * 10) - LAWN_GRAY) * contrast
     ctx.strokeStyle = `rgb(${v},${v},${v})`
     ctx.lineWidth = 1 + rand() * 1.2
     // A blade near an edge is drawn again across it, so the texture repeats seamlessly.
@@ -120,7 +126,8 @@ export class LandView {
   })
   // The fade at the land's edge: the lawn, see-through by vertex.
   private edgeMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, map: this.lawnMaterial.map, color: this.lawnMaterial.color.clone(), transparent: true, depthWrite: false })
-  private worldMaterial = new THREE.MeshStandardMaterial({ color: COLORS.unowned })
+  // The countryside: the same blades, fainter, colored by vertex (FIELD).
+  private worldMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, map: lawnTexture(0.55), color: this.lawnMaterial.color.clone() })
   private season = -1
 
   // showSigns: false for a neighbor's town, where there's nothing for you to buy.
@@ -130,10 +137,7 @@ export class LandView {
     this.showSigns = showSigns
 
     // The whole world, under everything.
-    const world = new THREE.Mesh(
-      new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE).rotateX(-Math.PI / 2),
-      this.worldMaterial,
-    )
+    const world = new THREE.Mesh(this.createField(), this.worldMaterial)
     world.receiveShadow = true
     scene.add(world)
     this.scenery = new Scenery(scene)
@@ -226,6 +230,34 @@ export class LandView {
     this.refreshSigns()
   }
 
+  // The countryside under everything: a sheet with a point at every tile
+  // corner, each colored by the woods and meadows there, with grass blades
+  // running across it like the lawn's.
+  private createField(): THREE.BufferGeometry {
+    const geometry = new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE, GRID_SIZE, GRID_SIZE).rotateX(-Math.PI / 2)
+    const pos = geometry.getAttribute('position')
+    const colors: number[] = []
+    const uvs: number[] = []
+    const ease = (from: number, to: number, v: number) => THREE.MathUtils.smoothstep(v, from, to)
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.getX(v)
+      const z = pos.getZ(v)
+      // In tiles, from the world's corner, as scenery.ts measures them.
+      const tx = x + GRID_SIZE / 2
+      const tz = z + GRID_SIZE / 2
+      const color = FIELD.grass
+        .clone()
+        .lerp(FIELD.woods, ease(0.45, 0.8, woodland(tx, tz)) * 0.8)
+        .lerp(FIELD.meadow, ease(0.55, 0.85, meadow(tx, tz)) * 0.7)
+        .multiplyScalar(0.97 + 0.06 * grassNoise(x, z))
+      colors.push(...color.toArray())
+      uvs.push(x / LAWN_REPEAT, z / LAWN_REPEAT)
+    }
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+    return geometry
+  }
+
   // The soft edge of the town's land: a strip along every side that faces
   // land it doesn't own, from its grass to clear, and a quarter-square at each
   // outside corner so the strips meet.
@@ -291,7 +323,7 @@ export class LandView {
     const lawn = tint.clone().multiplyScalar(255 / LAWN_GRAY)
     this.lawnMaterial.color.copy(lawn)
     this.edgeMaterial.color.copy(lawn)
-    this.worldMaterial.color.set(COLORS.unowned).multiply(tint)
+    this.worldMaterial.color.copy(lawn)
   }
 
   // The lawn's tufts and flowers, on owned tiles with nothing built. Building
@@ -381,10 +413,18 @@ export class LandView {
     return mesh
   }
 
+  // A sign: a tag, and the price beside it (hidden when zoomed out, by the
+  // .labels.far style, so a zoomed-out view shows just the small tags).
   private addSign(lot: Lot) {
     const el = document.createElement('button')
     el.className = 'land-sign'
     el.title = 'Land for sale'
+    const tag = document.createElement('span')
+    tag.className = 'land-sign-tag'
+    tag.textContent = '🏷️'
+    const price = document.createElement('span')
+    price.className = 'land-sign-price'
+    el.append(tag, price)
     el.addEventListener('click', () => this.onLotClick?.(lot))
     const sign = new CSS2DObject(el)
     sign.center.set(0.5, 1)
@@ -395,9 +435,12 @@ export class LandView {
 
   private refreshSigns() {
     const price = this.city.nextLotPrice
-    const text = `🏷️ 🪙 ${price.toLocaleString()}`
+    const text = `🪙 ${price.toLocaleString()}`
     for (const sign of this.signs.values()) {
-      if (sign.element.textContent !== text) sign.element.textContent = text
+      const shown = sign.element.querySelector('.land-sign-price')!
+      if (shown.textContent !== text) shown.textContent = text
+      // Read out in full by screen readers, which don't see the tag's picture.
+      sign.element.setAttribute('aria-label', `Land for sale: ${price.toLocaleString()} coins`)
       sign.element.classList.toggle('unaffordable', this.city.coins < price)
     }
   }

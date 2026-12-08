@@ -692,6 +692,15 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
   saver. It's a pure class with tests.
 - **Animate only what's new.** Buildings spring into place when built, but not
   while a saved town loads, and not with Reduce motion on.
+- **Patches, not confetti.** Things sprinkled evenly at random look like noise;
+  real countryside has woods and meadows. `patchNoise` (in `scenery.ts`) is
+  "value noise": a random number at each corner of a coarse grid, blended
+  smoothly in between, so it rises and dips gently over the land. Trees grow
+  mostly where one such map is high, flowers where another is, and the ground
+  is tinted to match.
+- **Draw less when there's less room.** HTML labels stay the same size on
+  screen however far you zoom out, so a zoomed-out town disappears under its
+  bubbles. One class on the labels layer (`far`) lets the CSS shrink them.
 - **Ship through CI.** The deploy workflow runs the tests before building, so a
   failing test blocks a release.
 
