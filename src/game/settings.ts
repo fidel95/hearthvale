@@ -37,7 +37,7 @@ export const GRAPHICS_LABELS: Record<GraphicsChoice, string> = {
 // What each choice does, shown under the drop-down.
 export const GRAPHICS_NOTES: Record<GraphicsChoice, string> = {
   auto: 'Draws less detail on a slow phone, to keep things smooth.',
-  high: 'Always sharp, with shadows, even if a slow phone gets jumpy.',
+  high: 'Always sharp, with shadows and soft shade where things meet, even if a slow phone gets jumpy.',
   low: 'Fewer pixels and no shadows, to save battery.',
 }
 

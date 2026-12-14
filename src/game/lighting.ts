@@ -41,6 +41,10 @@ export const LIGHT = {
 
 // How far the shadow-drawing box reaches from the middle of the view.
 const SHADOW_REACH = 24
+// How soft the shadows' edges are: each pixel checks five spots spread over
+// this many of the shadow picture's pixels, and blends what it finds. 1 is
+// a crisp edge; much more and the spread shows as fine speckle.
+const SHADOW_SOFTNESS = 3
 
 export class TownLights {
   readonly sun = new THREE.DirectionalLight(LIGHT.sun.color, LIGHT.sun.intensity)
@@ -60,6 +64,7 @@ export class TownLights {
     // a speckled pattern ("shadow acne") that grays out their colors.
     this.sun.shadow.bias = -0.0005
     this.sun.shadow.normalBias = 0.03
+    this.sun.shadow.radius = SHADOW_SOFTNESS
     this.setShadows(shadowMapSize)
     // A directional light shines from its position toward its target, so the
     // targets must be in the scene too.

@@ -12,7 +12,7 @@ Every item in the design spec, with its status and where it lives.
 | 3. Resource trade-offs | Coins vs. materials vs. energy vs. land; quick vs. slow crops; power plant vs. solar; stocking shops vs. selling at market; decorations vs. community buildings |
 | 4. Low-friction offline play | No server or account; a service worker keeps every file, so after the first visit the game opens and plays with no connection, and it installs like an app |
 | 5. Recoverable progress | Autosave on every change and when the page is hidden; versioned saves with upgrades; unreadable saves kept as a backup; export and import |
-| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 428 tests, including the full test plan ([TESTING.md](TESTING.md)) |
+| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 453 tests, including the full test plan ([TESTING.md](TESTING.md)) |
 
 ## 4.1 City map and camera
 
@@ -78,14 +78,14 @@ Every item in the design spec, with its status and where it lives.
 | Warn before a removal breaks access | ✅ | The Remove window lists what it cuts off |
 | Connectivity visualization | ✅ | Each road network tinted its own color, cut-off buildings in red; shown while drawing or removing roads, or always (Settings) (`RoadNetworkView.ts`) |
 | Parks, beach, ski resort | ✅ | Playground, Sports Field, Central Park, Public Beach (on the shore), Ski Resort; beach goers and skiers (`LeisureView.ts`) |
-| Miniature look | ✅ | Optional (Settings, off by default): the top and bottom of the screen softly blurred, like a tilt-shift photo of a model village (`tiltShift.ts`) |
+| Miniature look | ✅ | Optional (Settings, off by default): the top and bottom of the screen softly blurred, like a tilt-shift photo of a model village (`tiltShift.ts`, `postEffects.ts`) |
 | Time of day | ✅ | Follows the player's clock: dawn, day, golden hour, dusk and a moonlit night (`timeOfDay.ts`), with lit windows (`windowGlow.ts`) and glowing street lamps (`lampGlow.ts`); or held at day, golden hour or night (Settings) |
 | Mountains and weather | ✅ | Snowy mountains beyond the edge (`MountainView.ts`); rain showers with umbrellas and rain sound (`WeatherView.ts`), switchable in Settings |
 | Feedback animations | ✅ | Collect icons fly to the HUD, bounce, dust, sparkles, confetti, fireworks, cranes, smoke, birds, cloud shadows, swaying trees, camera glide (`EffectsView.ts`, `AmbientView.ts`, `flyToHud.ts`); off with Reduce motion |
 | Farm animals | ✅ | Four pens with wandering, grazing animals (`AnimalView.ts`), earning farm income |
 | Snow mode, disasters | ✅ | Snow cover and snowfall (`WeatherView.ts`); tornado, lightning, flood, tsunami (`DisasterView.ts`) that damage, never destroy; repairs (`Disasters.ts`, tested) |
 | Army | ✅ | Daily drill with animated soldiers, waving flag, sentry, helicopter (`ArmyView.ts`); 🎖️ Parade for a timed town-wide bonus (`Army.ts`, tested) |
-| Traffic | ✅ | Cars on roads; buses between Bus Stops; trains on railway track from the Train Station; the Army Base's squad and jeep (`TrafficView.ts`, `routes.ts`); planes at the Airport (`FlightView.ts`) |
+| Traffic | ✅ | Cars on roads; buses between Bus Stops; trains on railway track from the Train Station; the Army Base's squad and jeep (`TrafficView.ts`, `routes.ts`); planes at the Airport (`FlightView.ts`); headlights, a pool of light ahead and red taillights after dark (`vehicleLights.ts`) |
 
 ## 4.5 Economy and resources
 
@@ -153,7 +153,7 @@ with rewards; counts never go below 0; saved.
 | Financial report | ✅ | Tap the coins: income, running costs, profit and investment for this year or last, profit per month (tap a month), income by source, spending by kind, top earners; sales tax left out as pass-through (`Finances.ts`, `FinancePanel.ts`) |
 | Stage 4 content | ✅ | Apartment Block (L14, 16 residents), High-Rise (L17, 28), Police Station (L12), Hospital (L13), Shopping Center (L15); crops: carrots (L4), tomatoes (L6), grapes (L11); decorations: lamp post, hedge, gazebo, duck pond; apartments want a hospital and police nearby; quests Safe Streets → A Healthy Town → Moving Up → Shop Till You Drop → A City Skyline |
 | Stage 5 polish | ✅ | One-time tips for newer systems (`tips.ts`, `TipCard.ts`, setting to turn off); older-save tests; simple-shape buildings merged by color (986 → 369 draw calls in a big town) and freed on demolish |
-| Polished look | ✅ | Natural grass (no checkerboard), grid only while building (or always, in Settings), soft shadows, tone mapping, distance haze; yards/paving and ground shadows under buildings in two instanced batches (`LotView.ts`); zebra crossings, curb edges and street lamps merged into the road batches |
+| Polished look | ✅ | Natural grass (no checkerboard), grid only while building (or always, in Settings), soft shadows, tone mapping, distance haze; soft shade baked into every model's corners (`occlusion.ts`, on a worker thread) and, at Best quality, live shade where things meet (`ambientOcclusion.ts`); a soft smudge under every person and vehicle (`groundShadows.ts`); residents in seven outfits each; yards/paving and ground shadows under buildings in two instanced batches (`LotView.ts`); zebra crossings, curb edges and street lamps merged into the road batches |
 | Civic buildings and decorations add to it | ✅ | Neighborhoods and Greenery parts |
 | Minimum rating for some buildings | ✅ | Landmarks |
 | Explained, no hidden penalties | ✅ | Town window: every part, its points and what raises it; nothing but landmarks depends on it |

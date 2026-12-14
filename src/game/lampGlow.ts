@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { softTexture } from './softTexture'
 
 // Street lamps at night: a pool of warm light on the road under each lamp,
 // and a soft halo round its head.
@@ -31,20 +32,15 @@ const HALO_SIZE = 18
 const POOL_LIFT = 0.012
 
 // A soft round glow: white in the middle, fading to nothing at the edge.
-// Drawn once on a small canvas and shared by the pools and the halos.
+// Made once (softTexture.ts) and shared by the pools and the halos (and the
+// vehicles' lights, vehicleLights.ts).
 let softGlow: THREE.Texture | null = null
-function glowTexture(): THREE.Texture {
-  if (softGlow) return softGlow
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 64
-  const ctx = canvas.getContext('2d')!
-  const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
-  gradient.addColorStop(0, 'rgba(255,255,255,1)')
-  gradient.addColorStop(0.35, 'rgba(255,255,255,0.55)')
-  gradient.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = gradient
-  ctx.fillRect(0, 0, 64, 64)
-  softGlow = new THREE.CanvasTexture(canvas)
+export function glowTexture(): THREE.Texture {
+  softGlow ??= softTexture([
+    [0, 1],
+    [0.35, 0.55],
+    [1, 0],
+  ])
   return softGlow
 }
 

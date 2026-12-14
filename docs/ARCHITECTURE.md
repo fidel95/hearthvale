@@ -297,6 +297,27 @@ night flash by. Settings can hold it at day, golden hour or night instead.
   even with the sun's shadows off. One InstancedMesh with a small shader that
   fades the shade by distance from the outline in tiles, so the soft band is
   the same width round every building.
+- **Soft shadows:** `PCFShadowMap` with the sun's `shadow.radius` (lighting.ts)
+  blurs each shadow's edge. (three.js dropped `PCFSoftShadowMap`; asking for
+  it quietly gave hard edges.)
+- **Corner shading, baked:** `occlusion.ts` darkens each model's corners
+  once, when `loadModel` loads it: for every vertex, a fan of 12 short rays
+  (`occlusionMath.ts`, through a tree of boxes round the triangles) counts
+  how much of the model is close by, plus a darker foot where walls meet the
+  ground. The answer is multiplied into the vertex colors (materials get a
+  copy with `vertexColors` on, never the original: a mesh without colors
+  would draw black). It runs on up to two Web Workers (`occlusionWorker.ts`),
+  so a big kit model doesn't stall the game; tests use the same code on one
+  thread. Free per frame.
+- **Shade where things meet, live:** at the `best` drawing quality only,
+  `ambientOcclusion.ts` works out from each frame's depth what's tucked in
+  next to something else (a tree by a wall, a car on the road): 12 points
+  per pixel at half size, a depth-aware 4 × 4 blur, then the picture
+  multiplied by it. See post-processing below.
+- **Smudges under people and vehicles:** `groundShadows.ts`, one
+  InstancedMesh each for PeopleView and TrafficView, refilled every frame
+  (`begin`, `add`, `end`). People cast no sun shadow at all (a skinned mesh
+  is dear to draw twice), and vehicles get both.
 - **Mountains:** `mountainShape.ts` builds each peak like a lampshade, from
   the summit down in rings. Each ring keeps its height but its points are
   pushed out along spurs and pulled in along gullies (two waves round the
@@ -328,15 +349,21 @@ night flash by. Settings can hold it at day, golden hour or night instead.
   roads, brightens the bulbs at night (`setGlow`), and hands the heads to
   `lampGlow.ts`: an additive pool of light on the road under each lamp (one
   InstancedMesh) and a halo round each head (one `Points`). Real lights would
-  cost every pixel the work of every lamp.
-- **Miniature look (off unless chosen):** `tiltShift.ts` is post-processing.
-  With it on, `Game.draw` sends each frame through an `EffectComposer`: the
-  scene is drawn into an off-screen picture (half-float, 4× multisampled),
-  blurred twice sideways and up and down by three.js's tilt-shift shaders
-  (more the further from the middle line), then `OutputPass` tone-maps it
-  onto the screen. Neighbors' towns are drawn the same way (`Visit.render`
-  takes the draw function). It's resized with the screen and the quality
-  governor's pixel ratio, and freed when it's switched off.
+  cost every pixel the work of every lamp. Vehicles' headlights, the pool of
+  light ahead of them and their red taillights work the same way
+  (`vehicleLights.ts`, listed by TrafficView every frame).
+- **Post-processing (off unless wanted):** `postEffects.ts`. With the live
+  shade (`best` quality) or the miniature look (Settings, `tiltShift.ts`) on,
+  `Game.draw` sends each frame through an `EffectComposer`: the scene is
+  drawn into an off-screen picture (half-float), then the shade, then the
+  tilt-shift blurs (twice sideways and up and down, more the further from the
+  middle line), then `OutputPass` tone-maps it onto the screen. For the
+  miniature look alone the picture is 4× multisampled; for the shade it
+  keeps depth instead and SMAA smooths the edges at the end (multisampled
+  depth was slower to hand on than drawing the town). Neighbors' towns are
+  drawn the same way (`Visit.render` takes the draw function). It's made
+  afresh when the quality or the setting changes, resized with the screen and
+  the quality governor's pixel ratio, and freed when nothing needs it.
 - **Camera:** an `OrthographicCamera` at `(20, 20, 20)` relative to its target,
   looking at it. Orthographic means no perspective, so this angle gives the
   classic isometric look. `CameraController` moves the *target* to pan and
@@ -503,9 +530,13 @@ any distance along it, shifted into the right-hand lane. Cars step tile to
 tile; buses loop through their stops (found with A*); a train shuttles from
 the station to the end of the line, the locomotive pulling out and pushing
 back; the squad drills two abreast round the base's parade ground. Roads
-have sidewalks along their edges (`SIDEWALK` in RoadView): walkers keep to
+have sidewalks along their edges (`SIDEWALK` in `roadSurface.ts`): walkers keep to
 one side, cutting each corner diagonally (`PeopleView.spot`), and cars keep
-to their lane inside them. Railway track is its own
+to their lane inside them. `groundHeight` (roadSurface.ts) says how high
+the ground is anywhere (a road's surface, a sidewalk's top), so walkers
+stand on the sidewalk and vehicles on the road (`liftVehicle`) instead of
+sinking in. Each Car Kit car is merged into one mesh when it loads
+(`loadMergedModel`): one draw call, not five. Railway track is its own
 category (`rail`, the one new mechanic at level 14) and is drawn by `RailView`
 like roads; `isTrack()` covers both wherever roads and track behave alike
 (drawn by dragging, removed with the picker, walkable for residents).
@@ -582,6 +613,12 @@ picks a destination (a shop or park half the time), finds a path with A*
 costing 2.5× a road step so paths stick to roads), walks it tile by tile,
 lingers longer in parks, pauses, and goes on or goes home. If something gets built in its way,
 it plans again from where it stands.
+
+Each character comes in seven outfits (`characters.ts`): copies of its body
+whose clothes point at other color swatches in the shared texture (only the
+UVs differ; the rest of the geometry is shared). Anyone out of the camera's
+view isn't drawn or animated, and a soft smudge under each walker stands in
+for a sun shadow (`groundShadows.ts`).
 
 ## XP, levels and energy
 

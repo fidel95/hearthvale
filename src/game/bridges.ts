@@ -1,6 +1,7 @@
 import type * as THREE from 'three'
 import type { City } from './City'
 import { worldToTile, tileToWorld, type Tile } from './grid'
+import { groundHeight } from './roadSurface'
 
 // Road bridges over the railway. Draw a road across the track (or track
 // across a road) and that tile becomes a Road Bridge: one tile that is both
@@ -86,7 +87,8 @@ export function liftVehicle(city: City, object: THREE.Object3D) {
   const h = object.rotation.y
   const fx = Math.cos(h) * 0.15
   const fz = -Math.sin(h) * 0.15
-  p.y = roadLift(city, p.x, p.z)
+  // On top of the road's surface (or whatever's under it), raised over a bridge.
+  p.y = roadLift(city, p.x, p.z) + groundHeight(city, p.x, p.z)
   const slope = (roadLift(city, p.x + fx, p.z + fz) - roadLift(city, p.x - fx, p.z - fz)) / 0.3
   object.rotation.order = 'YZX'
   object.rotation.z = Math.atan(slope)

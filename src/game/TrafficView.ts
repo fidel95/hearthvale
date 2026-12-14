@@ -11,6 +11,8 @@ import { lightFor, signalJunctions, type Light } from './signals'
 import { PRIORITY, type RoadSpace } from './roadSpace'
 import { liftVehicle } from './bridges'
 import { ownPart } from './modelLoading'
+import { GroundShadows } from './groundShadows'
+import { VehicleLights, type LampSpots } from './vehicleLights'
 
 // Everything that moves along roads and track: cars, buses, trains, and the
 // army's marching squad and patrol jeep. Purely for looks, like PeopleView:
@@ -43,6 +45,21 @@ const MAX_SITE_TRUCKS = 3
 const STOP_LINE = 0.3 // how far toward a junction (0 to 1 between tile middles) cars wait at a red light
 const TURN_BACK = 6 // seconds held up behind a vehicle before a car turns back
 const HALF_LENGTH = { car: 0.2, bus: 0.42, truck: 0.3, semi: 0.2, trailer: 0.34 }
+// How each kind of vehicle looks on the road: the soft smudge on the ground
+// under it (groundShadows.ts: how long and wide, and how far forward of the
+// vehicle's own middle its middle is), and where its lamps are after dark
+// (vehicleLights.ts). A semi's trailer hangs forward from its rear axles.
+const ON_ROAD: Record<'car' | 'bus' | 'truck' | 'tractor' | 'trailer', { smudge: [number, number, number]; lamps: LampSpots }> = {
+  car: { smudge: [0.5, 0.27, 0], lamps: { front: 0.19, back: 0.19, side: 0.06, height: 0.055 } },
+  bus: { smudge: [0.95, 0.34, 0], lamps: { front: 0.41, back: 0.41, side: 0.08, height: 0.07 } },
+  truck: { smudge: [0.58, 0.3, 0], lamps: { front: 0.23, back: 0.23, side: 0.07, height: 0.07 } },
+  tractor: { smudge: [0.44, 0.24, 0.06], lamps: { front: 0.24, back: 0, side: 0.06, height: 0.08, taillights: false } },
+  trailer: { smudge: [0.76, 0.25, 0.23], lamps: { front: 0, back: 0.1, side: 0.07, height: 0.06, headlights: false } },
+}
+// How dark the middle of a vehicle's smudge is (they cast the sun's shadow too).
+const SMUDGE_DARKNESS = 0.32
+// Room for every vehicle's smudge and lights at once.
+const MOST_VEHICLES = 64
 const LIGHT_COLORS: Record<Light, string> = { green: '#3fdc63', amber: '#ffb238', red: '#ff4b3a' }
 const LANE = 0.17 // how far right of the middle of the road vehicles drive
 const SPEED = { car: 1.8, bus: 1.3, train: 2.2, truck: 1.4, semi: 1.5 } // tiles per second (at Game's PACE)
@@ -123,11 +140,17 @@ const carKit = (name: string) => `${import.meta.env.BASE_URL}models/cars/${name}
 const CAR_SCALE = 0.15
 export function makeKitCar(name: string): THREE.Group {
   const g = new THREE.Group()
-  const model = modelCopy(carKit(name), CAR_SCALE, () => {
-    const fallback = makeCar(pick(CAR_COLORS))
-    fallback.rotation.y = -Math.PI / 2 // undone below
-    return fallback
-  })
+  // (Merged into one mesh: a car is drawn with one draw call, not five.)
+  const model = modelCopy(
+    carKit(name),
+    CAR_SCALE,
+    () => {
+      const fallback = makeCar(pick(CAR_COLORS))
+      fallback.rotation.y = -Math.PI / 2 // undone below
+      return fallback
+    },
+    true,
+  )
   model.rotation.y = Math.PI / 2 // face +x, like every vehicle here
   model.position.y = 0.3 * CAR_SCALE
   g.add(model)
@@ -294,11 +317,15 @@ export class TrafficView {
   }
 
   private space: RoadSpace
+  private shadows: GroundShadows
+  private lights: VehicleLights
 
   constructor(scene: THREE.Scene, city: City, space: RoadSpace) {
     this.scene = scene
     this.city = city
     this.space = space
+    this.shadows = new GroundShadows(scene, MOST_VEHICLES, SMUDGE_DARKNESS)
+    this.lights = new VehicleLights(scene, MOST_VEHICLES)
     city.onChange((e) => {
       if (['added', 'removed', 'moved', 'finished', 'stored', 'restored'].includes(e.kind)) this.dirty = true
     })
@@ -308,7 +335,19 @@ export class TrafficView {
   setVisible(visible: boolean) {
     this.visible = visible
     this.dirty = true
-    if (!visible) this.clearAll()
+    if (!visible) {
+      this.clearAll()
+      // Nothing left to shade or light.
+      this.shadows.begin()
+      this.shadows.end()
+      this.lights.begin()
+      this.lights.end()
+    }
+  }
+
+  // How dark it is, for the vehicles' lights: 0 (by day) to 1 (at night).
+  setGlow(amount: number) {
+    this.lights.setGlow(amount)
   }
 
   update(dt: number) {
@@ -332,6 +371,29 @@ export class TrafficView {
     }
     for (const car of [...this.cars]) this.driveCar(car, dt)
     for (const s of this.shuttles) this.runShuttle(s, dt)
+    // Each vehicle's smudge on the road, and its lights after dark.
+    this.shadows.begin()
+    this.lights.begin()
+    for (const car of this.cars) this.onRoad(car.object, 'car')
+    for (const s of this.shuttles) {
+      if (s.kind === 'bus' || s.kind === 'truck') this.onRoad(s.objects[0], s.kind)
+      else if (s.kind === 'semi') {
+        this.onRoad(s.objects[0], 'tractor')
+        this.onRoad(s.objects[1], 'trailer')
+      }
+    }
+    this.shadows.end()
+    this.lights.end()
+  }
+
+  private onRoad(vehicle: THREE.Object3D, kind: keyof typeof ON_ROAD) {
+    const { smudge, lamps } = ON_ROAD[kind]
+    const [length, width, forward] = smudge
+    const p = vehicle.position
+    const heading = vehicle.rotation.y
+    // (Its position is on the road: liftVehicle puts it there.)
+    this.shadows.add(p.x + Math.cos(heading) * forward, p.y, p.z - Math.sin(heading) * forward, heading, length, width)
+    this.lights.add(vehicle, lamps)
   }
 
   // Work out the fleet from the town as it is now.

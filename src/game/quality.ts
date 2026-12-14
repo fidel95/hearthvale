@@ -5,7 +5,9 @@
 // always slow while models load), then measures the frame rate a few seconds
 // at a time:
 // - Too slow (below MIN_FPS): one step down. Each step costs less to draw:
-//   first fewer pixels on high-density screens, then softer shadows, then none.
+//   first no soft shade where things meet (that goes below 50 frames a
+//   second already), then fewer pixels on high-density screens, then softer
+//   shadows, then none.
 // - A step down that didn't make it faster: step back up and stop changing.
 //   The slowness isn't the drawing then; for example, a phone in Low Power
 //   Mode only shows 30 frames a second however little there is to draw, and
@@ -18,13 +20,19 @@ export interface QualityLevel {
   name: string
   maxPixelRatio: number // drawing resolution, capped at the screen's own
   shadowMapSize: number // 0: no shadows
+  ambientOcclusion: boolean // the soft shade where things meet (ambientOcclusion.ts)
+  minFps?: number // stay at this level only this fast or faster (MIN_FPS if not given)
 }
 
 export const QUALITY_LEVELS: QualityLevel[] = [
-  { name: 'high', maxPixelRatio: 2, shadowMapSize: 2048 },
-  { name: 'medium', maxPixelRatio: 1.5, shadowMapSize: 2048 },
-  { name: 'low', maxPixelRatio: 1, shadowMapSize: 1024 },
-  { name: 'lowest', maxPixelRatio: 1, shadowMapSize: 0 },
+  // The soft shade where things meet is a treat for a fast device with time
+  // to spare: it's the first thing to go, as soon as frames drop below 50 a
+  // second (where the other levels hold on down to MIN_FPS).
+  { name: 'best', maxPixelRatio: 2, shadowMapSize: 2048, ambientOcclusion: true, minFps: 50 },
+  { name: 'high', maxPixelRatio: 2, shadowMapSize: 2048, ambientOcclusion: false },
+  { name: 'medium', maxPixelRatio: 1.5, shadowMapSize: 2048, ambientOcclusion: false },
+  { name: 'low', maxPixelRatio: 1, shadowMapSize: 1024, ambientOcclusion: false },
+  { name: 'lowest', maxPixelRatio: 1, shadowMapSize: 0, ambientOcclusion: false },
 ]
 
 const WARM_UP_MS = 6000 // after the game opens, before judging anything
@@ -71,7 +79,7 @@ export class QualityGovernor {
         return this.moveTo(from)
       }
     }
-    if (fps < MIN_FPS) {
+    if (fps < (QUALITY_LEVELS[this.level].minFps ?? MIN_FPS)) {
       this.fastFor = 0
       if (this.level === QUALITY_LEVELS.length - 1) return null
       this.tooSlow[this.level]++

@@ -4,6 +4,7 @@ import type { BuildingType } from './buildings'
 import { isSharedGeometry, loadModel, markShared, modelCopy } from './modelLoading'
 import type { CropState, CropType } from './crops'
 import { lightWindows, paletteOf } from './windowGlow'
+import { shadedMaterial } from './occlusion'
 import { buildCoalMine, buildLandfill, buildOilRefinery } from './quarryModels'
 import { buildCableCar, buildLodge, buildSpaceport, buildTunnelWorks } from './frontierModels'
 import { buildBakery, buildDairy, buildMarket, buildOrchard, buildTractorShed, buildWinery } from './farmModels'
@@ -252,7 +253,8 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
       obj.castShadow = !overrideMaterial
       obj.receiveShadow = !overrideMaterial
       if (overrideMaterial) obj.material = overrideMaterial
-      else if (obj.material instanceof THREE.MeshStandardMaterial && NATURE_GREENS.has(obj.material.name)) obj.material = natureGreen
+      // (The leaves keep their corner shading, if they have it: occlusion.ts.)
+      else if (obj.material instanceof THREE.MeshStandardMaterial && NATURE_GREENS.has(obj.material.name)) obj.material = obj.geometry.getAttribute('color') ? shadedMaterial(natureGreen) : natureGreen
       else if (scheme !== null && obj.material instanceof THREE.MeshStandardMaterial && obj.material.map) {
         obj.material = schemeMaterial(obj.material, kind!, scheme)
       }

@@ -31,29 +31,42 @@ describe('QualityGovernor', () => {
     expect(q.level).toBe(0)
   })
 
+  it('starts with everything on, the soft shade where things meet included', () => {
+    expect(QUALITY_LEVELS[0].ambientOcclusion).toBe(true)
+    expect(QUALITY_LEVELS.slice(1).every((level) => !level.ambientOcclusion)).toBe(true)
+  })
+
   it('steps down one level at a time while each step helps, and stops at the lowest', () => {
     const q = settled()
-    expect(run(q, 20, 4)).toEqual(['medium'])
-    expect(run(q, 25, 4)).toEqual(['low']) // faster, but still too slow
-    expect(run(q, 30, 4)).toEqual(['lowest'])
-    expect(run(q, 36, 30)).toEqual([])
+    expect(run(q, 16, 4)).toEqual(['high'])
+    expect(run(q, 20, 4)).toEqual(['medium']) // faster, but still too slow
+    expect(run(q, 25, 4)).toEqual(['low'])
+    expect(run(q, 32, 4)).toEqual(['lowest'])
+    expect(run(q, 40, 30)).toEqual([])
     expect(q.level).toBe(QUALITY_LEVELS.length - 1)
+  })
+
+  it('drops the soft shade first, at a frame rate the other levels would keep', () => {
+    const q = settled()
+    expect(run(q, 45, 5)).toEqual(['high'])
+    expect(run(q, 45, 30)).toEqual([]) // fine without it
+    expect(q.level).toBe(1)
   })
 
   it("goes back up and stays put when stepping down didn't make it any faster (a 30 fps cap)", () => {
     const q = settled()
-    expect(run(q, 30, 4)).toEqual(['medium'])
     expect(run(q, 30, 4)).toEqual(['high'])
+    expect(run(q, 30, 4)).toEqual(['best'])
     expect(run(q, 30, 60)).toEqual([])
     expect(q.level).toBe(0)
   })
 
   it('steps back up when there is room again, but gives up on a level that was too slow twice', () => {
     const q = settled()
-    expect(run(q, 30, 4)).toEqual(['medium'])
-    expect(run(q, 60, 13)).toEqual(['high']) // smooth at medium for 12 s or so: try high again
-    expect(run(q, 30, 4)).toEqual(['medium']) // too slow again (twice now)
-    expect(run(q, 60, 60)).toEqual([]) // high isn't tried a third time
+    expect(run(q, 30, 4)).toEqual(['high'])
+    expect(run(q, 60, 13)).toEqual(['best']) // smooth at high for 12 s or so: try best again
+    expect(run(q, 30, 4)).toEqual(['high']) // too slow again (twice now)
+    expect(run(q, 60, 60)).toEqual([]) // best isn't tried a third time
     expect(q.level).toBe(1)
   })
 

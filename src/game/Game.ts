@@ -51,7 +51,7 @@ import { LOTS_PER_SIDE, LOT_FOOTPRINT, footprintCenter, lotCorner, tileToWorld, 
 import { IncomeView } from './IncomeView'
 import { LandView } from './LandView'
 import { TownLights } from './lighting'
-import { TiltShift } from './tiltShift'
+import { PostEffects } from './postEffects'
 import { TimeOfDay } from './timeOfDay'
 import { setWindowGlow } from './windowGlow'
 import { WELCOME_BACK_AFTER_MS, awaySummary } from './offline'
@@ -123,8 +123,10 @@ export class Game {
   private lights = new TownLights(this.scene)
   // Morning, golden hour and night, following the player's clock (timeOfDay.ts).
   private timeOfDay = new TimeOfDay()
-  // The miniature look, while it's switched on in Settings (tiltShift.ts).
-  private tiltShift: TiltShift | null = null
+  // Steps run on the finished picture (postEffects.ts): the soft shade where
+  // things meet, at the best drawing quality, and the miniature look, if it's
+  // switched on in Settings. None, most of the time.
+  private post: PostEffects | null = null
 
   // Every game system (GameState.ts), and the save (SaveSystem.ts). The
   // short names below are just for convenience in this file.
@@ -200,9 +202,11 @@ export class Game {
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     this.renderer.shadowMap.enabled = true
-    // Soft-edged shadows, and colors mapped the way a camera would (bright
-    // sun without washed-out whites).
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    // Soft-edged shadows (how soft is the sun's shadow.radius, lighting.ts),
+    // and colors mapped the way a camera would (bright sun without washed-out
+    // whites). three.js used to have a separate "PCFSoft" kind; it's gone, and
+    // asking for it quietly gave hard edges, so softness is set on the light.
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.toneMapping = THREE.NeutralToneMapping
     this.renderer.toneMappingExposure = 1.05
     container.appendChild(this.renderer.domElement)
@@ -396,14 +400,8 @@ export class Game {
         this.quality = new QualityGovernor()
         this.applyQuality(s.graphics === 'low' ? QUALITY_LEVELS[QUALITY_LEVELS.length - 1] : QUALITY_LEVELS[0])
       }
-      // The miniature look: made when it's switched on, freed when it's off.
-      if (s.tiltShift && !this.tiltShift) {
-        this.tiltShift = new TiltShift(this.renderer)
-        this.tiltShift.setSize(this.container.clientWidth, this.container.clientHeight, this.renderer.getPixelRatio())
-      } else if (!s.tiltShift && this.tiltShift) {
-        this.tiltShift.dispose()
-        this.tiltShift = null
-      }
+      // The miniature look: switched on or off.
+      this.updatePost()
       document.body.classList.toggle('reduce-motion', s.reduceMotion)
       this.cityView.popIn = this.loaded && !s.reduceMotion
       // Admin tools (only while they're switched on).
@@ -552,6 +550,7 @@ export class Game {
     this.effects.unlitTint.copy(look.unlit)
     setWindowGlow(look.glow)
     this.roadView.setGlow(look.glow)
+    this.trafficView.setGlow(look.glow)
     this.visit?.setLook(look)
     // The sun keeps to the viewer's left, wherever the camera has moved or turned.
     this.lights.aim(this.controls.target, this.controls.viewYaw)
@@ -616,12 +615,12 @@ export class Game {
     // harbor's boats to the fishing piers' catch and the ferry's timetable.)
     this.portView.update(life, seconds, now)
     this.harborView.update(seconds, now)
-    this.peopleView.update(life)
+    this.peopleView.update(life, this.camera)
     this.incomeView.update(now)
     this.hud.update(this.clock, now)
     // Visiting a neighbor: draw their town instead (yours carries on underneath).
     if (this.visit) {
-      this.visit.update(life, seconds, now, this.lifeTime)
+      this.visit.update(life, seconds, now, this.lifeTime, this.camera)
       this.visit.render(this.renderer, this.camera, this.draw)
       return
     }
@@ -1201,13 +1200,26 @@ export class Game {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, level.maxPixelRatio))
     this.lights.setShadows(level.shadowMapSize)
     this.visit?.lights.setShadows(level.shadowMapSize)
+    this.updatePost()
     this.resize()
     if (import.meta.env.DEV) console.info(`Drawing quality: ${level.name}`)
   }
 
-  // Draw a scene: straight to the screen, or through the miniature look if it's on.
+  // Make, change or free the steps run on the finished picture, to match the
+  // drawing quality (the shade where things meet) and Settings (the miniature
+  // look). They're made afresh when that changes, which is rare.
+  private updatePost() {
+    const want = { occlusion: this.drawing.ambientOcclusion, tiltShift: this.settings.values.tiltShift }
+    const have = this.post?.options
+    if (have && have.occlusion === want.occlusion && have.tiltShift === want.tiltShift) return
+    this.post?.dispose()
+    this.post = want.occlusion || want.tiltShift ? new PostEffects(this.renderer, want) : null
+    this.post?.setSize(this.container.clientWidth, this.container.clientHeight, this.renderer.getPixelRatio())
+  }
+
+  // Draw a scene: straight to the screen, or through the post-processing if any is on.
   private draw = (scene: THREE.Scene, camera: THREE.Camera) => {
-    if (this.tiltShift) this.tiltShift.render(scene, camera)
+    if (this.post) this.post.render(scene, camera)
     else this.renderer.render(scene, camera)
   }
 
@@ -1223,7 +1235,7 @@ export class Game {
     this.camera.far = 200
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(w, h)
-    this.tiltShift?.setSize(w, h, this.renderer.getPixelRatio())
+    this.post?.setSize(w, h, this.renderer.getPixelRatio())
     this.labelRenderer.setSize(w, h)
     this.visit?.resize(w, h)
   }

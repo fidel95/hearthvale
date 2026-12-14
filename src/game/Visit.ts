@@ -174,12 +174,12 @@ export class Visit {
 
   // Called every frame instead of drawing your town.
   // dt and lifeTime are at the town's pace (Game's PACE); seconds is real time.
-  update(dt: number, seconds: number, now: number, lifeTime: number) {
+  update(dt: number, seconds: number, now: number, lifeTime: number, camera: THREE.Camera) {
     this.lights.aim(this.controls.target, this.controls.viewYaw)
     this.cityView.update(now, lifeTime)
     this.roadView.update()
     this.landView.update(seconds)
-    this.peopleView.update(dt)
+    this.peopleView.update(dt, camera)
   }
 
   // draw: how to draw a scene (Game's, which adds the miniature look if it's on).

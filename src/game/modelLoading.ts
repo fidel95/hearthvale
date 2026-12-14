@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { bakeModelInBackground, type BakeResult } from './occlusion'
 
 // Loading .glb model files, shared by every module that draws them (models.ts
 // and the builders for buildings with moving parts), so none of them has to
@@ -27,17 +29,22 @@ export function loadModel(url: string): Promise<THREE.Object3D> {
   if (!model && url.startsWith(KIT)) {
     // Built in code with the modelling kit (kit.ts), the first time it's wanted.
     const name = url.slice(KIT.length)
-    model = Promise.all([import('./kit'), import('./kitModels')]).then(([{ Kit }, { KIT_MODELS }]) => {
+    model = Promise.all([import('./kit'), import('./kitModels')]).then(async ([{ Kit }, { KIT_MODELS }]) => {
       const build = KIT_MODELS[name]
       if (!build) throw new Error(`No kit model called ${name}`)
       const kit = new Kit()
       build(kit)
-      return kit.build()
+      const built = kit.build()
+      // Soft shade in its corners (occlusion.ts); the kit builds on the ground at 0.
+      report(url, await bakeModelInBackground(built, { ground: 0 }))
+      return built
     })
     modelCache.set(url, model)
   }
   if (!model) {
-    model = loader.loadAsync(url).then((gltf) => {
+    model = loader.loadAsync(url).then(async (gltf) => {
+      // Soft shade in its corners, worked out once (occlusion.ts).
+      report(url, await bakeModelInBackground(gltf.scene))
       gltf.scene.traverse((o) => {
         if (o instanceof THREE.Mesh) sharedGeometries.add(o.geometry)
       })
@@ -46,6 +53,54 @@ export function loadModel(url: string): Promise<THREE.Object3D> {
     modelCache.set(url, model)
   }
   return model
+}
+
+// A model with its parts squashed together: one mesh per material, in the
+// model's own coordinates. Its parts can't move on their own any more (the
+// Car Kit's wheels never do), but it's drawn with one draw call per
+// material instead of one per part (a car: 1 instead of 5, and as many
+// again for its shadow), which adds up for things drawn many times over.
+const mergedCache = new Map<string, Promise<THREE.Object3D>>()
+export function loadMergedModel(url: string): Promise<THREE.Object3D> {
+  let merged = mergedCache.get(url)
+  if (!merged) {
+    merged = loadModel(url).then((model) => {
+      model.updateMatrixWorld(true)
+      const toModel = model.matrixWorld.clone().invert()
+      const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>()
+      let simple = true
+      model.traverse((o) => {
+        const mesh = o as THREE.Mesh
+        if (!mesh.isMesh) return
+        // Only plain meshes with one material each can be squashed together.
+        if (Array.isArray(mesh.material) || (mesh as THREE.SkinnedMesh).isSkinnedMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) simple = false
+        else {
+          // The part's shape, moved to where it sits in the model.
+          const shape = mesh.geometry.clone().applyMatrix4(toModel.clone().multiply(mesh.matrixWorld))
+          byMaterial.set(mesh.material, [...(byMaterial.get(mesh.material) ?? []), shape])
+        }
+      })
+      if (!simple) return model
+      const group = new THREE.Group()
+      for (const [material, shapes] of byMaterial) {
+        // All with corner indices, or none (the merge needs them alike).
+        const alike = shapes.every((g) => g.index) ? shapes : shapes.map((g) => (g.index ? g.toNonIndexed() : g))
+        const geometry = mergeGeometries(alike)
+        // Parts too different to merge (one has colors, another doesn't): keep the model as it was.
+        if (!geometry) return model
+        sharedGeometries.add(geometry)
+        group.add(new THREE.Mesh(geometry, material))
+      }
+      return group
+    })
+    mergedCache.set(url, merged)
+  }
+  return merged
+}
+
+// How long shading each model took, in development (to keep an eye on it).
+function report(url: string, result: BakeResult) {
+  if (import.meta.env.DEV && result.ms > 25) console.info(`Shading ${url.split('/').pop()}: ${result.vertices} points in ${Math.round(result.ms)} ms`)
 }
 
 // Our own models, made in Blender (assets-src/blender, npm run models).
@@ -62,7 +117,8 @@ export const kitModel = (name: string) => KIT + name
 // loaded, with `fallback` instead if it can't load. The copy shares the
 // model's shapes and materials, so they must not be freed (isSharedGeometry).
 // userData.ready resolves once it's filled in (createBuildingObject waits for it).
-export function modelCopy(url: string, scale: number, fallback: () => THREE.Object3D): THREE.Group {
+// merged: one mesh per material (loadMergedModel), for things drawn many times over.
+export function modelCopy(url: string, scale: number, fallback: () => THREE.Object3D, merged = false): THREE.Group {
   const group = new THREE.Group()
   const fill = (content: THREE.Object3D) => {
     content.traverse((o) => {
@@ -70,7 +126,7 @@ export function modelCopy(url: string, scale: number, fallback: () => THREE.Obje
     })
     group.add(content)
   }
-  group.userData.ready = loadModel(url)
+  group.userData.ready = (merged ? loadMergedModel(url) : loadModel(url))
     .then((model) => {
       const copy = model.clone()
       copy.scale.setScalar(scale)

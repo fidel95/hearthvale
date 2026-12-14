@@ -689,7 +689,9 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
   would only make the town uglier), and steps back up when there's room, but
   gives up on a level that was too slow twice, so the picture doesn't keep
   changing. Settings → Graphics can also hold it at Best looks or Battery
-  saver. It's a pure class with tests.
+  saver. It's a pure class with tests. The top level, `best`, adds the live
+  shade where things meet, and needs 50 frames a second to stay: it's the
+  first thing to go on a busy phone.
 - **Animate only what's new.** Buildings spring into place when built, but not
   while a saved town loads, and not with Reduce motion on.
 - **Patches, not confetti.** Things sprinkled evenly at random look like noise;
@@ -786,6 +788,51 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
 2. Let a storm (Disasters) keep the boats in harbor: what would
    `HarborView` need to know?
 3. Add a Lifeboat Station that faces the sea. Which fields does it need?
+
+## Better looks, nearly free
+
+**Files:** `occlusion.ts`, `occlusionMath.ts`, `occlusionWorker.ts`,
+`ambientOcclusion.ts`, `postEffects.ts`, `groundShadows.ts`,
+`vehicleLights.ts`, `roadSurface.ts`, `softTexture.ts`, `characters.ts`
+(outfits), `modelLoading.ts` (`loadMergedModel`), `quality.ts` (`best`),
+and their tests (`occlusion.test.ts`, `peopleAndTraffic.test.ts`,
+`roadSurface.test.ts`)
+
+- **Work out once what never changes.** How dark a model's corners are
+  depends only on the model, so it's worked out when the model loads and
+  kept in its vertex colors ("baked"). After that it costs nothing a frame.
+- **A tree of boxes makes rays cheap.** Testing a ray against every one of
+  a clock tower's 17,000 triangles, 12 rays for each of 50,000 points,
+  would take minutes. Boxes round halves of the triangles, and halves of
+  those, let a ray skip almost all of them. The test checks the fast way
+  against the slow, sure way (every triangle) on random rays.
+- **Move slow work off the main thread.** Even fast, shading the big kit
+  models took 3 seconds in all: a frozen game. A Web Worker runs the same
+  pure arithmetic on another core while the game carries on; the numbers
+  go over as typed arrays, "transferred" rather than copied.
+- **Measure before you believe.** The live shade looked like the costly
+  part. Timing each step showed it wasn't: smoothing edges by multisampling
+  a picture that keeps its depth cost 20 ms a frame on a laptop's graphics.
+  Without it (and SMAA smoothing the edges afterwards) the whole effect
+  costs under 2 ms.
+- **A good fake beats an expensive truth.** A soft dark smudge under a
+  person reads as "standing on the ground" as well as a real shadow, for a
+  fraction of the cost. Car lights are painted on, like the street lamps.
+- **Fewer draw calls.** Each Car Kit car was five meshes; merged into one,
+  the whole town went from about 690 draw calls to about 460.
+- **Bugs worth remembering:** people walked sunk to the hips into the
+  sidewalk, and cars' wheels sank into the road, ever since roads got a
+  thickness. One function now says how high the ground is
+  (`groundHeight`), and everything stands on it.
+
+**Try it:**
+
+1. Give the fire engines and ambulances (`EmergencyView.ts`) smudges and
+   lights. What does each need to know?
+2. Change `STRENGTH` in `occlusionMath.ts` to 0.9 and look at a fountain.
+   Why does a little go a long way?
+3. Show only the live shade on screen: in `ambientOcclusion.ts`, make the
+   last step draw the shade instead of the picture times the shade.
 
 ## The audit
 

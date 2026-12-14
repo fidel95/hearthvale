@@ -8,6 +8,7 @@ import { LampGlow, type Lamp } from './lampGlow'
 import { loadMeshParts } from './models'
 import { isRiver } from './terrain'
 import { BRIDGE_HEIGHT, OVERPASS, bridgeAlongX, liftOnTile } from './bridges'
+import { DIRECTIONS, HAS_SIDEWALK, ROAD_TOP, SIDEWALK, SIDEWALK_TOP } from './roadSurface'
 
 // Draws every road as one network. Each road tile's shape (straight, corner,
 // T, crossroads, dead end) comes from which neighbors are roads too: see
@@ -34,9 +35,6 @@ import { BRIDGE_HEIGHT, OVERPASS, bridgeAlongX, liftOnTile } from './bridges'
 // of road tiles still costs only a few draw calls; the avenue lamps are drawn
 // all at once (instancing).
 
-// Sidewalks run along every edge with no road beyond it; people walk on them
-// (PeopleView) and cars keep to their lane inside them (TrafficView).
-export const SIDEWALK = 0.16
 
 interface Look {
   surface: string
@@ -48,12 +46,12 @@ interface Look {
 }
 
 const LOOKS: Record<RoadStyle, Look> = {
-  asphalt: { surface: '#5d6168', top: 0.03, curb: '#d8d4cb', edge: '#a9a397', paint: '#f2f2f2', lamp: 'classic' },
-  dirt: { surface: '#9a7650', top: 0.015, curb: null, edge: '#7d5f3f', paint: null, lamp: null },
-  cobble: { surface: '#8d7f70', top: 0.03, curb: '#cbbfa8', edge: '#a39680', paint: null, lamp: 'lantern' },
-  avenue: { surface: '#6f7689', top: 0.03, curb: '#c2c2cd', edge: '#505565', paint: '#d8dcea', lamp: 'kit' },
+  asphalt: { surface: '#5d6168', top: ROAD_TOP.asphalt, curb: '#d8d4cb', edge: '#a9a397', paint: '#f2f2f2', lamp: 'classic' },
+  dirt: { surface: '#9a7650', top: ROAD_TOP.dirt, curb: null, edge: '#7d5f3f', paint: null, lamp: null },
+  cobble: { surface: '#8d7f70', top: ROAD_TOP.cobble, curb: '#cbbfa8', edge: '#a39680', paint: null, lamp: 'lantern' },
+  avenue: { surface: '#6f7689', top: ROAD_TOP.avenue, curb: '#c2c2cd', edge: '#505565', paint: '#d8dcea', lamp: 'kit' },
   // The highway draws its own lanes, barrier and rails (drawHighway); this is its concrete shoulder.
-  highway: { surface: '#8e939b', top: 0.03, curb: null, edge: '#8e939b', paint: '#f2f2f2', lamp: null },
+  highway: { surface: '#8e939b', top: ROAD_TOP.highway, curb: null, edge: '#8e939b', paint: '#f2f2f2', lamp: null },
 }
 const HIGHWAY = { lane: '#4b4f57', yellow: '#f2c230', barrier: '#c9ccd2', rail: '#aeb4bc', sign: '#2f8f4e', glow: '#fff1c4' }
 const RUTS = '#b08e64' // a dirt road's wheel tracks
@@ -63,13 +61,6 @@ const POST = '#3b3f46'
 const BRIDGE = { stone: '#b9b2a4', rail: '#f2efe6' }
 const GLOW = { classic: '#fff1c4', lantern: '#ffd89a' }
 
-// The four directions in mask order, as unit steps.
-const DIRECTIONS = [
-  { bit: 1, dx: 0, dz: -1 },
-  { bit: 2, dx: 1, dz: 0 },
-  { bit: 4, dx: 0, dz: 1 },
-  { bit: 8, dx: -1, dz: 0 },
-]
 
 const LAMP_URL = `${import.meta.env.BASE_URL}models/roads/lamps.glb`
 // How bright the lamps' bulbs are by day, and how much brighter at night.
@@ -284,12 +275,12 @@ export class RoadView {
               box(look.paint, w, 0.005, depth, c.x + d.dx * 0.38 + (d.dz !== 0 ? across : 0), top, c.z + d.dz * 0.38 + (d.dx !== 0 ? across : 0))
             }
           }
-        } else if (look.curb) {
+        } else if (look.curb && HAS_SIDEWALK[style]) {
           // A raised sidewalk along each side with no road beyond it, with a
           // darker edge where it meets the road.
           const w = d.dx !== 0 ? SIDEWALK : 1
           const depth = d.dz !== 0 ? SIDEWALK : 1
-          box(look.curb, w, 0.05, depth, c.x + d.dx * (0.5 - SIDEWALK / 2), 0, c.z + d.dz * (0.5 - SIDEWALK / 2))
+          box(look.curb, w, SIDEWALK_TOP, depth, c.x + d.dx * (0.5 - SIDEWALK / 2), 0, c.z + d.dz * (0.5 - SIDEWALK / 2))
           const edge = 0.5 - SIDEWALK - (style === 'avenue' ? 0.03 : 0)
           const thick = style === 'avenue' ? 0.06 : 0.025 // the kit's dark band along the curb
           box(look.edge, d.dx !== 0 ? thick : 1, style === 'avenue' ? top + 0.004 : 0.055, d.dz !== 0 ? thick : 1, c.x + d.dx * edge, 0, c.z + d.dz * edge)

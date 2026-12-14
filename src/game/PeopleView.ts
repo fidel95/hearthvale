@@ -6,8 +6,9 @@ import { findPath } from './pathfinding'
 import { isTrack } from './buildings'
 import { easeShare, turnToward } from './motion'
 import { roadLift } from './bridges'
-import { SIDEWALK } from './RoadView'
+import { groundHeight, SIDEWALK } from './roadSurface'
 import { HEIGHT, charactersReady, loadCharacters, makeCharacter, type Character } from './characters'
+import { GroundShadows } from './groundShadows'
 
 // Residents walking around town. Purely for looks: nothing here changes the
 // game, and nothing is saved. Each home sends out about one walker per two
@@ -22,6 +23,9 @@ import { HEIGHT, charactersReady, loadCharacters, makeCharacter, type Character 
 // still), they step aside to pass. People standing about keep a little apart.
 
 const MAX_WALKERS = 40
+// The smudge under each person's feet: how wide (world units; a person is
+// HEIGHT tall), and how dark in the middle.
+const SHADOW = { size: 0.17, darkness: 0.4 }
 const SPEED = 0.75 // tiles per second
 const SPAWN_EVERY = 0.8 // seconds between new walkers, so they trickle out
 // Sizes below are for a person HEIGHT tall; S scales the shapes that were
@@ -59,6 +63,8 @@ interface Walker {
   push: THREE.Vector2 // away from anyone standing too close
   behind: number // seconds spent slowed behind someone (then it steps out to pass)
   slowed: boolean // someone close ahead, going the same way
+  ground: number // how high the ground under it is (a sidewalk's top, a bridge)
+  onScreen: boolean // in view of the camera (off it, it isn't drawn or animated)
 }
 
 // One set of shapes shared by every walker; only the materials differ.
@@ -102,12 +108,9 @@ function createTourist(): { object: THREE.Group; character: Character | null } {
     [TOURIST.brim, '#f3e2b0'],
     [TOURIST.crown, '#f3e2b0'],
   ] as const) {
-    const mesh = new THREE.Mesh(shape, material(color))
-    mesh.castShadow = true
-    hat.add(mesh)
+    hat.add(new THREE.Mesh(shape, material(color)))
   }
   const pack = new THREE.Mesh(TOURIST.pack, material(pick(['#e0453a', '#2f7fe0', '#ffd23f', '#3fae6b'])))
-  pack.castShadow = true
   // On its back (the characters face +z).
   if (made.character) {
     pack.scale.setScalar(S)
@@ -139,9 +142,7 @@ function createPerson(): { object: THREE.Group; character: Character | null } {
     [SHAPES.body, pick(SHIRTS)],
     [SHAPES.head, pick(SKIN)],
   ] as const) {
-    const mesh = new THREE.Mesh(shape, material(color))
-    mesh.castShadow = true
-    person.add(mesh)
+    person.add(new THREE.Mesh(shape, material(color)))
   }
   person.add(umbrella)
   person.scale.setScalar(HEIGHT / 0.36) // the figure is 0.36 tall as made
@@ -155,9 +156,18 @@ export class PeopleView {
   private spawnTimer = 0
   private visible = true
 
+  // A soft dark smudge under everyone's feet (groundShadows.ts): people
+  // don't cast the sun's shadow, which costs much more to draw.
+  private shadows: GroundShadows
+  // What the camera sees (for skipping people out of view).
+  private view = new THREE.Frustum()
+  private viewMatrix = new THREE.Matrix4()
+  private reach = new THREE.Sphere()
+
   constructor(scene: THREE.Scene, city: City) {
     this.scene = scene
     this.city = city
+    this.shadows = new GroundShadows(scene, MAX_WALKERS, SHADOW.darkness)
     loadCharacters().catch((err) => console.warn("Couldn't load the people models; walkers stay simple figures", err))
   }
 
@@ -175,12 +185,23 @@ export class PeopleView {
   // Turned off in Settings: everyone goes home at once.
   setVisible(visible: boolean) {
     this.visible = visible
+    this.shadows.setVisible(visible)
     if (!visible) for (const w of [...this.walkers]) this.remove(w)
   }
 
   // Called every frame with the seconds since the last one.
-  update(dt: number) {
+  update(dt: number, camera: THREE.Camera) {
     if (!this.visible) return
+    // Who's in view: anyone out of it isn't drawn, nor their walk animated
+    // (it carries on where it left off when they come back into view).
+    camera.updateMatrixWorld()
+    this.view.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    for (const w of this.walkers) {
+      const p = w.object.position
+      this.reach.center.set(p.x, w.ground + HEIGHT / 2, p.z)
+      this.reach.radius = HEIGHT // a generous ball round them (and an umbrella)
+      w.onScreen = w.object.visible = this.view.intersectsSphere(this.reach)
+    }
     this.spawnTimer -= dt
     if (this.spawnTimer <= 0) {
       this.spawnTimer = SPAWN_EVERY
@@ -195,6 +216,10 @@ export class PeopleView {
     if (charactersReady()) for (const w of this.walkers) if (!w.character) this.dress(w)
     this.makeRoom(dt)
     for (const walker of [...this.walkers]) this.move(walker, dt)
+    // A smudge under everyone in view.
+    this.shadows.begin()
+    for (const w of this.walkers) if (w.onScreen) this.shadows.add(w.object.position.x, w.ground, w.object.position.z, 0, SHADOW.size, SHADOW.size)
+    this.shadows.end()
   }
 
   // Who's in whose way: a walker with someone close ahead going the same way
@@ -280,6 +305,8 @@ export class PeopleView {
       push: new THREE.Vector2(),
       behind: 0,
       slowed: false,
+      ground: 0,
+      onScreen: true,
     }
     walker.fromId = home.id
     if (!this.chooseDestination(walker)) return
@@ -318,6 +345,8 @@ export class PeopleView {
       push: new THREE.Vector2(),
       behind: 0,
       slowed: false,
+      ground: 0,
+      onScreen: true,
     }
     walker.fromId = hub.id
     if (!this.chooseDestination(walker)) return
@@ -464,12 +493,14 @@ export class PeopleView {
     const bob = walking && !walker.character ? Math.abs(Math.sin(walker.phase)) * 0.03 * S : 0
     const x = pos.x + walker.shift.x
     const z = pos.z + walker.shift.y
-    walker.object.position.set(x, bob + roadLift(this.city, x, z), z) // up and over a road bridge
+    // On top of the sidewalk or road (not sunk into it), and up and over a road bridge.
+    walker.ground = roadLift(this.city, x, z) + groundHeight(this.city, x, z)
+    walker.object.position.set(x, bob + walker.ground, z)
     const c = walker.character
     if (c) {
       c.play(walking ? 'walk' : 'idle')
       c.mixer.timeScale = walking ? WALK_ANIMATION * (walker.slowed ? 0.45 : 1) : 1
-      c.mixer.update(dt)
+      if (walker.onScreen) c.mixer.update(dt)
     }
   }
 

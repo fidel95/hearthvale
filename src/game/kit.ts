@@ -509,7 +509,6 @@ export class Kit {
     if (!geo.attributes.normal) geo.computeVertexNormals()
     const base = new THREE.Color(color in PALETTE ? PALETTE[color as keyof typeof PALETTE] : color)
     const pos = geo.attributes.position
-    const nrm = geo.attributes.normal
     let lo = Infinity
     let hi = -Infinity
     for (let i = 0; i < pos.count; i++) {
@@ -520,9 +519,9 @@ export class Kit {
     for (let i = 0; i < pos.count; i++) {
       const py = pos.getY(i)
       // Kenney's swatches: a touch lighter toward the top.
-      let k = o.gradient && hi > lo ? 0.9 + 0.16 * ((py - lo) / (hi - lo)) : 1
-      // Walls darken a little near the ground, like soft contact shadow.
-      if (Math.abs(nrm.getY(i)) < 0.5) k *= 0.84 + 0.16 * Math.min(1, Math.max(0, py / 0.25))
+      // (Corners and the foot of walls are darkened later, when the model is
+      // done: occlusion.ts, called from loadModel.)
+      const k = o.gradient && hi > lo ? 0.9 + 0.16 * ((py - lo) / (hi - lo)) : 1
       colors[i * 3] = base.r * k
       colors[i * 3 + 1] = base.g * k
       colors[i * 3 + 2] = base.b * k
