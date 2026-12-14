@@ -250,7 +250,8 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
     }
     content.traverse((obj) => {
       if (!(obj instanceof THREE.Mesh)) return
-      obj.castShadow = !overrideMaterial
+      // (Some moving parts cast none: falling water, a clock's thin hands. liveParts.ts)
+      obj.castShadow = !overrideMaterial && !obj.userData.noShadow
       obj.receiveShadow = !overrideMaterial
       if (overrideMaterial) obj.material = overrideMaterial
       // (The leaves keep their corner shading, if they have it: occlusion.ts.)
@@ -270,10 +271,25 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
 
   // userData.ready resolves once the content is in, for code that needs the
   // finished object (the build menu's thumbnails).
-  if (type.model) {
-    group.userData.ready = loadModel(type.model)
-      .then((model) => {
-        if (!type.modelLive) return fill(model.userData.trueSize ? model.clone() : fitToFootprint(model.clone(), type))
+  const url = type.model
+  if (url) {
+    group.userData.ready = loadModel(url)
+      .then(async (model) => {
+        if (!type.modelLive) {
+          fill(model.userData.trueSize ? model.clone() : fitToFootprint(model.clone(), type))
+          // Moving parts of its own, made fresh for this building: a clock's
+          // hands, ducks on a pond (liveParts.ts, downloaded when first needed).
+          // Only some of our code-built models have them.
+          if (url.startsWith('kit:')) {
+            // (If they can't be downloaded, the building just stands still.)
+            const live = await import('./liveParts').then(
+              (parts) => parts.createLiveParts(url),
+              () => null,
+            )
+            if (live) fill(live)
+          }
+          return
+        }
         // The fixed body at its true size, and the moving parts from the code.
         fill(model.clone())
         const moving = createPlaceholder(type, false)
@@ -1304,6 +1320,10 @@ export function createCropObject(crop: CropType, look: CropLook, size: { x: numb
 // copy, so they're kept.
 export function disposeBuildingObject(obj: THREE.Object3D) {
   obj.traverse((o) => {
+    // A shape drawn many times in one go (a clock's hands: liveParts.ts) has
+    // its own list of where each copy goes, on the graphics card: free it.
+    // (Its shape and material are shared, and stay.)
+    if (o instanceof THREE.InstancedMesh) o.dispose()
     if (!o.userData.ownsResources) return
     o.traverse((part) => {
       if (!(part instanceof THREE.Mesh) || isSharedGeometry(part.geometry)) return // a loaded model's: shared

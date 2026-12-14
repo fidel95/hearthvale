@@ -152,7 +152,7 @@ and on tops, dragging, undo, saving and opening; then the saved designs in
 the game (a decoration built from Build → 🌳 Decor, and every Cottage wearing
 a new look).
 
-## Motion — `src/game/motion.test.ts`, `src/game/chimneys.test.ts`, `src/ui/rollingNumber.test.ts`
+## Motion — `src/game/motion.test.ts`, `src/game/chimneys.test.ts`, `src/ui/rollingNumber.test.ts`, `src/game/liveParts.test.ts`
 
 | What | How it's checked |
 |---|---|
@@ -160,6 +160,11 @@ a new look).
 | Chimneys | Every listed model is one a building uses; the homes, factories and Power Plant with chimneys have them; markers survive copying (every building is a copy); code-built chimneys sit above the roof, on the lot, and move with `within()`; a model without chimneys gets none |
 | When buildings smoke | Homes and the Power Plant while they work (not while damaged); a factory only while it makes a batch, not idle or waiting to be collected; puffs grow with a stack's width, within limits |
 | Rolling counters | A new number rolls in 300 ms and lands exactly, up or down; it waits while icons fly (whichever comes first, the change or the icons), for every flight, but never longer than HOLD_MS; a newer number mid-roll carries on from where it is; it bumps once, not twice; Reduce motion shows changes at once |
+| Which buildings move | Only models buildings use have moving parts; other models and Design Studio looks get none; the parts come with the building (after its model loads) and stay on its lot; removing it frees the hands' own list and keeps the shared shapes |
+| Clock Tower | The hands' angles for a time; on all four faces each hand points the way a clock's would, clockwise as you face it (checked at 10:10, 15:45, midnight, 6:30); one pair per face, on its hub, the minute hand the longer; a minute's tick eases over 300 ms; bigger changes, going backward and Reduce motion jump; a new minute mid-tick carries on from where the hands are; the hands follow the hour the game shows |
+| Lighthouse | Shines from its lamp room (the model's glowing glass); no beam until it's dark (none in pictures or the ghost); fades in with the street lamps (half as bright at dusk) and goes by day; one turn every 8 s, clockwise; none with Reduce motion; can't be tapped, left out of the building's size |
+| Duck Pond | Over a whole lap both ducks stay in the water and clear of every lily pad; the duckling never touches its mother; they face the way they swim; they move with time and hold still with Reduce motion |
+| Fountain | The streaks slide down, the ripples out, the jet spurts; all hold still with Reduce motion; the falling water lands inside the basin, on its water, and casts no shadow; the basin's water shows (a ray straight down hits shiny water, not the stone that used to cover it) |
 
 **In the game** (dev server, a test town with every kind of chimney): 18
 chimney markers, each on its chimney (screenshots with a red ball on each), and
@@ -171,6 +176,17 @@ tapped from the start. With Reduce motion: numbers changed at once, removed
 buildings vanished at once, no smoke. Draw calls (real GPU, 1280 × 800, every
 render pass): zoomed in on the factories 469 → 476, the whole town 410 → 439
 (the smoke puffs), frame time unchanged.
+
+The moving landmarks, in the same town: close-ups showed the hands at 10:10
+and 15:45, the ducks swimming one behind the other, and water falling from
+both bowls with rings spreading in a basin that now shows its water; the beam
+swept at night and was gone by day; the build menu's pictures had hands,
+ducks and water but no beam. With Reduce motion nothing moved and there was
+no beam. They add 8 draw calls by day and 9 at night (counted from the
+parts: hands 1, beam 1, water 3, ducks 2 plus their 2 shadows), well inside
+the run-to-run noise of a whole town (±10). In the production build they
+download as their own 6 KB file with the kit models, with no console errors
+(only the known missing favicon).
 
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 

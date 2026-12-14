@@ -577,6 +577,26 @@ of the view, since every puff is a draw call. The scenery's trees sway.
 curves are pure functions in `motion.ts`. Reduce motion turns all of it off
 (the counters then change at once).
 
+A few code-built buildings have moving parts of their own (`liveParts.ts`):
+the Clock Tower's hands show the hour the sky shows (the real time, or the
+time of day picked in Settings) and tick over each minute; the Lighthouse
+sweeps a faint beam once every 8 s, fading in as the street lamps come on;
+a duck and her duckling swim round the Duck Pond; the Fountain's water falls
+from its bowls in sliding streaks and ripples spread across its basin. A
+model is built once and every building is a `clone()` of it, which keeps
+shapes but not functions, so these parts are made fresh for each building
+by `createBuildingObject` (keyed by the model's address, so a Design Studio
+look that replaces the model drops them) and driven by CityView like the
+rides. Their shapes and materials are shared; the eight clock hands are one
+`InstancedMesh` (one draw call); the beam is only made the first time it's
+dark, so it's never in a build-menu picture or the ghost, and it's left out
+of the building's measurements and taps. In all: 8 draw calls by day, 9 at
+night. `liveParts.ts` downloads with the kit models, when a town first needs
+one; what the parts follow (the hour on show, Reduce motion) lives in the
+tiny `liveState.ts`, which Game sets every frame. With Reduce motion the
+ducks and water hold still, the hands jump instead of ticking, and there's
+no beam.
+
 ## Animals, snow and disasters
 
 Animal pens are farm buildings with `animals` and `income`: they earn like

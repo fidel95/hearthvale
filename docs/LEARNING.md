@@ -884,9 +884,10 @@ and their tests (`occlusion.test.ts`, `peopleAndTraffic.test.ts`,
 ## Motion that means something
 
 **Files:** `src/game/chimneys.ts`, `src/game/motion.ts`,
-`src/ui/rollingNumber.ts`, `CityView.ts` (sprouting, leaving),
-`AmbientView.ts` (smoke), `Hud.ts`, and their tests (`chimneys.test.ts`,
-`motion.test.ts`, `rollingNumber.test.ts`)
+`src/ui/rollingNumber.ts`, `src/game/liveParts.ts`, `src/game/liveState.ts`,
+`CityView.ts` (sprouting, leaving), `AmbientView.ts` (smoke), `Hud.ts`, and
+their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
+`liveParts.test.ts`)
 
 - **Ask what a movement is for.** Each new one needed a reason: show that
   something is working (factory smoke), keep an effect after its cause (the
@@ -918,6 +919,28 @@ and their tests (`occlusion.test.ts`, `peopleAndTraffic.test.ts`,
 - **Every puff is a draw call.** The particles are separate meshes, so
   working smoke only comes from the six stacks nearest the middle of the
   view: a whole town costs a couple of dozen extra draw calls at most.
+- **What can't be copied is made fresh.** The clock's hands, the ducks and
+  the fountain's water need code to move, and copies lose code. So
+  `liveParts.ts` makes them for each building as it's created, sharing the
+  shapes and materials (made once) and owning only what's truly its own: a
+  position, a turn, a list of hand places.
+- **Many copies, one draw call.** The eight clock hands are one
+  `InstancedMesh`: a shape drawn many times in one go, each copy with its
+  own matrix (place, turn and size together). Instead of eight draw calls,
+  one.
+- **Move the picture, not the water.** The falling water never moves at
+  all: its texture slides along it (`texture.offset`). A texture that
+  repeats can slide forever. And the texture is made from numbers (a
+  `DataTexture`), so it works in tests, where there's no page to draw on.
+- **Check angles with math, not eyes.** Seen from an angle, a clock face is
+  squashed sideways, and a minute hand lying sideways looked shorter than
+  the hour hand, as if the time were mirrored. A test that works out which
+  way each hand should point (clockwise, as you face it) showed the math was
+  right; the fix was making the hands' lengths more different.
+- **Don't make what nobody sees.** The lighthouse's beam is only made the
+  first time it's dark. So the build menu's picture and the ghost you place
+  (which never move) never have one, and a town that's always in daylight
+  never pays for it.
 
 **Try it:**
 
@@ -929,6 +952,10 @@ and their tests (`occlusion.test.ts`, `peopleAndTraffic.test.ts`,
    and does the game feel better or worse?
 3. Give a harvested crop a quick shrink, like a removed building. Where in
    `CityView.update` does a crop vanish today?
+4. Give the lighthouse a second beam, opposite the first (real ones often
+   have two). How many draw calls does it add, and could it be none?
+5. Make the ducks swim the other way round. Which test tells you if they'd
+   swim backward (tail first)?
 
 ## The audit
 

@@ -1,4 +1,5 @@
 import type { Kit, Paint } from './kit'
+import { CLOCK_FACE, FOUNTAIN, LIGHTHOUSE_LAMP } from './liveParts'
 import { ARMY_BASE, SKI_LIFT, SKI_SLOPE, slopeHeight } from './models'
 import { HARBOR_MODELS } from './harborModels'
 
@@ -206,19 +207,17 @@ function clockTower(k: Kit) {
   for (const face of ['+z', '+x', '-x', '-z'] as const) {
     k.window(face, s / 2, 0, y0 + 0.75, { w: 0.14, h: 0.3, frame: 'white', glass: 'glassdark' })
   }
-  // Clock faces on every side.
-  const cy = y0 + H - 0.3
+  // Clock faces on every side, each with a gold hub in the middle. The hands
+  // turn on the hubs, showing the time (liveParts.ts draws them, since they move).
+  const cy = CLOCK_FACE.y
   for (const [face, ax] of [['+z', 'z'], ['+x', 'x'], ['-z', 'z'], ['-x', 'x']] as const) {
     const out = face[0] === '+' ? 1 : -1
-    const n = out * (s / 2 + 0.02)
+    const n = out * (CLOCK_FACE.out - 0.03)
     const [x, z] = ax === 'z' ? [0, n] : [n, 0]
     k.rod(0.25, 0.04, x, cy, z, 'gold', ax, { seg: 24 })
     k.rod(0.21, 0.05, x, cy, z, 'white', ax, { seg: 24 })
-    const f = out * (s / 2 + 0.05)
-    const [hx, hz] = ax === 'z' ? [0, f] : [f, 0]
-    k.strut([hx, cy, hz], ax === 'z' ? [0.1, cy + 0.07, hz] : [hx, cy + 0.07, -0.1 * out], 0.012, 'navy')
-    k.strut([hx, cy, hz], ax === 'z' ? [-0.02, cy + 0.15, hz] : [hx, cy + 0.15, 0.02 * out], 0.009, 'navy')
-    k.ball(0.02, hx, cy, hz, 'gold')
+    const f = out * CLOCK_FACE.out
+    k.ball(0.02, ax === 'z' ? 0 : f, cy, ax === 'z' ? f : 0, 'gold')
   }
   k.trim(s, s, y0 + H, 'white', { h: 0.08, out: 0.04 })
   // The belfry: open arches on four posts, with the bell inside.
@@ -255,8 +254,9 @@ function lighthouse(k: Kit) {
   k.window('+x', cx + 0.34, cz, 0.17, { w: 0.13, h: 0.13, shutters: 'navy' })
   k.box(0.08, 0.2, 0.08, cx - 0.2, 0.55, cz - 0.1, 'brick', { bevel: 0.01 })
   // The tower: a stone plinth, then red and white bands narrowing upward.
-  const tx = 0.25
-  const tz = 0.1
+  // (Its lamp shines a beam at night from LIGHTHOUSE_LAMP: liveParts.ts.)
+  const tx = LIGHTHOUSE_LAMP.x
+  const tz = LIGHTHOUSE_LAMP.z
   k.cyl(0.42, 0.14, tx, 0.03, tz, 'stonedark', { seg: 20, rTop: 0.4, gradient: true })
   const bands = 5
   const H = 2.15
@@ -346,21 +346,33 @@ function gazebo(k: Kit) {
   k.bench(0, -0.3, 0, 'lightwood', 1.3)
 }
 
-function pond(k: Kit) {
-  k.ground(1.9, 1.9, 'lawn', 0.03)
-  // The water: a rounded, uneven outline in a ring of stones.
+// The Duck Pond's shore: a rounded, uneven outline (x, z). The water fills
+// it to POND_WATER of the way out, and the ducks (liveParts.ts) keep well inside.
+export function pondShore(): [number, number][] {
   const pts: [number, number][] = []
   for (let i = 0; i < 18; i++) {
     const a = (i / 18) * Math.PI * 2
     const r = 0.66 + 0.08 * Math.sin(a * 3 + 0.5) + 0.04 * Math.cos(a * 5)
     pts.push([Math.cos(a) * r * 1.1, Math.sin(a) * r * 0.95])
   }
+  return pts
+}
+export const POND_WATER = 0.93
+
+// Lily pads on the pond (x, z, and a flower's color or none), which the ducks swim round.
+export const LILY_PADS = [[-0.3, 0.15, 'rose'], [0.25, -0.25, null], [0.4, 0.2, 'white'], [-0.15, -0.35, null]] as const
+export const LILY_PAD_RADIUS = 0.07
+
+function pond(k: Kit) {
+  k.ground(1.9, 1.9, 'lawn', 0.03)
+  // The water: a rounded, uneven outline in a ring of stones.
+  const pts = pondShore()
   k.slab(pts, 0.03, 0.02, 'soil')
-  k.slab(pts.map(([x, z]) => [x * 0.93, z * 0.93]), 0.035, 0.02, 'water', { finish: 'shiny' })
+  k.slab(pts.map(([x, z]) => [x * POND_WATER, z * POND_WATER]), 0.035, 0.02, 'water', { finish: 'shiny' })
   for (const [i, [x, z]] of pts.entries()) k.rock(x, z, 0.06 + (i % 3) * 0.015, i % 2 ? 'stone' : 'stonedark', 0.03)
   // Lily pads with a flower or two.
-  for (const [x, z, f] of [[-0.3, 0.15, 'rose'], [0.25, -0.25, null], [0.4, 0.2, 'white'], [-0.15, -0.35, null]] as const) {
-    k.cyl(0.07, 0.008, x, 0.056, z, 'leaf', { seg: 10, arc: Math.PI * 1.8 })
+  for (const [x, z, f] of LILY_PADS) {
+    k.cyl(LILY_PAD_RADIUS, 0.008, x, 0.056, z, 'leaf', { seg: 10, arc: Math.PI * 1.8 })
     if (f) k.ball(0.025, x + 0.01, 0.07, z, f, { lumpy: true })
   }
   // Reeds and cattails at the edge.
@@ -368,16 +380,9 @@ function pond(k: Kit) {
     k.cyl(0.008, 0.28, x, 0.03, z, 'foliage', { seg: 4 })
     k.cyl(0.016, 0.07, x, 0.24, z, 'wooddark', { seg: 6 })
   }
-  // A little jetty, a duck and her duckling.
+  // A little jetty. (A duck and her duckling swim round the pond: liveParts.ts.)
   k.box(0.18, 0.025, 0.42, 0.55, 0.07, -0.55, 'lightwood', { bevel: 0.005, ry: 0.7 })
   for (const [x, z] of [[0.45, -0.42], [0.62, -0.62]]) k.cyl(0.02, 0.09, x, 0.0, z, 'wooddark', { seg: 6 })
-  const duck = (x: number, z: number, s: number, body: Paint) => {
-    k.ball(0.07 * s, x, 0.07, z, body, { sx: 1.35, sy: 0.75 })
-    k.ball(0.04 * s, x + 0.07 * s, 0.11 * s + 0.05, z, body === 'white' ? 'leaf' : body)
-    k.cyl(0.018 * s, 0.04 * s, x + 0.11 * s, 0.1 * s + 0.05, z, 'orange', { rTop: 0.008 * s, seg: 6 })
-  }
-  duck(-0.05, 0.1, 1, 'white')
-  duck(0.15, 0.22, 0.6, 'sunny')
   k.bench(-0.2, -0.82, Math.PI, 'lightwood', 1.2)
 }
 
@@ -388,20 +393,18 @@ function fountain(k: Kit) {
   k.ring(0.9, 0.025, 0, 0.055, 0, 'stone', 'y', { seg: 32 })
   // Basin: a stone wall with a rim and water inside.
   const R = 0.62
+  const { basin, lower, upper } = FOUNTAIN
   k.cyl(R, 0.18, 0, 0.055, 0, 'stone', { seg: 24, gradient: true })
   k.ring(R - 0.02, 0.035, 0, 0.235, 0, 'snow', 'y', { seg: 28 })
-  k.cyl(R - 0.06, 0.02, 0, 0.2, 0, 'water', { seg: 24, finish: 'shiny' })
-  // Column, lower bowl, upper bowl, and a spout of water.
+  k.cyl(basin.r, 0.02, 0, basin.water - 0.02, 0, 'water', { seg: 24, finish: 'shiny' })
+  // Column, lower bowl, upper bowl, each with its water. (The water falling
+  // from the bowls and the jet at the top move: liveParts.ts draws them.)
   k.cyl(0.08, 0.32, 0, 0.2, 0, 'stone', { seg: 12, rTop: 0.06 })
-  k.cyl(0.3, 0.07, 0, 0.47, 0, 'stone', { seg: 20, rTop: 0.34 })
-  k.cyl(0.29, 0.015, 0, 0.535, 0, 'water', { seg: 20, finish: 'shiny' })
+  k.cyl(0.3, lower.top - 0.47, 0, 0.47, 0, 'stone', { seg: 20, rTop: lower.rim })
+  k.cyl(lower.r, 0.015, 0, lower.water - 0.015, 0, 'water', { seg: 20, finish: 'shiny' })
   k.cyl(0.05, 0.22, 0, 0.54, 0, 'stone', { seg: 10, rTop: 0.04 })
-  k.cyl(0.15, 0.05, 0, 0.74, 0, 'stone', { seg: 16, rTop: 0.17 })
-  k.cyl(0.14, 0.012, 0, 0.785, 0, 'water', { seg: 16, finish: 'shiny' })
-  k.cyl(0.03, 0.14, 0, 0.79, 0, 'paleblue', { seg: 8, rTop: 0.01, finish: 'shiny' })
-  k.ball(0.04, 0, 0.94, 0, 'paleblue', { finish: 'shiny' })
-  // Falling water: thin curtains from the bowls' rims.
-  k.cyl(0.33, 0.2, 0, 0.27, 0, 'paleblue', { seg: 20, open: true, rTop: 0.34, finish: 'shiny' })
+  k.cyl(0.15, upper.top - 0.74, 0, 0.74, 0, 'stone', { seg: 16, rTop: upper.rim })
+  k.cyl(upper.r, 0.012, 0, upper.water - 0.012, 0, 'water', { seg: 16, finish: 'shiny' })
   // Four planters on the plaza's corners and benches between.
   for (const a of [0.25, 0.75, 1.25, 1.75]) {
     const x = Math.cos(a * Math.PI) * 0.8

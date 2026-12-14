@@ -54,6 +54,7 @@ import { TownLights } from './lighting'
 import { PostEffects } from './postEffects'
 import { TimeOfDay } from './timeOfDay'
 import { setWindowGlow } from './windowGlow'
+import { setClockHour, setStill } from './liveState'
 import { WELCOME_BACK_AFTER_MS, awaySummary } from './offline'
 import { PeopleView } from './PeopleView'
 import { RailView } from './RailView'
@@ -405,6 +406,7 @@ export class Game {
       document.body.classList.toggle('reduce-motion', s.reduceMotion)
       this.cityView.popIn = this.loaded && !s.reduceMotion
       this.hud.setInstant(s.reduceMotion) // numbers change at once instead of rolling
+      setStill(s.reduceMotion) // ducks and fountains hold still, clocks don't tick, no lighthouse beam
       // Admin tools (only while they're switched on).
       const admin = s.admin.enabled ? s.admin : null
       this.hud.setAdminVisible(s.admin.enabled)
@@ -550,6 +552,7 @@ export class Game {
     this.landView.unlitTint.copy(look.unlit)
     this.effects.unlitTint.copy(look.unlit)
     setWindowGlow(look.glow)
+    setClockHour(this.timeOfDay.hour) // the Clock Tower shows the hour the sky does (liveParts.ts)
     this.roadView.setGlow(look.glow)
     this.trafficView.setGlow(look.glow)
     this.visit?.setLook(look)
