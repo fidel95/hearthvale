@@ -8,9 +8,10 @@
 //
 // Farm products (farm: true) come from the farm itself: eggs, milk, wool and
 // truffles from the animal pens, fruit from the orchards, wheat and grapes
-// from harvests. The Bakehouse, Dairy and Winery turn them into something worth
-// more (a recipe), and the Farmers' Market buys any of them (market.ts), at
-// `price` each. They're made from no goods (goodsEach 0).
+// from harvests, and fish from the harbor's Fishing Piers. The Bakehouse,
+// Dairy and Winery turn them into something worth more (a recipe), the Fish
+// Market and Seafood Restaurant sell fish, and the Farmers' Market buys any
+// of them (market.ts), at `price` each. They're made from no goods (goodsEach 0).
 
 export type ProductId =
   | 'preserves'
@@ -28,6 +29,7 @@ export type ProductId =
   | 'bread'
   | 'cheese'
   | 'wine'
+  | 'fish'
 
 export interface Product {
   id: ProductId
@@ -56,6 +58,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
   bread: farm('bread', 'Bread', '🍞', 45),
   cheese: farm('cheese', 'Cheese', '🧀', 70),
   wine: farm('wine', 'Wine', '🍷', 190),
+  fish: farm('fish', 'Fish', '🐟', 12),
 }
 
 export const PRODUCT_IDS = Object.keys(PRODUCTS) as ProductId[]

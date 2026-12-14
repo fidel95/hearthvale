@@ -11,7 +11,8 @@ import type { UnlockSystem } from './UnlockSystem'
 // that places buildings (Builder) or offers them (the build menu):
 //
 // - problems: why it can't be placed (locked, can't afford, one-of-a-kind,
-//   rating too low, no room for residents, doesn't fit, off the shore)
+//   rating too low, no room for residents, doesn't fit, off the shore,
+//   turned away from the sea)
 // - warnings: it can be placed but won't work yet (needs a road)
 //
 // The footprint itself (in bounds, owned land, not water, nothing in the way)
@@ -64,11 +65,13 @@ export class PlacementSystem {
             ? 'Only roads can cross the river (as bridges)'
             : type.onShore
               ? 'It must stand on the shore, next to the sea'
-              : type.onWater
-                ? 'It must stand out at sea, in the ocean'
-                : type.nearMountain
-                  ? 'It must stand at the foot of a mountain, in the Highlands'
-                  : "It doesn't fit there",
+              : type.facesSea !== undefined
+                ? this.seaProblem(type, spot)
+                : type.onWater
+                  ? 'It must stand out at sea, in the ocean'
+                  : type.nearMountain
+                    ? 'It must stand at the foot of a mountain, in the Highlands'
+                    : "It doesn't fit there",
         )
       } else if (type.requiresRoad && !edgeTiles({ type, tile: spot.tile, rotation: spot.rotation }).some(this.city.isRoad)) {
         warnings.push('Needs a road beside it to open')
@@ -82,6 +85,14 @@ export class PlacementSystem {
       }
     }
     return { ok: problems.length === 0, problems, warnings }
+  }
+
+  // Why a harbor building doesn't fit (facesSea). If it would fit here
+  // turned another way, say so: its front has to face the water.
+  private seaProblem(type: BuildingType, spot: Spot): string {
+    const turns = ([0, 1, 2, 3] as Rotation[]).filter((r) => r !== spot.rotation)
+    if (turns.some((r) => this.city.canPlace(type, spot.tile, spot.ignoreId, r))) return 'Turn it (⟳) so its front faces the sea'
+    return 'It must stand on the shore facing the sea, with open water in front'
   }
 
   // Rules beyond coins and space: one of a kind, a minimum rating, room for residents.

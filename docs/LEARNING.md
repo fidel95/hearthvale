@@ -744,6 +744,49 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
 - **Ship through CI.** The deploy workflow runs the tests before building, so a
   failing test blocks a release.
 
+## The harbor district
+
+**Files:** `harbor.ts`, `harborModels.ts`, `HarborView.ts`, `kit.ts`
+(`offshore`), `buildings.ts` (`facesSea`, `seaReach`), `City.ts`
+(`canPlace`), `PlacementSystem.ts`, `ProductionSystem.ts`, `harbor.test.ts`
+
+- **A rule as a list of tiles.** "Faces the sea" sounds like geometry, but
+  the code turns it into tiles: `seaReach` lists the sea in front of a
+  building (turned whichever way it's turned), and every rule is then a
+  question about that list. Is it all water? Is any of it taken? Placing an
+  oil rig asks the same list the other way round.
+- **Say how to fix it.** When a pier doesn't fit, the game tries the other
+  three turns before it answers: "Turn it (⟳)" is more useful than "doesn't
+  fit", and it costs three more checks.
+- **One table for two programs.** Where the fishing boat ties up is needed
+  by the model (to leave room by the jetty) and by the animation (to put the
+  boat there). Both read it from `harbor.ts`, so moving the berth moves both.
+- **Motion as a list of legs.** A boat's trip is a list of pieces: back
+  out, turn on the spot, sail along a curve, trawl round a circle. Each is a
+  function from "how far through" (0 to 1) to a position and heading, and
+  the trip finds the right piece for a given second. Because it's all a
+  function of time, a boat is in the right place after a reload, with no
+  state saved.
+- **Curves that keep their speed.** `CatmullRomCurve3.getPointAt` goes by
+  distance along the curve, not by the curve's own parameter, so a boat
+  doesn't speed up on long stretches and crawl on short ones.
+- **Reuse what's there.** Fish is just another farm product, so storage,
+  the Farmers' Market's orders and the farm-income tax rules all took it
+  without a change. The Boatyard's bonus is one function
+  (`ProductionSystem.produceOf`).
+- **Bugs worth remembering:** adding the fish shops turned up an older bug:
+  a specialty shop took products off its shelves faster than it sold them
+  (a Deli selling 3 preserves took 6, the goods they were made from, which
+  only the tax books need). A test now checks the shelves with exact numbers.
+
+**Try it:**
+
+1. Give the fishing boat a crate of fish on deck once the catch is in.
+   (Where's the boat's deck? Measure the model's height.)
+2. Let a storm (Disasters) keep the boats in harbor: what would
+   `HarborView` need to know?
+3. Add a Lifeboat Station that faces the sea. Which fields does it need?
+
 ## The audit
 
 **Files:** `src/tests/simulation.test.ts`, `src/tests/audit.test.ts`, `scripts/leak-check.mjs`
@@ -765,5 +808,5 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
 ## Ideas for later
 
 - Seasons and weather that change what crops grow best
-- More model packs (a commercial district, a harbor town)
+- More model packs (a commercial district)
 - State taxes alongside federal ones, or a second country's tax rules

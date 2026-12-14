@@ -19,16 +19,25 @@ import { thumbnail } from './thumbnails'
 // everything about it and a Place button. Locked and unaffordable cards stay
 // visible and say exactly what's missing.
 
-const TABS: { label: string; categories: Category[] }[] = [
-  { label: '🏠 Homes', categories: ['home'] },
-  { label: '🏪 Businesses', categories: ['business', 'port'] },
-  { label: '🎡 Attractions', categories: ['attraction'] },
-  { label: '🏫 Community', categories: ['community', 'utility'] },
-  { label: '🌾 Farms', categories: ['farm', 'storage'] },
-  { label: '🏭 Industry', categories: ['industry'] },
-  { label: '🛣️ Transport', categories: ['road', 'rail', 'air'] },
-  { label: '🌳 Decor', categories: ['decoration'] },
-  { label: '🏛️ Landmarks', categories: ['landmark'] },
+// Each tab lists some categories of building. The Harbor tab is a district
+// instead: every building marked harbor, whatever its kind, so the whole
+// waterfront is in one place (they're in their own kind's tab too).
+interface Tab {
+  label: string
+  shows: (type: BuildingType) => boolean
+}
+const byCategory = (label: string, ...categories: Category[]): Tab => ({ label, shows: (type) => categories.includes(type.category) })
+const TABS: Tab[] = [
+  byCategory('🏠 Homes', 'home'),
+  byCategory('🏪 Businesses', 'business', 'port'),
+  byCategory('🎡 Attractions', 'attraction'),
+  { label: '⚓ Harbor', shows: (type) => !!type.harbor },
+  byCategory('🏫 Community', 'community', 'utility'),
+  byCategory('🌾 Farms', 'farm', 'storage'),
+  byCategory('🏭 Industry', 'industry'),
+  byCategory('🛣️ Transport', 'road', 'rail', 'air'),
+  byCategory('🌳 Decor', 'decoration'),
+  byCategory('🏛️ Landmarks', 'landmark'),
 ]
 
 // One line on what a building does, for its card.
@@ -38,6 +47,7 @@ function headline(type: BuildingType): string {
   if (type.factory) return `${inputsText(type.factory)} → ${PRODUCTS[type.factory.product].icon} ${type.factory.output}`
   if (type.id === 'farmers-market') return 'Buys farm products'
   if (type.id === 'tractor-shed') return 'Tends your crops'
+  if (type.fishingBonus) return `+${type.fishingBonus} 🐟 every catch`
   if (type.supplies) return `Supplies ${UTILITY_INFO[type.supplies.utility].icon} ${type.supplies.amount}`
   if (type.amenity) return `+${type.amenity.bonus * 100}% nearby`
   if (type.storage) return `Stores 📦 ${type.storage}`
@@ -78,7 +88,15 @@ function details(type: BuildingType): string[] {
   }
   if (type.populationCapacity) lines.push(`Room for 👥 ${type.populationCapacity} more residents in town`)
   if (type.category === 'road') lines.push(`Drag to draw. Homes and shops beside it earn +${Math.round(roadBonus(type) * 100)}% (the best road beside them counts). Every kind of road joins up with the others`)
-  if (type.onShore) lines.push('Must be built on the shore. Order shipments of goods here')
+  if (type.onShore) lines.push(type.category === 'port' ? 'Must be built on the shore. Order shipments of goods here' : '🌊 Must be built on the shore, next to the sea')
+  if (type.facesSea !== undefined) {
+    const reach = type.facesSea > 0 ? `, and it reaches ${type.facesSea} tile${type.facesSea === 1 ? '' : 's'} out over the water` : ''
+    lines.push(`🌊 Must stand on the shore with its front to the sea${reach}`)
+  }
+  if (type.id === 'fishing-pier') lines.push('🚤 Its boat sails out when you collect and comes home with the catch when it\'s ready')
+  if (type.fishingBonus) lines.push(`⚓ Every Fishing Pier lands ${type.fishingBonus} more 🐟 each catch`)
+  if (type.id === 'ferry-terminal') lines.push('⛴️ A ferry sails in, ties up at the end of the gangway and sails off again')
+  if (type.id === 'marina') lines.push('⛵ Sailboats bob at the pontoons, and now and then one goes out for a sail')
   if (type.onWater) lines.push('🌊 Must be built out at sea, in the ocean')
   if (type.id === 'oil-refinery') lines.push('🛢️ An offshore platform with a blazing flare stack, pumping derrick, crane, helicopter and oil tanker; refines crude oil at sea')
   if (type.nearMountain) lines.push('⛰️ Must be built at the foot of a mountain, in the Highlands (buy land to the east)')
@@ -196,8 +214,8 @@ export class BuildMenu {
     this.sheet.close()
   }
 
-  private showTab(tab: (typeof TABS)[number]) {
-    for (const { card, type } of this.cards) card.hidden = !tab.categories.includes(type.category)
+  private showTab(tab: Tab) {
+    for (const { card, type } of this.cards) card.hidden = !tab.shows(type)
     for (const b of this.tabs.children) b.classList.toggle('active', b.textContent === tab.label)
     this.choose(null)
   }

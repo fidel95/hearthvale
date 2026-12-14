@@ -36,6 +36,7 @@ export type StatId =
   | 'returns' // tax returns filed
   | 'helps' // times you helped a neighbor
   | 'made' // products made in factories
+  | 'fish' // fish landed by the Fishing Piers' boats
 
 export interface World {
   city: City
@@ -141,6 +142,7 @@ export class Quests {
           if (e.building.type.category === 'home') this.bump('rent')
           if (e.building.type.category === 'business' || e.building.type.category === 'attraction') this.bump('sales')
           this.bump('earned', e.amount)
+          if (e.produce?.product === 'fish') this.bump('fish', e.produce.units)
           break
         case 'harvested':
           this.bump('harvests')

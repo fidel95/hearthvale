@@ -452,6 +452,26 @@ removed, and gives City two hooks:
   timestamps, like crops. `ShipView` positions each cargo ship from those two
   timestamps alone, so a ship is in the right place even right after loading.
   Unloading calls `City.addGoods`, which takes what fits; the rest stays aboard.
+- **The harbor district.** Buildings with `facesSea` stand on the shore with
+  their front to the sea. `seaReach(type, tile, rotation)` (buildings.ts) is
+  the strip of sea in front of one, as far out as its pier or pontoons go;
+  `City.canPlace` wants it all open water, and keeps it clear of other
+  harbor buildings and of offshore buildings (the Oil Refinery). If a
+  building would fit turned another way, PlacementSystem says to turn it.
+  The models are built with the code kit (`harborModels.ts`); what stands
+  out over the water is drawn inside `Kit.offshore()`, which puts it in a
+  child group marked `userData.offshore`, so CityView's contact shadow and
+  the footprint test leave it out. `harbor.ts` holds where the boats tie
+  up, shared by the models and `HarborView`, which sails them: a fishing
+  boat's trip follows its pier's catch timer (`readyAt`), out while the
+  catch is on its way and back at the jetty once it's in; the ferry and
+  the Marina's yachts keep timetables worked out from the clock. A trip is
+  a list of legs (back out, turn, sail along a curve, trawl round), each a
+  function from a share of the way to a pose, so where a boat is depends
+  only on the time, like the cargo ships. Fish is a farm product
+  (`ProductionSystem.produceOf` adds the Boatyard's `fishingBonus`), so
+  storage, the Farmers' Market and the farm-income tax rules take it as
+  they are.
 
 ## Visiting neighbors
 

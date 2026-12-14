@@ -37,9 +37,12 @@ individual building.
 | `attractsVisitors` | Walkers visit and linger | — |
 | `storage` | Goods it adds to town storage | — |
 | `factory` | A batch: goods (`input`) or a farm workshop's `recipe` of products in, `output` of a `product` out, every `seconds` | — |
-| `produce` | Pens and orchards: farm products each collection puts in storage, `{ product, units }` | — |
+| `produce` | Pens, orchards and Fishing Piers: farm products each collection puts in storage, `{ product, units }` | — |
 | `onShore` | Must be built by the sea | — |
 | `onWater` | Must be built out at sea, in the ocean | — |
+| `facesSea` | Harbor buildings: must stand on the shore with the front facing open sea, and its pier or pontoons reach this many rows out over the water (0: it only faces the sea). `seaReach` lists those tiles; nothing else may be built on them | — |
+| `harbor` | Listed in Build → ⚓ Harbor as well as its own tab | — |
+| `fishingBonus` | The Boatyard: each Fishing Pier lands this many more fish per catch | — |
 | `recoveryYears` | Depreciation period, if not its category's | — |
 | `model`, `placeholder` | How to draw it | — |
 
@@ -47,7 +50,9 @@ Crops (`CropType`, crops.ts) follow the same idea: `seedCost`, `growSeconds`,
 `sellPrice`, `goods`, `freshSeconds`, `xp`, `unlockLevel`, and a `look`;
 wheat and grapes also have `produce` (farm products the harvest gives).
 Products (products.ts) are factory products and farm products, with a
-Farmers' Market `price` for farm ones.
+Farmers' Market `price` for farm ones. Fish (🐟) is a farm product: the
+Fishing Piers land it, the Fish Market and Seafood Restaurant sell it
+(`sells: 'fish'`), and the Farmers' Market buys it like the rest.
 
 ## Placed buildings (`PlacedBuilding`, City.ts)
 

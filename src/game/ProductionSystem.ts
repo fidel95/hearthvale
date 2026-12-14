@@ -53,6 +53,21 @@ export class ProductionSystem {
     return this.city.incomeMultiplier(plot) * (1 + seasonBonus(crop, this.month()) + masteryBonus(this.cropStars(crop)))
   }
 
+  // What collecting from this building puts in town storage: a pen's eggs,
+  // an orchard's fruit, a Fishing Pier's catch (bigger with a Boatyard).
+  produceOf(building: PlacedBuilding): Produce | undefined {
+    const produce = building.type.produce
+    if (produce?.product !== 'fish') return produce
+    return { product: 'fish', units: produce.units + this.fishingBonus() }
+  }
+
+  // The extra fish each catch brings with a working Boatyard in town.
+  fishingBonus(): number {
+    let bonus = 0
+    for (const b of this.city.all()) if (b.type.fishingBonus && this.city.isOperating(b)) bonus += b.type.fishingBonus
+    return bonus
+  }
+
   // Put farm products in storage, as far as there's room. Returns what went in.
   private store(produce: Produce | undefined): Produce | undefined {
     if (!produce) return undefined
@@ -86,9 +101,12 @@ export class ProductionSystem {
     // so leaving money uncollected doesn't stack up extra payouts.
     building.readyAt = now + building.type.income.seconds * 1000
     building.lastCollectedAt = now
-    building.stock -= goodsUsed
-    // Pens and orchards: eggs, milk, fruit… into storage too.
-    const produce = this.store(building.type.produce)
+    // A sale takes what it sells off the shelves, counted in what the shop
+    // stocks (goods, or its product): 3 preserves at a Deli, not the 6 goods
+    // they were made from (that's goodsUsed, for the tax books).
+    building.stock -= building.type.goodsPerSale ?? 0
+    // Pens, orchards and fishing piers: eggs, milk, fruit, fish… into storage too.
+    const produce = this.store(this.produceOf(building))
     this.emit({ kind: 'collected', building, amount, goodsUsed, produce })
     this.economy.adjust(amount)
     return amount

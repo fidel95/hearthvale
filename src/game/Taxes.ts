@@ -353,7 +353,10 @@ export class Taxes {
         }
         break
       }
-      // Eggs, milk and wool are farm income, like crops (Schedule F).
+      // Eggs, milk and wool are farm income, like crops (Schedule F). So is
+      // the Fishing Pier's catch, here: a fishing business really files
+      // Schedule C, but the IRS treats farmers and fishermen alike in places
+      // (estimated tax, income averaging), and every line is taxed the same.
       case 'farm':
         this.ledger.farmIncome += amount
         break

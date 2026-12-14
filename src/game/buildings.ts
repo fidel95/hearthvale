@@ -3,6 +3,7 @@ import type { FactoryRecipe, ProductId } from './products'
 // lives here as plain data, so adding a building means adding an entry,
 // not writing new code.
 
+import type { Tile } from './grid'
 import type { Materials } from './items'
 import type { Utility } from './utilityRules'
 
@@ -167,6 +168,17 @@ export interface BuildingType {
   onWater?: boolean
   // Must be built at the foot of a Highlands mountain (terrain.ts).
   nearMountain?: boolean
+  // Must stand on the shore facing the sea (the harbor's piers, pontoons and
+  // seafront homes). Its front is the side its model faces (+z before it's
+  // turned): every tile along the front must be sea, and so must the rows
+  // beyond it that its pier or pontoons reach out over, this many of them
+  // (0 for a house that only looks out to sea). Those sea tiles are kept
+  // clear of anything else built out on the water (seaReach, City.canPlace).
+  facesSea?: number
+  // Part of the harbor district: listed in Build → ⚓ Harbor as well as its own tab.
+  harbor?: boolean
+  // The Boatyard: every Fishing Pier in town lands this many more fish each catch.
+  fishingBonus?: number
   // Depreciation period in years, when it differs from its category's (taxRules.ts).
   recoveryYears?: number
   // A festival prize (eventData.ts): never sold in the build menu; says where it was won.
@@ -1011,6 +1023,7 @@ export const BUILDING_TYPES: BuildingType[] = [
     unlockLevel: 9,
     build: { seconds: 180, materials: { lumber: 10, steel: 4 } },
     onShore: true,
+    harbor: true,
     storage: 100,
     upkeep: 10,
     needs: { power: 1, trash: 1 },
@@ -1213,6 +1226,7 @@ export const BUILDING_TYPES: BuildingType[] = [
     unique: true,
     minRating: 65,
     onShore: true,
+    harbor: true,
     townBonus: 0.03,
     shipSpeedBonus: 0.25,
     visitors: 20,
@@ -1375,6 +1389,7 @@ export const BUILDING_TYPES: BuildingType[] = [
     cost: 400,
     unlockLevel: 9,
     onShore: true,
+    harbor: true,
     upkeep: 8,
     amenity: { bonus: 0.08, radius: 5 },
     attractsVisitors: { lingerSeconds: 12 },
@@ -1775,7 +1790,234 @@ export const BUILDING_TYPES: BuildingType[] = [
     modelLive: true,
     placeholder: { shape: 'magiccastle', color: '#fbf8f1', accent: '#2f5fc4', height: 4.1 },
   },
+  // ---- The harbor district (Build → ⚓ Harbor): fishing, a fish market and a
+  // seafood restaurant, a boatyard, a marina, the ferry, seaside homes and
+  // harbor decorations. The piers and pontoons stand on the shore facing the
+  // sea (facesSea); HarborView sails their boats. Their numbers slot in
+  // between the buildings of the same kind around their level, so later
+  // still means bigger (docs/BALANCE.md).
+  {
+    // Its boat goes out each time you collect and comes home with the catch
+    // when the timer runs out: coins, and fish into storage, like a pen's eggs.
+    id: 'fishing-pier',
+    name: 'Fishing Pier',
+    category: 'farm',
+    size: { x: 2, z: 2 },
+    cost: 600,
+    unlockLevel: 9,
+    build: { seconds: 90, materials: { lumber: 6 } },
+    facesSea: 2, // the jetty reaches two tiles out over the water
+    harbor: true,
+    income: { coins: 60, seconds: 90 },
+    produce: { product: 'fish', units: 3 },
+    needs: { power: 1 }, // the ice machine that keeps the catch fresh
+    recoveryYears: 15, // a pier is a wharf: a land improvement, like the Dock
+    model: kit('fishing-pier'),
+    placeholder: { shape: 'dock', color: '#9a6a43', accent: '#c8463a', height: 0.5 },
+  },
+  {
+    // A specialty shop for the catch: fish off the boats, sold to the town.
+    id: 'fish-market',
+    name: 'Fish Market',
+    category: 'business',
+    size: { x: 3, z: 2 },
+    cost: 420,
+    unlockLevel: 10,
+    requiresRoad: true,
+    harbor: true,
+    build: { seconds: 60, materials: { lumber: 3, glass: 1 } },
+    income: { coins: 64, seconds: 60 },
+    goodsPerSale: 3,
+    sells: 'fish',
+    stockCapacity: 24,
+    needs: { water: 2, power: 2, trash: 2 },
+    customers: 8,
+    model: kit('fish-market'),
+    placeholder: { shape: 'shop', color: '#eaf4f8', accent: '#2f6fbf', height: 0.9 },
+  },
+  {
+    // A seaside cottage, the first home of the harbor. It goes anywhere,
+    // though it looks happiest by the water.
+    id: 'fishermans-cottage',
+    name: "Fisherman's Cottage",
+    category: 'home',
+    size: { x: 2, z: 2 },
+    cost: 600,
+    unlockLevel: 10,
+    harbor: true,
+    build: { seconds: 150, materials: { lumber: 5, bricks: 2, glass: 2 } },
+    income: { coins: 75, seconds: 115 },
+    residents: 4,
+    needs: { water: 3, power: 3, trash: 3 },
+    model: kit('fishermans-cottage'),
+    placeholder: { shape: 'house', color: '#e8f0f2', accent: '#2f5f8a', height: 1 },
+  },
+  {
+    // Shipwrights who keep the fleet in trim: bigger nets for every boat.
+    id: 'boatyard',
+    name: 'Boatyard',
+    category: 'farm',
+    size: { x: 3, z: 2 },
+    cost: 1400,
+    unlockLevel: 11,
+    unique: true,
+    build: { seconds: 120, materials: { lumber: 8, steel: 2 } },
+    facesSea: 1, // the slipway runs down into the water
+    harbor: true,
+    fishingBonus: 1,
+    needs: { power: 2 },
+    recoveryYears: 39, // the boat sheds: nonresidential real property
+    model: kit('boatyard'),
+    placeholder: { shape: 'warehouse', color: '#c9b79a', accent: '#2f6fbf', height: 0.9 },
+  },
+  {
+    // The ferry brings visitors across the bay to the town's attractions.
+    id: 'ferry-terminal',
+    name: 'Ferry Terminal',
+    category: 'community',
+    size: { x: 3, z: 2 },
+    cost: 1600,
+    unlockLevel: 11,
+    unique: true,
+    requiresRoad: true, // the visitors walk into town
+    build: { seconds: 240, materials: { bricks: 4, lumber: 6, steel: 4 } },
+    facesSea: 3, // the gangway, and the ferry tied up at its end (harbor.ts FERRY)
+    harbor: true,
+    upkeep: 10,
+    needs: { power: 2, trash: 1 },
+    arrivals: 25,
+    model: kit('ferry-terminal'),
+    placeholder: { shape: 'station', color: '#eef2f6', accent: '#2f6fbf', height: 1 },
+  },
+  {
+    // Sailboats moored along floating pontoons: berth fees, and somewhere
+    // pretty for visitors to stroll.
+    id: 'marina',
+    name: 'Marina',
+    category: 'attraction',
+    size: { x: 3, z: 2 },
+    cost: 2150,
+    unlockLevel: 12,
+    requiresRoad: true,
+    build: { seconds: 210, materials: { lumber: 8, steel: 2 } },
+    facesSea: 2, // the pontoons reach two tiles out over the water
+    harbor: true,
+    needs: { water: 1, power: 2, trash: 1 },
+    income: { coins: 198, seconds: 230 },
+    amenity: { bonus: 0.08, radius: 5 },
+    attractsVisitors: { lingerSeconds: 12 },
+    visitors: 25,
+    recoveryYears: 15, // pontoons and piers are land improvements, like docks
+    model: kit('marina'),
+    placeholder: { shape: 'dock', color: '#d9cdb4', accent: '#2f6fbf', height: 0.5 },
+  },
+  {
+    // A house on the beach itself, its veranda facing the waves.
+    id: 'beach-house',
+    name: 'Beach House',
+    category: 'home',
+    size: { x: 2, z: 2 },
+    cost: 1150,
+    unlockLevel: 13,
+    harbor: true,
+    facesSea: 0, // right at the water's edge, looking out to sea
+    build: { seconds: 240, materials: { lumber: 6, glass: 6 } },
+    income: { coins: 145, seconds: 190 },
+    residents: 6,
+    needs: { water: 5, power: 5, trash: 4 },
+    model: kit('beach-house'),
+    placeholder: { shape: 'house', color: '#bfe6ea', accent: '#f6f2e8', height: 1.1 },
+  },
+  {
+    // The harbor's best table: fish from the boats, cooked.
+    id: 'seafood-restaurant',
+    name: 'Seafood Restaurant',
+    category: 'business',
+    size: { x: 3, z: 2 },
+    cost: 880,
+    unlockLevel: 14,
+    requiresRoad: true,
+    harbor: true,
+    build: { seconds: 150, materials: { bricks: 2, glass: 4 } },
+    income: { coins: 150, seconds: 100 },
+    goodsPerSale: 4,
+    sells: 'fish',
+    stockCapacity: 24,
+    needs: { water: 3, power: 3, trash: 3 },
+    customers: 12,
+    model: kit('seafood-restaurant'),
+    placeholder: { shape: 'shop', color: '#f4f6f8', accent: '#c8463a', height: 1 },
+  },
+  // Harbor decorations: a little of the sea for any street.
+  {
+    id: 'anchor',
+    name: 'Anchor',
+    category: 'decoration',
+    size: { x: 1, z: 1 },
+    cost: 120,
+    unlockLevel: 9,
+    harbor: true,
+    amenity: { bonus: 0.04, radius: 2 },
+    model: kit('anchor'),
+    placeholder: { shape: 'statue', color: '#4f5260', accent: '#c9c3b6', height: 0.5 },
+  },
+  {
+    id: 'rowboat',
+    name: 'Rowboat',
+    category: 'decoration',
+    size: { x: 1, z: 2 },
+    cost: 80,
+    unlockLevel: 9,
+    harbor: true,
+    amenity: { bonus: 0.03, radius: 2 },
+    model: kit('rowboat'),
+    placeholder: { shape: 'bench', color: '#2f6fbf', accent: '#f6f2e8', height: 0.2 },
+  },
+  {
+    id: 'lobster-pots',
+    name: 'Lobster Pots',
+    category: 'decoration',
+    size: { x: 1, z: 1 },
+    cost: 60,
+    unlockLevel: 10,
+    harbor: true,
+    amenity: { bonus: 0.03, radius: 2 },
+    model: kit('lobster-pots'),
+    placeholder: { shape: 'cart', color: '#9a6a43', accent: '#c8463a', height: 0.3 },
+  },
+  {
+    id: 'net-rack',
+    name: 'Drying Nets',
+    category: 'decoration',
+    size: { x: 1, z: 2 },
+    cost: 90,
+    unlockLevel: 10,
+    harbor: true,
+    amenity: { bonus: 0.04, radius: 2 },
+    model: kit('net-rack'),
+    placeholder: { shape: 'hedge', color: '#6e4a2f', accent: '#2fae8f', height: 0.4 },
+  },
 ]
+
+// The sea tiles in front of a harbor building that faces the sea (facesSea):
+// the row along its front, and as many rows beyond as its pier or pontoons
+// reach. Its front turns with it: +z unturned, then −x, −z, +x for each
+// quarter turn (the way CityView turns its model).
+export function seaReach(type: BuildingType, tile: Tile, rotation: Rotation = 0): Tile[] {
+  if (type.facesSea === undefined) return []
+  const { x: w, z: d } = footprint(type, rotation)
+  const rows = Math.max(1, type.facesSea)
+  const tiles: Tile[] = []
+  for (let k = 1; k <= rows; k++) {
+    for (let i = 0; i < (rotation % 2 === 0 ? w : d); i++) {
+      if (rotation === 0) tiles.push({ x: tile.x + i, z: tile.z + d - 1 + k })
+      else if (rotation === 1) tiles.push({ x: tile.x - k, z: tile.z + i })
+      else if (rotation === 2) tiles.push({ x: tile.x + i, z: tile.z - k })
+      else tiles.push({ x: tile.x + w - 1 + k, z: tile.z + i })
+    }
+  }
+  return tiles
+}
 
 // An orchard: trees planted once that bear fruit again and again (2×2).
 function orchard(id: string, name: string, cost: number, unlockLevel: number, seconds: number, coins: number, product: ProductId, units: number, fruit: string): BuildingType {

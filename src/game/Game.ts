@@ -85,6 +85,7 @@ import { WildsView } from './WildsView'
 import { MATERIALS } from './items'
 import { WILDS } from './wilds'
 import { PortView } from './PortView'
+import { HarborView } from './HarborView'
 import { ShipView } from './ShipView'
 import { AutoSaver } from './save'
 import { PRODUCTS, PRODUCT_IDS } from './products'
@@ -180,6 +181,7 @@ export class Game {
   private landView: LandView
   private shipView: ShipView
   private portView: PortView
+  private harborView: HarborView
   private incomeView: IncomeView
   private contextMenu!: ContextMenu
   private buildingPanel!: BuildingPanel
@@ -226,6 +228,7 @@ export class Game {
     this.lotView = new LotView(this.scene, this.city)
     this.shipView = new ShipView(this.scene)
     this.portView = new PortView(this.scene, this.city, this.docks)
+    this.harborView = new HarborView(this.scene, this.city)
     this.cityView = new CityView(this.scene, this.city)
     this.peopleView = new PeopleView(this.scene, this.city)
     this.peopleView.visitors = () => this.state.tourism.report().visitors
@@ -609,8 +612,10 @@ export class Game {
     this.landView.update(seconds)
     this.landView.setSeason((this.clock.playedMs % YEAR_MS) / MONTH_MS)
     this.shipView.update(life, this.lifeTime)
-    // (The port's ships and crane keep to the docks' own timetable.)
+    // (The port's ships and crane keep to the docks' own timetable, and the
+    // harbor's boats to the fishing piers' catch and the ferry's timetable.)
     this.portView.update(life, seconds, now)
+    this.harborView.update(seconds, now)
     this.peopleView.update(life)
     this.incomeView.update(now)
     this.hud.update(this.clock, now)
@@ -787,7 +792,7 @@ export class Game {
     builder.onRepairRequest = (b) => this.repair(b)
     builder.pickAt = (x, y) => {
       const ray = this.controls.rayAt(x, y)
-      const hits = [this.cityView.hit(ray), this.portView.hit(ray)].filter((h) => h !== null)
+      const hits = [this.cityView.hit(ray), this.portView.hit(ray), this.harborView.hit(ray)].filter((h) => h !== null)
       const nearest = hits.sort((a, b) => a.distance - b.distance)[0]
       return nearest ? (this.city.get(nearest.id) ?? null) : null
     }

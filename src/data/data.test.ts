@@ -10,7 +10,7 @@ import { ACHIEVEMENTS, QUESTS } from '../game/quests'
 // Checks on the data files themselves, so a typo in a catalog or in
 // quests.json fails a test instead of quietly breaking a quest or a model.
 
-const STATS = ['rent', 'sales', 'earned', 'harvests', 'plantings', 'built', 'restocks', 'finished', 'upgrades', 'lots', 'unloads', 'sets', 'returns', 'helps', 'made']
+const STATS = ['rent', 'sales', 'earned', 'harvests', 'plantings', 'built', 'restocks', 'finished', 'upgrades', 'lots', 'unloads', 'sets', 'returns', 'helps', 'made', 'fish']
 const CATEGORIES = new Set(BUILDING_TYPES.map((b) => b.category))
 
 describe('quests.json', () => {
@@ -81,13 +81,22 @@ describe('catalogs', () => {
       const model = kit.build()
       // Every part merged: one mesh per finish, with real geometry.
       expect(model.children.length, b.id).toBeGreaterThan(0)
-      for (const mesh of model.children as THREE.Mesh[]) {
-        const box = mesh.geometry.boundingBox!
-        expect(Number.isFinite(box.min.x + box.max.y), b.id).toBe(true)
-        // Nothing sticks out more than a little past the building's tiles
-        // (the Ski Resort's mountain, SKI_SLOPE, reaches 0.2 past its edge).
-        expect(Math.max(-box.min.x, box.max.x), b.id).toBeLessThan(b.size.x / 2 + 0.22)
-        expect(Math.max(-box.min.z, box.max.z), b.id).toBeLessThan(b.size.z / 2 + 0.22)
+      for (const child of model.children) {
+        // What stands out over the sea (a pier's jetty: kit.ts offshore) is a
+        // group of its own, and only a building that faces the sea has one.
+        const offshore = child.userData.offshore === true
+        if (offshore) expect(b.facesSea, b.id).toBeDefined()
+        // How far past its front it may reach: out over its seaReach rows.
+        const reach = offshore ? Math.max(1, b.facesSea ?? 0) : 0
+        for (const mesh of (offshore ? child.children : [child]) as THREE.Mesh[]) {
+          const box = mesh.geometry.boundingBox!
+          expect(Number.isFinite(box.min.x + box.max.y), b.id).toBe(true)
+          // Nothing sticks out more than a little past the building's tiles
+          // (the Ski Resort's mountain, SKI_SLOPE, reaches 0.2 past its edge).
+          expect(Math.max(-box.min.x, box.max.x), b.id).toBeLessThan(b.size.x / 2 + 0.22)
+          expect(-box.min.z, b.id).toBeLessThan(b.size.z / 2 + 0.22)
+          expect(box.max.z, b.id).toBeLessThan(b.size.z / 2 + reach + 0.22)
+        }
       }
     }
   })

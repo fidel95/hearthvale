@@ -29,6 +29,12 @@ const COLORS = { hover: '#ffffff', ok: '#4ade80', warn: '#facc15', blocked: '#ef
 // How far (in tiles) to look for an empty spot to put a new building down.
 const SEARCH_RADIUS = 10
 
+// Built on the shore (the Dock, the beach, the harbor): its spot may be a
+// long way from where you're looking, so the search for one reaches further.
+function onCoast(type: BuildingType): boolean {
+  return !!type.onShore || type.facesSea !== undefined
+}
+
 // The pointer's tile should sit near the middle of a big footprint, not at its
 // corner, so shift the footprint back by half its size.
 function anchorFor(type: BuildingType, tile: Tile, rotation: Rotation): Tile {
@@ -287,6 +293,10 @@ export class Builder {
       const around = worldToTile(this.controls.target) ?? { x: 30, z: 30 }
       this.draft = this.nearestFit(type, type.onWater ? { x: around.x, z: Math.max(around.z, 54) } : around)
       if (type.onWater && around.z < 46) this.controls.centerOn(footprintCenter(this.draft, footprint(type, this.rotation)))
+      // Shore buildings may only fit some way off, down on the coast: go and show it.
+      else if (onCoast(type) && Math.hypot(this.draft.x - around.x, this.draft.z - around.z) > 6) {
+        this.controls.centerOn(footprintCenter(this.draft, footprint(type, this.rotation)))
+      }
     }
     // Roads (and paths, hedges and flower beds) are drawn by dragging, and
     // roads picked for removal by dragging; everything else drags the camera.
@@ -776,7 +786,7 @@ export class Builder {
   // The nearest spot to a tile where this building fits (as turned now), for
   // its corner; just centered on the tile if there's none near.
   private nearestFit(type: BuildingType, around: Tile, ignoreId?: number): Tile {
-    const radius = type.onWater ? 25 : SEARCH_RADIUS
+    const radius = type.onWater || onCoast(type) ? 25 : SEARCH_RADIUS
     const tries: Tile[] = []
     for (let dx = -radius; dx <= radius; dx++) {
       for (let dz = -radius; dz <= radius; dz++) tries.push({ x: around.x + dx, z: around.z + dz })

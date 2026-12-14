@@ -292,10 +292,11 @@ export class CityView {
   }
 }
 
-// The box round a model, leaving out anything that flies off (the Spaceport's rocket).
+// The box round a model, leaving out anything that flies off (the Spaceport's
+// rocket) and anything standing out over the sea (a pier's jetty: kit.ts offshore).
 function measure(obj: THREE.Object3D): THREE.Box3 {
   const flying: [THREE.Object3D, THREE.Object3D][] = []
-  obj.traverse((o) => o.userData.flies && o.parent && flying.push([o, o.parent]))
+  obj.traverse((o) => (o.userData.flies || o.userData.offshore) && o.parent && flying.push([o, o.parent]))
   for (const [o] of flying) o.removeFromParent()
   const box = new THREE.Box3().setFromObject(obj)
   for (const [o, parent] of flying) parent.add(o)

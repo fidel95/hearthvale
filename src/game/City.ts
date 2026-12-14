@@ -1,4 +1,4 @@
-import { BUILDINGS_BY_ID, RENAMED_BUILDING_IDS, footprint, type BuildingType, type Rotation } from './buildings'
+import { BUILDINGS_BY_ID, RENAMED_BUILDING_IDS, footprint, seaReach, type BuildingType, type Rotation } from './buildings'
 import { CROPS_BY_ID, type CropType, type PlantedCrop } from './crops'
 import { Economy } from './Economy'
 import { Emitter } from './events'
@@ -309,13 +309,38 @@ export class City {
   // ignoreId lets a building being moved (or turned) overlap its own current spot.
   canPlace(type: BuildingType, tile: Tile, ignoreId?: number, rotation: Rotation = 0): boolean {
     if (!footprintTiles(tile, footprint(type, rotation)).every((t) => this.tileFree(type, t, ignoreId))) return false
-    // Offshore buildings stand out at sea, surrounded by water on every side.
-    if (type.onWater) return edgeTiles({ type, tile, rotation }).every((t) => inBounds(t) && isWater(t))
+    // Offshore buildings stand out at sea, surrounded by water on every side,
+    // and clear of the harbor's piers and pontoons.
+    if (type.onWater) {
+      const piers = this.seaInUse(ignoreId)
+      if (footprintTiles(tile, footprint(type, rotation)).some((t) => piers.has(t.z * GRID_SIZE + t.x))) return false
+      return edgeTiles({ type, tile, rotation }).every((t) => inBounds(t) && isWater(t))
+    }
+    // Harbor buildings stand on the shore facing the sea: the water in front
+    // of them, as far out as their pier or pontoons reach, must be open sea.
+    if (type.facesSea !== undefined) {
+      const piers = this.seaInUse(ignoreId)
+      return seaReach(type, tile, rotation).every((t) => {
+        const i = t.z * GRID_SIZE + t.x
+        return inBounds(t) && isWater(t) && this.occupied[i] === null && !piers.has(i)
+      })
+    }
     // Docks stand on the shore: at least two of the tiles along their edges must be sea.
     if (type.onShore) return edgeTiles({ type, tile, rotation }).filter(isWater).length >= 2
     // Highland buildings stand at the foot of a mountain: one of their tiles right beside its rock.
     if (type.nearMountain) return footprintTiles(tile, footprint(type, rotation)).some((t) => nearMountain(t, 1.5))
     return true
+  }
+
+  // The sea tiles (as grid indexes) that the harbor's piers and pontoons
+  // already stand over (seaReach), leaving out one building being moved.
+  private seaInUse(ignoreId?: number): Set<number> {
+    const used = new Set<number>()
+    for (const b of this.buildings.values()) {
+      if (b.id === ignoreId || b.type.facesSea === undefined) continue
+      for (const t of seaReach(b.type, b.tile, b.rotation)) used.add(t.z * GRID_SIZE + t.x)
+    }
+    return used
   }
 
   // free: true skips the cost, for the starting town.

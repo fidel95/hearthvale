@@ -1,4 +1,4 @@
-import { soldBy } from './products'
+import { PRODUCTS, soldBy } from './products'
 import { BUILDING_TYPES, type BuildingType, isPlot } from './buildings'
 import { MAX_LOCATION_BONUS, roadBonus } from './communityRules'
 import { upgradeCost } from './construction'
@@ -8,7 +8,7 @@ import { MATERIALS, MATERIAL_IDS, materialsText, type Materials } from './items'
 import { expansionLevel } from './land'
 import { ENERGY_REGEN_MS, buildXp, collectXp, maxEnergy, unlocksAt, xpForLevel } from './progression'
 import { NEIGHBORS_UNLOCK_LEVEL } from './neighborData'
-import { QUESTS } from './quests'
+import { QUESTS, type Task } from './quests'
 import { UTILITY_INFO, UTILITIES } from './utilityRules'
 
 // The balancing worksheet: every building and crop's numbers, worked out from
@@ -21,6 +21,8 @@ import { UTILITY_INFO, UTILITIES } from './utilityRules'
 //   service, with no location bonus, before taxes.
 // - A shop's goods are valued at what a shipment costs per good (they could
 //   have been sold or bought at that price), so shop income is shown net of it.
+//   A farm product a shop sells (the fish shops' fish) is valued at what the
+//   Farmers' Market would have paid for it.
 // - One game month (for running costs) is one minute of play.
 
 export type Role = 'early' | 'middle' | 'late'
@@ -36,9 +38,12 @@ export function materialsValue(m: Materials = {}): number {
   return MATERIAL_IDS.reduce((sum, id) => sum + (m[id] ?? 0) * MATERIALS[id].price!, 0)
 }
 
-// Quests whose tasks name this building or crop.
-function questsFor(name: string): string[] {
-  return QUESTS.filter((q) => q.tasks.some((t) => t.label.includes(name))).map((q) => q.title)
+// Quests whose tasks name this building or crop. A task to have some of a
+// building names it by id (so "Build 2 Fisherman's Cottages" isn't about the
+// Cottage); any other task, by its wording.
+function questsFor(name: string, buildingId?: string): string[] {
+  const names = (t: Task) => (t.have && 'building' in t.have ? t.have.building === buildingId : t.label.includes(name))
+  return QUESTS.filter((q) => q.tasks.some(names)).map((q) => q.title)
 }
 
 export interface BuildingRow {
@@ -77,7 +82,9 @@ export function buildingRow(type: BuildingType): BuildingRow {
   const income = type.income
   // In goods: a product counts as the goods it was made from.
   const goods = (type.goodsPerSale ?? 0) * soldBy(type).goodsEach
-  const net = income ? income.coins - goods * GOOD_COST : null
+  const sold = type.sells ? PRODUCTS[type.sells] : null
+  const produceValue = sold?.farm ? (type.goodsPerSale ?? 0) * (sold.price ?? 0) : 0
+  const net = income ? income.coins - goods * GOOD_COST - produceValue : null
   const mValue = materialsValue(type.build?.materials)
   const totalCost = type.cost + mValue
   const buildSeconds = type.build?.seconds ?? 0
@@ -86,6 +93,8 @@ export function buildingRow(type: BuildingType): BuildingRow {
     type.supplies ? `supplies ${UTILITY_INFO[type.supplies.utility].icon} ${type.supplies.amount}` : '',
     type.amenity ? `+${type.amenity.bonus * 100}% within ${type.amenity.radius} tiles` : '',
     type.storage ? `stores 📦 ${type.storage}` : '',
+    type.arrivals ? `brings 🧳 ${type.arrivals} visitors a month` : '',
+    type.fishingBonus ? `+${type.fishingBonus} 🐟 each catch at every Fishing Pier` : '',
     isPlot(type) ? 'grows crops' : '',
     type.category === 'road' ? `+${Math.round(roadBonus(type) * 100)}% for homes and shops beside it` : '',
     type.category === 'decoration' ? 'looks nice' : '',
@@ -99,7 +108,7 @@ export function buildingRow(type: BuildingType): BuildingRow {
     category: type.category,
     role: roleOf(type.unlockLevel),
     unlockLevel: type.unlockLevel,
-    quests: questsFor(type.name),
+    quests: questsFor(type.name, type.id),
     footprint: `${type.size.x}×${type.size.z}`,
     tiles: type.size.x * type.size.z,
     cost: type.cost,

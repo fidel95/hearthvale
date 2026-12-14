@@ -35,6 +35,11 @@ export const TIPS: Tip[] = [
     ready: (s) => s.tourism.report().arrivals > 0 || s.tourism.report().room > 0,
   },
   {
+    id: 'harbor',
+    text: '⚓ The harbor is open: Build → ⚓ Harbor. A Fishing Pier\'s boat brings home 🐟 fish for a Fish Market or the Farmers\' Market, and there\'s more to come as you level up. Harbor buildings stand on the shore, facing the sea.',
+    ready: (s) => s.player.level >= 9,
+  },
+  {
     id: 'factories',
     text: '🏭 Factories are unlocked: a Cannery turns goods into 🫙 preserves for a Deli, which sells them for more. Find them in Build → Industry.',
     ready: (s) => s.player.level >= 12,

@@ -271,7 +271,7 @@ dollar amounts divided by 10 (1 coin ≈ $10):
 | Standard deduction | $14,600 | 1,460 |
 
 ```
-Gross income     = rent + shop sales + crop sales + prizes   (not the sales tax)
+Gross income     = rent + shop sales + farm and fishing sales + prizes   (not the sales tax)
 Taxable income   = gross − seeds − cost of goods sold − running costs − property tax − depreciation − standard deduction   (never below 0)
 Income tax       = sum over brackets of (income in bracket × rate)
 ```
@@ -354,7 +354,17 @@ runway, taxiways and aprons, which are land improvements (asset class 00.3,
 
 **Animal pens** are single-purpose livestock structures: 10-year property
 (IRC §168(e)(3)(D)). Eggs, milk and wool sold count as **farm income**, like
-crops. **Repairs** after a disaster keep a building in its normal working
+crops.
+
+**The harbor.** A Fishing Pier's catch is booked as farm income too, on the
+"Farm and fishing sales" line. In real life a commercial fishing business
+files Schedule C (business income), not Schedule F, though the IRS treats
+farmers and fishermen alike for estimated tax and income averaging (Schedule
+J); every income line is taxed the same here, so only the label differs. Fish
+sold at the Fish Market or Seafood Restaurant are retail sales, with sales
+tax like any shop's. Piers and a marina's pontoons are wharves, land
+improvements depreciated over 15 years like the Dock; the Boatyard's sheds are
+nonresidential real property (39 years). **Repairs** after a disaster keep a building in its normal working
 condition, so they're deducted in full the year they're paid, unlike an
 upgrade, which improves it and is depreciated (Treas. Reg. §1.263(a)-3).
 

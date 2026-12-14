@@ -1,5 +1,6 @@
 import type { Kit, Paint } from './kit'
 import { ARMY_BASE, SKI_LIFT, SKI_SLOPE, slopeHeight } from './models'
+import { HARBOR_MODELS } from './harborModels'
 
 // The buildings made with the code modelling kit (kit.ts): each builder makes
 // one model at its true size, its footprint's center at the origin and its
@@ -1641,4 +1642,6 @@ export const KIT_MODELS: Record<string, Builder> = {
   'pumpkin-patch': pumpkinPatch,
   'festive-fir': festiveFir,
   'mountain-lodge': mountainLodge,
+  // The harbor district (harborModels.ts), and the ferry HarborView sails.
+  ...HARBOR_MODELS,
 }

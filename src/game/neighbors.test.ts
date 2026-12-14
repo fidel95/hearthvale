@@ -41,6 +41,18 @@ describe('neighbor towns', () => {
   it('only use buildings unlocked at their level', () => {
     for (const p of planTown(rosa, 3, 'd')) expect(p.type.unlockLevel).toBeLessThanOrEqual(3)
   })
+
+  // Their towns are inland: a Fishing Pier there would reach out over grass.
+  it('never use buildings that must stand by the sea, at sea or by a mountain', () => {
+    for (const n of NEIGHBORS) {
+      for (let level = 1; level <= 20; level++) {
+        for (const p of planTown(n, level, 'd')) {
+          const t = p.type
+          expect(!t.onShore && !t.onWater && !t.nearMountain && t.facesSea === undefined, `${t.id} for ${n.name} at level ${level}`).toBe(true)
+        }
+      }
+    }
+  })
 })
 
 describe('Neighbors', () => {

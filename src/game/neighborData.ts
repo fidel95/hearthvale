@@ -91,8 +91,14 @@ export function planTown(n: Neighbor, level: number, day: string): PlannedBuildi
     if (i !== 29) plan.push({ type: road, tile: { x: 29, z: i }, rotation: 0 })
   }
 
+  // Their town is inland, so only buildings that can stand anywhere: nothing
+  // that has to be by the sea (a Fishing Pier's jetty would reach out over
+  // grass), out at sea, or at the foot of a mountain.
+  const anywhere = (t: BuildingType) => !t.onShore && !t.onWater && !t.nearMountain && t.facesSea === undefined
   const available = (category: string) =>
-    BUILDING_TYPES.filter((t) => t.category === category && t.unlockLevel <= level && t.size.x <= 2 && t.size.z <= 2)
+    BUILDING_TYPES.filter(
+      (t) => t.category === category && t.unlockLevel <= level && t.size.x <= 2 && t.size.z <= 2 && anywhere(t),
+    )
   const mix: [string, number][] = [
     ['home', 0.45],
     ['business', 0.15],

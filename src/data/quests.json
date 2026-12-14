@@ -697,6 +697,170 @@
       }
     },
     {
+      "id": "fishing",
+      "title": "Gone Fishing",
+      "giver": "🎣",
+      "intro": "A fishing boat goes out from a pier and comes home with the catch. Build a Fishing Pier where the shore runs straight, its jetty out over the water.",
+      "after": "harbor",
+      "level": 9,
+      "tasks": [
+        {
+          "label": "Build a Fishing Pier",
+          "count": 1,
+          "have": {
+            "building": "fishing-pier"
+          }
+        },
+        {
+          "label": "Land 9 fish",
+          "count": 9,
+          "stat": "fish"
+        }
+      ],
+      "reward": {
+        "coins": 400,
+        "xp": 30,
+        "materials": {
+          "lumber": 4
+        }
+      }
+    },
+    {
+      "id": "fish-market",
+      "title": "Catch of the Day",
+      "giver": "🧑‍🍳",
+      "intro": "Fresh fish sells for more at a Fish Market than at the Farmers' Market. Build one beside a road, near homes, and keep its counters stocked.",
+      "after": "fishing",
+      "level": 10,
+      "tasks": [
+        {
+          "label": "Build a Fish Market",
+          "count": 1,
+          "have": {
+            "building": "fish-market"
+          }
+        },
+        {
+          "label": "Land 30 fish",
+          "count": 30,
+          "stat": "fish"
+        }
+      ],
+      "reward": {
+        "coins": 600,
+        "xp": 45
+      }
+    },
+    {
+      "id": "ferry",
+      "title": "All Aboard the Ferry",
+      "giver": "⛴️",
+      "intro": "A ferry brings visitors across the bay, and a boatyard keeps every boat in trim, so each catch is bigger. Build both on the shore, facing the sea.",
+      "after": "fish-market",
+      "level": 11,
+      "tasks": [
+        {
+          "label": "Build the Ferry Terminal",
+          "count": 1,
+          "have": {
+            "building": "ferry-terminal"
+          }
+        },
+        {
+          "label": "Build a Boatyard",
+          "count": 1,
+          "have": {
+            "building": "boatyard"
+          }
+        }
+      ],
+      "reward": {
+        "coins": 1200,
+        "xp": 70,
+        "materials": {
+          "steel": 4
+        }
+      }
+    },
+    {
+      "id": "marina",
+      "title": "Sails in the Harbor",
+      "giver": "⛵",
+      "intro": "Sailboats bring a harbor to life. Build a Marina for them, and cottages where the fishing families live.",
+      "after": "ferry",
+      "level": 12,
+      "tasks": [
+        {
+          "label": "Build a Marina",
+          "count": 1,
+          "have": {
+            "building": "marina"
+          }
+        },
+        {
+          "label": "Build 2 Fisherman's Cottages",
+          "count": 2,
+          "have": {
+            "building": "fishermans-cottage"
+          }
+        }
+      ],
+      "reward": {
+        "coins": 1500,
+        "xp": 80
+      }
+    },
+    {
+      "id": "seaside",
+      "title": "Life by the Sea",
+      "giver": "🏖️",
+      "intro": "Wake up to the sound of the waves: Beach Houses stand right on the sand, their verandas facing the sea.",
+      "after": "marina",
+      "level": 13,
+      "tasks": [
+        {
+          "label": "Build 2 Beach Houses",
+          "count": 2,
+          "have": {
+            "building": "beach-house"
+          }
+        }
+      ],
+      "reward": {
+        "coins": 1600,
+        "xp": 90,
+        "materials": {
+          "glass": 4
+        }
+      }
+    },
+    {
+      "id": "seafood",
+      "title": "Fresh from the Sea",
+      "giver": "🦞",
+      "intro": "The harbor deserves a restaurant: fish from the boats, cooked. Build a Seafood Restaurant and keep the boats busy.",
+      "after": "seaside",
+      "level": 14,
+      "tasks": [
+        {
+          "label": "Build a Seafood Restaurant",
+          "count": 1,
+          "have": {
+            "building": "seafood-restaurant"
+          }
+        },
+        {
+          "label": "Land 150 fish",
+          "count": 150,
+          "stat": "fish"
+        }
+      ],
+      "reward": {
+        "coins": 2000,
+        "xp": 100
+      }
+    },
+    {
       "id": "slopes",
       "title": "Hit the Slopes",
       "giver": "⛷️",
@@ -926,6 +1090,17 @@
         10,
         50,
         200
+      ]
+    },
+    {
+      "id": "angler",
+      "name": "Angler",
+      "icon": "🎣",
+      "stat": "fish",
+      "tiers": [
+        30,
+        150,
+        750
       ]
     }
   ],

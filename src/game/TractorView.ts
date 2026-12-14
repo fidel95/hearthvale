@@ -92,12 +92,13 @@ export class TractorView {
     t.line = null
   }
 
-  // Where it can drive: the town's own land, on grass, roads or farmland.
+  // Where it can drive: the town's own land, on grass, roads or farmland
+  // (not through the harbor's farm buildings, the pier and the boatyard).
   private passable = (tile: Tile, goal: PlacedBuilding | null): boolean => {
     if (!inBounds(tile) || !this.city.ownsTile(tile) || isRock(tile)) return false
     const b = this.city.buildingAt(tile)
     if (!b) return !isRiver(tile)
-    return b.type.category === 'road' || b.type.category === 'farm' || b === goal
+    return b.type.category === 'road' || (b.type.category === 'farm' && !b.type.harbor) || b === goal
   }
 
   private shedTile(t: Tractor): Tile {

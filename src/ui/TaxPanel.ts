@@ -41,7 +41,7 @@ function returnRows(r: TaxReturn): Row[] {
   const rows: Row[] = [
     ['Rent from homes', coins(r.rentIncome)],
     ['Sales from shops', coins(r.salesIncome)],
-    ['Crop sales from farms', coins(r.farmIncome)],
+    ['Farm and fishing sales', coins(r.farmIncome)],
   ]
   if (r.otherIncome > 0) rows.push(['Prizes (level-up rewards)', coins(r.otherIncome)])
   rows.push(
@@ -252,7 +252,7 @@ export class TaxPanel {
       ],
       [
         'Farms',
-        "Crop sales are farm income (Schedule F in the US). Seeds are a farm expense, deducted in the year you buy them (the cash method most farmers use). Crops are sold wholesale, so there's no sales tax on them. A crop that withers gives no extra deduction: its seeds were already deducted.",
+        "Crop sales are farm income (Schedule F in the US). Seeds are a farm expense, deducted in the year you buy them (the cash method most farmers use). Crops are sold wholesale, so there's no sales tax on them. A crop that withers gives no extra deduction: its seeds were already deducted. The harbor's catch goes on this line too: a real fishing business files Schedule C rather than F, though the IRS treats farmers and fishermen alike for estimated tax and income averaging (Schedule J). Every line is taxed the same here.",
       ],
       [
         'Utilities',

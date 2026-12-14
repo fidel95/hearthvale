@@ -70,6 +70,23 @@ const UP = new THREE.Vector3(0, 1, 0)
 
 export class Kit {
   private parts: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [], window: [] }
+  // Parts out over the sea (offshore), kept apart from the building on the shore.
+  private seaParts: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [], window: [] }
+  private atSea = false
+
+  // Build the parts that stand out over the water (a pier's jetty, a marina's
+  // pontoons): everything drawn inside `draw` goes in a group of its own,
+  // marked userData.offshore, so the town can tell it from the building on
+  // the shore. It may reach past the footprint, out over the sea in front
+  // (facesSea), and it casts no contact shadow on the land (CityView.measure).
+  offshore(draw: () => void) {
+    this.atSea = true
+    try {
+      draw()
+    } finally {
+      this.atSea = false
+    }
+  }
 
   // ---- Basic shapes
 
@@ -513,28 +530,42 @@ export class Kit {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     // Shiny glass is a window, which glows at night; other shiny parts (water) don't.
     const glass = o.finish === 'shiny' && (color === 'glass' || color === 'glassdark')
-    this.parts[glass ? 'window' : (o.finish ?? 'matte')].push(geo)
+    const parts = this.atSea ? this.seaParts : this.parts
+    parts[glass ? 'window' : (o.finish ?? 'matte')].push(geo)
     return geo
   }
 
-  // Merge everything into one mesh per finish, shared by every building of this kind.
+  // Merge everything into one mesh per finish, shared by every building of
+  // this kind (and the offshore parts into a child group of their own).
   build(): THREE.Group {
     const group = new THREE.Group()
-    for (const finish of ['matte', 'shiny', 'glow', 'window'] as Finish[]) {
-      const parts = this.parts[finish]
-      if (!parts.length) continue
-      const merged = mergeGeometries(parts)
-      for (const p of parts) p.dispose()
-      if (!merged) throw new Error('kit: parts could not be merged')
-      merged.computeBoundingBox()
-      merged.computeBoundingSphere()
-      markShared(merged)
-      const mesh = new THREE.Mesh(merged, materials[finish])
-      mesh.castShadow = mesh.receiveShadow = true
-      group.add(mesh)
+    merge(this.parts, group)
+    if (Object.values(this.seaParts).some((list) => list.length)) {
+      const sea = new THREE.Group()
+      sea.name = 'offshore'
+      sea.userData.offshore = true
+      merge(this.seaParts, sea)
+      group.add(sea)
     }
     group.userData.trueSize = true
     return group
+  }
+}
+
+// One mesh per finish from these parts, added to the group.
+function merge(parts: Record<Finish, THREE.BufferGeometry[]>, group: THREE.Group) {
+  for (const finish of ['matte', 'shiny', 'glow', 'window'] as Finish[]) {
+    const list = parts[finish]
+    if (!list.length) continue
+    const merged = mergeGeometries(list)
+    for (const p of list) p.dispose()
+    if (!merged) throw new Error('kit: parts could not be merged')
+    merged.computeBoundingBox()
+    merged.computeBoundingSphere()
+    markShared(merged)
+    const mesh = new THREE.Mesh(merged, materials[finish])
+    mesh.castShadow = mesh.receiveShadow = true
+    group.add(mesh)
   }
 }
 
