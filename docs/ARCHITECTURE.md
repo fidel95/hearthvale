@@ -232,7 +232,8 @@ first and loads the save last.
    screen. They turn with the view too: the sun always shines from the
    screen's left, so shadows fall to the right where you can see them.
 4. `cityView.update(now)` swaps a farm plot's crop model when its look
-   changes (sprout → young → grown → ripe → withered).
+   changes (sprout → young → grown → ripe → withered), springing the new one
+   up, and plays the pops, bounces and shrinking-away of buildings.
 5. `peopleView.update(dt)` moves the walking residents.
 6. `incomeView.update(now)` adds, changes or removes bubbles (coins, plant,
    harvest, withered) and refreshes the info card countdown.
@@ -549,17 +550,32 @@ stands. It banks the plane by how fast its heading changes.
 ## Feedback and ambient life ("juice")
 
 Small effects make every action feel good, and none of them affect the game.
-`EffectsView` is a tiny particle system (a capped pool of little meshes with
-velocity, gravity, drag, growth and fade): dust when a building lands,
-sparkles and confetti when it's finished or upgraded, chimney smoke,
+Each one has a reason: it shows something is working, keeps an effect after
+its cause, or bridges a sudden change. `EffectsView` is a tiny particle system
+(a capped pool of little meshes with
+velocity, gravity, drag, growth and fade): dust when a building lands or is
+removed, sparkles and confetti when it's finished or upgraded, chimney smoke,
 fireworks on level-up. `flyToHud` (DOM, Web Animations API) sends coin, star
 and goods icons in an arc from a building to its counter, which bumps;
-they're limited to a few a second so "collect all" stays tidy. `CityView`
-adds a squash-and-stretch bounce on collecting and turns the cranes on
-construction sites. `AmbientView` drifts soft cloud-shadow decals across the
-land, flies flocks of birds in a V, and puffs smoke and dust; the scenery's
-trees sway. `CameraController` keeps a pan's speed and glides to a stop.
-Reduce motion turns all of it off.
+they're limited to a few a second so "collect all" stays tidy. The counters
+hold their old number while icons fly and roll to the new one as they land
+(`Hud.hold`, `rollingNumber.ts`), so the number never changes before the
+coins arrive. `CityView` adds a squash-and-stretch bounce on collecting, turns
+the cranes on construction sites, springs crops up when they're planted or
+grow into their next look (`sprouting`), and lets a removed or stored
+building shrink away for 200 ms (`leaving`): it's out of the town at once
+(no taps, shade or smoke), only its look lingers. `AmbientView` drifts soft
+cloud-shadow decals across the land, flies flocks of birds in a V, puffs
+dust on building sites and smoke from real chimneys: each chimney is an empty
+marker object at its top (`chimneys.ts`; added by `kit.chimney()` for
+code-built models and from a measured table for the Kenney files), so the
+smoke leaves the chimney however the building is turned or sized. Homes puff
+now and then; working buildings puff steadily (a factory only while it makes
+a batch, so an idle one goes quiet), from the six stacks nearest the middle
+of the view, since every puff is a draw call. The scenery's trees sway.
+`CameraController` keeps a pan's speed and glides to a stop. The easing
+curves are pure functions in `motion.ts`. Reduce motion turns all of it off
+(the counters then change at once).
 
 ## Animals, snow and disasters
 

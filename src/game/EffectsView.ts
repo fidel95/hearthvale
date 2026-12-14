@@ -116,9 +116,11 @@ export class EffectsView {
     }
   }
 
-  // A puff of chimney smoke, drifting up and away.
-  smoke(at: THREE.Vector3) {
-    this.spawn('puff', '#f2f2f2', at.clone(), new THREE.Vector3(0.12 + Math.random() * 0.1, 0.45, 0.05), { life: 2.6, grow: 2.4, scale: 0.55, soft: true, alpha: 0.7 })
+  // A puff of chimney smoke, drifting up and away. size: 1 for a house's
+  // chimney, more for a factory's stack (bigger puffs that rise a little faster).
+  smoke(at: THREE.Vector3, size = 1) {
+    const velocity = new THREE.Vector3(0.12 + Math.random() * 0.1, 0.45 * Math.sqrt(size), 0.05)
+    this.spawn('puff', '#f2f2f2', at.clone(), velocity, { life: 2.6, grow: 2.4, scale: 0.55 * size, soft: true, alpha: 0.7 })
   }
 
   // Confetti: little paper squares tumbling down.

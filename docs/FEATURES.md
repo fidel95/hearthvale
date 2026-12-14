@@ -12,7 +12,7 @@ Every item in the design spec, with its status and where it lives.
 | 3. Resource trade-offs | Coins vs. materials vs. energy vs. land; quick vs. slow crops; power plant vs. solar; stocking shops vs. selling at market; decorations vs. community buildings |
 | 4. Low-friction offline play | No server or account; a service worker keeps every file, so after the first visit the game opens and plays with no connection, and it installs like an app |
 | 5. Recoverable progress | Autosave on every change and when the page is hidden; versioned saves with upgrades; unreadable saves kept as a backup; export and import |
-| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 484 tests, including the full test plan ([TESTING.md](TESTING.md)) |
+| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 509 tests, including the full test plan ([TESTING.md](TESTING.md)) |
 
 ## 4.1 City map and camera
 
@@ -81,7 +81,7 @@ Every item in the design spec, with its status and where it lives.
 | Miniature look | ✅ | Optional (Settings, off by default): the top and bottom of the screen softly blurred, like a tilt-shift photo of a model village (`tiltShift.ts`, `postEffects.ts`) |
 | Time of day | ✅ | Follows the player's clock: dawn, day, golden hour, dusk and a moonlit night (`timeOfDay.ts`), with lit windows (`windowGlow.ts`) and glowing street lamps (`lampGlow.ts`); or held at day, golden hour or night (Settings) |
 | Mountains and weather | ✅ | Snowy mountains beyond the edge (`MountainView.ts`); rain showers with umbrellas and rain sound (`WeatherView.ts`), switchable in Settings |
-| Feedback animations | ✅ | Collect icons fly to the HUD, bounce, dust, sparkles, confetti, fireworks, cranes, smoke, birds, cloud shadows, swaying trees, camera glide (`EffectsView.ts`, `AmbientView.ts`, `flyToHud.ts`); off with Reduce motion |
+| Feedback animations | ✅ | Collect icons fly to the HUD and the counter rolls up as they land, bounce, dust, sparkles, confetti, fireworks, cranes, smoke from real chimneys (factories only while they work), crops springing up, removed buildings shrinking away, birds, cloud shadows, swaying trees, camera glide (`EffectsView.ts`, `AmbientView.ts`, `chimneys.ts`, `flyToHud.ts`, `rollingNumber.ts`); off with Reduce motion |
 | Farm animals | ✅ | Four pens with wandering, grazing animals (`AnimalView.ts`), earning farm income |
 | Snow mode, disasters | ✅ | Snow cover and snowfall (`WeatherView.ts`); tornado, lightning, flood, tsunami (`DisasterView.ts`) that damage, never destroy; repairs (`Disasters.ts`, tested) |
 | Army | ✅ | Daily drill with animated soldiers, waving flag, sentry, helicopter (`ArmyView.ts`); 🎖️ Parade for a timed town-wide bonus (`Army.ts`, tested) |

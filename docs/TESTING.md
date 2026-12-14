@@ -152,6 +152,26 @@ and on tops, dragging, undo, saving and opening; then the saved designs in
 the game (a decoration built from Build → 🌳 Decor, and every Cottage wearing
 a new look).
 
+## Motion — `src/game/motion.test.ts`, `src/game/chimneys.test.ts`, `src/ui/rollingNumber.test.ts`
+
+| What | How it's checked |
+|---|---|
+| Easing curves | Each starts at 0 and ends at 1; ease-out-back overshoots by about 10%; ease-out never goes backward or past the end; a crop springs from its starting height to full; a removed building shrinks steadily to 30% |
+| Chimneys | Every listed model is one a building uses; the homes, factories and Power Plant with chimneys have them; markers survive copying (every building is a copy); code-built chimneys sit above the roof, on the lot, and move with `within()`; a model without chimneys gets none |
+| When buildings smoke | Homes and the Power Plant while they work (not while damaged); a factory only while it makes a batch, not idle or waiting to be collected; puffs grow with a stack's width, within limits |
+| Rolling counters | A new number rolls in 300 ms and lands exactly, up or down; it waits while icons fly (whichever comes first, the change or the icons), for every flight, but never longer than HOLD_MS; a newer number mid-roll carries on from where it is; it bumps once, not twice; Reduce motion shows changes at once |
+
+**In the game** (dev server, a test town with every kind of chimney): 18
+chimney markers, each on its chimney (screenshots with a red ball on each), and
+every smoke puff within a tile of one; the coin counter kept its number until
+the coins landed (0.83 s), then rolled up; a crop planted while watching
+sprang from 60% to 104% of its height and settled in 0.3 s; a removed house
+shrank to 32% and was gone in 0.25 s with a puff of dust, and couldn't be
+tapped from the start. With Reduce motion: numbers changed at once, removed
+buildings vanished at once, no smoke. Draw calls (real GPU, 1280 × 800, every
+render pass): zoomed in on the factories 469 → 476, the whole town 410 → 439
+(the smoke puffs), frame time unchanged.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

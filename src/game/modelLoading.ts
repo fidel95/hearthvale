@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { markChimneys } from './chimneys'
 import { bakeModelInBackground, type BakeResult } from './occlusion'
 
 // Loading .glb model files, shared by every module that draws them (models.ts
@@ -49,6 +50,8 @@ export function loadModel(url: string): Promise<THREE.Object3D> {
       gltf.scene.traverse((o) => {
         if (o instanceof THREE.Mesh) sharedGeometries.add(o.geometry)
       })
+      // Where its chimneys' smoke comes out, if it has chimneys that smoke (chimneys.ts).
+      markChimneys(gltf.scene, url)
       return gltf.scene
     })
     modelCache.set(url, model)

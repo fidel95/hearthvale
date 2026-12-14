@@ -1264,6 +1264,7 @@ function bakehouse(k: Kit) {
   k.ring(0.08, 0.02, ox + 0.14, 0.14, z0 - 0.15, 'stone', 'x', { arc: Math.PI, seg: 8 })
   k.box(0.14, 0.75, 0.14, x0 - 0.4, 0.55, z0 - 0.2, 'brick', { bevel: 0.01 })
   k.box(0.18, 0.04, 0.18, x0 - 0.4, 1.3, z0 - 0.2, 'stonedark', { bevel: 0.006 })
+  k.chimney(x0 - 0.4, 1.34, z0 - 0.2, 0.14) // it smokes while bread is baking (chimneys.ts)
   // A bench of loaves, flour sacks and flowers.
   k.box(0.44, 0.12, 0.18, -0.5, 0.03, 0.62, 'wood', { bevel: 0.01 })
   for (const [i, x] of [-0.64, -0.5, -0.36].entries()) k.ball(0.045, x, 0.18, 0.62 + (i % 2) * 0.03, 'lightwood', { sx: 1.7, sy: 0.75 })
@@ -1593,6 +1594,7 @@ function mountainLodge(k: Kit) {
   // Chimney, firewood and pines.
   k.box(0.16, 0.6, 0.16, 0.38, 0.85, z0 - 0.25, 'stone', { bevel: 0.012 })
   k.box(0.2, 0.04, 0.2, 0.38, 1.45, z0 - 0.25, 'stonedark', { bevel: 0.008 })
+  k.chimney(0.38, 1.49, z0 - 0.25, 0.16) // a fire in the grate: it smokes (chimneys.ts)
   for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) k.rod(0.04, 0.28, -0.78 + i * 0.08 + r * 0.04, 0.09 + r * 0.07, 0.3, 'wood', 'z', { seg: 8 })
   k.pine(-0.75, -0.7, 0.95)
   k.pine(0.78, -0.65, 0.85)

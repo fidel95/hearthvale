@@ -7,9 +7,20 @@ import { AIM, type Aim } from './frontierModels'
 import { nearestPeak } from './terrain'
 import { createBuildingObject, createConstructionSite, createCropObject, cropLookFor, disposeBuildingObject, disposeCropObject } from './models'
 import { castsContactShadow, ContactShadows, type Base } from './contactShadows'
+import { CHIMNEY } from './chimneys'
+import { easeOutBack, leaveScale, sproutScale } from './motion'
 
 const POP_MS = 350
 const POP_FROM = 0.3 // starting size, as a share of full size
+// A removed building shrinks away quicker than a new one pops in: going
+// should never keep you waiting. It's taken away at 30% of its size.
+const LEAVE_MS = 200
+const LEAVE_TO = 0.3
+// Crops spring up when they're planted (from 60% of their height) and when
+// they grow into their next look (from 80%), instead of swapping in a blink.
+const SPROUT_MS = 300
+const SPROUT_FROM_SEED = 0.6
+const SPROUT_FROM_STAGE = 0.8
 
 // Keeps the 3D scene in sync with the City. It only reacts to City events;
 // it never decides anything about the game itself.
@@ -40,6 +51,19 @@ export class CityView {
   private shadowsStale = true
   // Each model's outline on the ground (for its shade), measured once it's loaded.
   private bases = new Map<number, Base>()
+  // Each building's chimney markers (chimneys.ts), found once its model has
+  // loaded, for AmbientView's smoke. Buildings without chimneys aren't here.
+  private chimneys = new Map<number, THREE.Object3D[]>()
+  // Crops springing up: when it started (performance.now) and the height it started from.
+  private sprouting = new Map<number, { start: number; from: number }>()
+  // Plots this view has looked at before. A crop that's already growing when
+  // the town opens just appears; only crops planted or growing while you
+  // watch spring up.
+  private plotsSeen = new Set<number>()
+  // Buildings shrinking away after being removed or stored: the object,
+  // when it started, and its size then. They're out of the town already
+  // (no taps, no shade, no smoke); only their look lingers a moment.
+  private leaving: { obj: THREE.Object3D; start: number; scale: THREE.Vector3 }[] = []
 
   constructor(scene: THREE.Scene, city: City) {
     this.scene = scene
@@ -64,7 +88,9 @@ export class CityView {
           break
         case 'removed':
         case 'stored':
-          this.destroy(event.building.id)
+          // It shrinks away (unless motion is reduced, or the town is still loading).
+          if (this.popIn && !isTrack(event.building.type)) this.leave(event.building.id)
+          else this.destroy(event.building.id)
           break
       }
     })
@@ -86,6 +112,7 @@ export class CityView {
     }
     this.animatePops()
     this.animateBounces()
+    this.animateLeaving()
     for (const jib of this.cranes.values()) jib.rotation.y = Math.sin(lifeTime / 2.6 + jib.id) * 1.4
     // Back and forth across the site, turning at each end (the model faces +z).
     for (const dozer of this.dozers.values()) {
@@ -97,6 +124,9 @@ export class CityView {
     for (const [id, parts] of this.animated) for (const animate of parts) animate(lifeTime + id * 1.7)
     for (const b of this.city.all()) {
       if (!isPlot(b.type)) continue
+      // Was this plot here last time we looked? (Not on the first frame after the town opens.)
+      const seen = this.plotsSeen.has(b.id)
+      this.plotsSeen.add(b.id)
       const state = cropState(b.crop, now)
       if (state.stage === 'empty') {
         this.removeCrop(b.id)
@@ -106,12 +136,29 @@ export class CityView {
       const key = `${state.crop.id}:${look}`
       if (this.crops.get(b.id)?.key === key) continue
 
+      // A crop there already means it's growing into its next look; none means it was just planted.
+      const growing = this.crops.has(b.id)
       this.removeCrop(b.id)
       const object = createCropObject(state.crop, look, sizeOf(b))
+      object.userData.crop = true // (so a plot shrinking away can free it: animateLeaving)
       // A child of the plot, so it moves (and hides) with it.
       this.objects.get(b.id)!.add(object)
       this.crops.set(b.id, { key, object })
+      if (this.popIn && seen) this.sprouting.set(b.id, { start: performance.now(), from: growing ? SPROUT_FROM_STAGE : SPROUT_FROM_SEED })
     }
+    // After the crops above, so a crop that's just appeared starts small this very frame.
+    this.animateSprouts()
+  }
+
+  // The chimney markers of a building (chimneys.ts): none until its model
+  // has loaded, or if it has no chimneys.
+  chimneysOf(id: number): readonly THREE.Object3D[] {
+    return this.chimneys.get(id) ?? []
+  }
+
+  // The buildings that have chimneys (their ids).
+  withChimneys(): Iterable<number> {
+    return this.chimneys.keys()
   }
 
   // Used to hide a building while it's being carried during a move.
@@ -196,6 +243,11 @@ export class CityView {
       obj.traverse((o) => o.userData.animate && parts.push(o.userData.animate))
       if (parts.length) this.animated.set(b.id, parts)
       else this.animated.delete(b.id)
+      // And where its chimneys are, if it has any (they come with the model).
+      const chimneys: THREE.Object3D[] = []
+      obj.traverse((o) => o.name === CHIMNEY && chimneys.push(o))
+      if (chimneys.length) this.chimneys.set(b.id, chimneys)
+      else this.chimneys.delete(b.id)
     }
     collect()
     if (obj.userData.ready instanceof Promise) {
@@ -221,9 +273,60 @@ export class CityView {
         this.pops.delete(id)
         continue
       }
-      const s = 2.70158 * (t - 1) ** 3 + 1.70158 * (t - 1) ** 2 + 1 // 0 → overshoots ~10% → 1
+      const s = easeOutBack(t) // 0 → overshoots ~10% → 1
       obj.scale.setScalar(pop.scale * (POP_FROM + (1 - POP_FROM) * s))
     }
+  }
+
+  // Crops springing up: they shoot up to a little past their full height
+  // and settle, and fill out a little sideways as they go.
+  private animateSprouts() {
+    const now = performance.now()
+    for (const [id, sprout] of this.sprouting) {
+      const crop = this.crops.get(id)?.object
+      const t = Math.min(1, (now - sprout.start) / SPROUT_MS)
+      if (!crop || t >= 1) {
+        crop?.scale.set(1, 1, 1)
+        this.sprouting.delete(id)
+        continue
+      }
+      const height = sproutScale(t, sprout.from)
+      // Sideways only a third as much: the plants stay on their spots in the rows.
+      const width = 1 + (height - 1) / 3
+      crop.scale.set(width, height, width)
+    }
+  }
+
+  // Take a removed building out of the town now, but let its look shrink
+  // away for a moment (animateLeaving) before it's gone.
+  private leave(id: number) {
+    const obj = this.objects.get(id)
+    if (obj) {
+      // Out of `objects` first, so destroy() below forgets everything about
+      // the building but leaves its look on the scene.
+      this.objects.delete(id)
+      // Its crop goes with it (animateLeaving frees it at the end).
+      this.crops.delete(id)
+      this.leaving.push({ obj, start: performance.now(), scale: obj.scale.clone() })
+    }
+    this.destroy(id)
+  }
+
+  private animateLeaving() {
+    if (!this.leaving.length) return
+    const now = performance.now()
+    this.leaving = this.leaving.filter((l) => {
+      const t = (now - l.start) / LEAVE_MS
+      if (t < 1) {
+        l.obj.scale.copy(l.scale).multiplyScalar(leaveScale(t, LEAVE_TO))
+        return true
+      }
+      // Gone: off the scene, and free what it owned (and its crop, if it was a plot).
+      this.scene.remove(l.obj)
+      disposeBuildingObject(l.obj)
+      l.obj.traverse((o) => o.userData.crop && disposeCropObject(o))
+      return false
+    })
   }
 
   // A quick squash and spring back up, as if the building's pleased.
@@ -253,6 +356,9 @@ export class CityView {
     this.cranes.delete(id)
     this.dozers.delete(id)
     this.animated.delete(id)
+    this.chimneys.delete(id)
+    this.sprouting.delete(id)
+    this.plotsSeen.delete(id)
     const obj = this.objects.get(id)
     if (obj) {
       this.scene.remove(obj)

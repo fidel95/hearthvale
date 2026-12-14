@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { chimneyMarker, type ChimneyTop } from './chimneys'
 import { markShared } from './modelLoading'
 import { lightWindows } from './windowGlow'
 
@@ -76,6 +77,8 @@ export class Kit {
   // Where the parts being drawn go (within): a move, turn and size, or null
   // for "right where the numbers say".
   private frame: THREE.Matrix4 | null = null
+  // The tops of the chimneys that smoke (chimney()), added to the model as markers.
+  private chimneys: ChimneyTop[] = []
 
   // Draw the parts in `draw` somewhere else: everything it makes is moved to
   // (x, y, z), turned `turn` radians about the vertical (like a building
@@ -108,6 +111,16 @@ export class Kit {
     } finally {
       this.atSea = false
     }
+  }
+
+  // Mark the top of a chimney that smokes: (x, y, z) is the middle of its
+  // top, `width` how wide it is (chimneys.ts). It draws nothing; the chimney
+  // itself is drawn with box() as usual, and this says where its smoke starts.
+  chimney(x: number, y: number, z: number, width: number) {
+    const top = new THREE.Vector3(x, y, z)
+    // Inside within(): moved, turned and sized with everything else.
+    if (this.frame) top.applyMatrix4(this.frame)
+    this.chimneys.push({ x: top.x, y: top.y, z: top.z, width })
   }
 
   // ---- Basic shapes
@@ -572,6 +585,8 @@ export class Kit {
       merge(this.seaParts, sea)
       group.add(sea)
     }
+    // Chimney markers: empty objects, so they cost nothing to draw.
+    for (const top of this.chimneys) group.add(chimneyMarker(top))
     group.userData.trueSize = true
     return group
   }

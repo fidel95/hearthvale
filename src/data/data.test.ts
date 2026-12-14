@@ -1,6 +1,7 @@
 import type * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { BUILDINGS_BY_ID, BUILDING_TYPES, PRIZE_TYPES } from '../game/buildings'
+import { CHIMNEY } from '../game/chimneys'
 import { Kit } from '../game/kit'
 import { KIT_MODELS } from '../game/kitModels'
 import { designBuilder } from '../game/designParts'
@@ -86,6 +87,11 @@ describe('catalogs', () => {
       // Every part merged: one mesh per finish, with real geometry.
       expect(model.children.length, b.id).toBeGreaterThan(0)
       for (const child of model.children) {
+        // A chimney marker (chimneys.ts) has no shape, just a place: on the building's tiles.
+        if (child.name === CHIMNEY) {
+          expect(Math.max(Math.abs(child.position.x) - b.size.x / 2, Math.abs(child.position.z) - b.size.z / 2), b.id).toBeLessThan(0)
+          continue
+        }
         // What stands out over the sea (a pier's jetty: kit.ts offshore) is a
         // group of its own, and only a building that faces the sea has one.
         const offshore = child.userData.offshore === true

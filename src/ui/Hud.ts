@@ -5,8 +5,10 @@ import type { Player } from '../game/Player'
 import type { Services } from '../game/Services'
 import { shortIcons } from '../game/utilityRules'
 import { PRODUCTS, PRODUCT_IDS } from '../game/products'
+import { levelForXp, xpForLevel } from '../game/progression'
 import { duration, el } from './dom'
 import { icon, setText, type IconName } from './icons'
+import { RollingNumber } from './rollingNumber'
 
 // The HUD is built around the city: a slim bar of stats along the top, a
 // toolbar along the bottom, hints and messages under the top bar, and the map
@@ -52,6 +54,13 @@ export interface HudCallbacks {
   onRemoveRoads: () => void // remove the roads picked in removeRoads mode
 }
 
+// A little hop of a top-bar counter (the .bump animation in style.css).
+function bump(button: HTMLElement) {
+  button.classList.remove('bump')
+  void button.offsetWidth // force the browser to notice, so the animation restarts
+  button.classList.add('bump')
+}
+
 // A top-bar stat: an icon, a value, and an optional extra shown on wider screens.
 function chip(picture: IconName, label: string, onClick: () => void) {
   const button = el('button', 'chip')
@@ -86,6 +95,10 @@ export class Hud {
   private visitAvatar = el('span', 'neighbor-avatar')
   private shownMonth = -1
   private player: Player
+  // The counters' numbers, rolling to new values (rollingNumber.ts).
+  private coinsRoll: RollingNumber
+  private goodsRoll: RollingNumber
+  private xpRoll: RollingNumber
 
   constructor(container: HTMLElement, builder: Builder, city: City, player: Player, services: Services, callbacks: HudCallbacks) {
     this.player = player
@@ -205,15 +218,28 @@ export class Hud {
     builder.onNotice = (message) => this.toast(message)
 
     // ---- Keeping the numbers current
+    // Coins, goods and XP roll to their new values (rollingNumber.ts), and
+    // wait for the coins, crates and stars flying to them to land first.
+    this.coinsRoll = new RollingNumber((coins) => (this.coins.value.textContent = coins.toLocaleString()), city.coins)
+    this.goodsRoll = new RollingNumber((goods) => (this.goods.value.textContent = goods.toLocaleString()), city.inStorage)
+    this.xpRoll = new RollingNumber((xp) => {
+      // The level, its XP and the bar all follow the XP on show, so a new
+      // level shows up in the top bar as the star that earned it lands.
+      const level = levelForXp(xp)
+      const from = xpForLevel(level)
+      this.level.value.textContent = String(level)
+      this.level.extra.textContent = `${xp.toLocaleString()} XP`
+      this.xpBar.style.width = `${((xp - from) / (xpForLevel(level + 1) - from)) * 100}%`
+    }, player.xp)
     const showCoins = () => {
-      this.coins.value.textContent = city.coins.toLocaleString()
+      this.coinsRoll.set(city.coins)
       // Unpaid bills show beside the coins, in words as well as red.
       this.coins.extra.textContent = city.debt > 0 ? ` owe ${Math.ceil(city.debt).toLocaleString()}` : ''
       this.coins.button.classList.toggle('bad', city.debt > 0)
     }
     const showGoods = () => {
       // Everything in storage: goods, and products when there are any.
-      this.goods.value.textContent = city.inStorage.toLocaleString()
+      this.goodsRoll.set(city.inStorage)
       this.goods.extra.textContent = `/${city.storageCapacity}`
       this.goods.button.classList.toggle('bad', city.inStorage >= city.storageCapacity)
       const made = PRODUCT_IDS.filter((id) => city.products[id] > 0).map((id) => `${PRODUCTS[id].icon} ${city.products[id]}`)
@@ -226,22 +252,14 @@ export class Hud {
       this.people.extra.textContent = `/${r.capacity} · 😊 ${services.rating().total}${short ? ` short ${short}` : ''}`
       this.people.button.classList.toggle('bad', short !== '')
     }
-    const showLevel = () => {
-      this.level.value.textContent = String(player.level)
-      this.level.extra.textContent = `${player.xp.toLocaleString()} XP`
-      this.xpBar.style.width = `${player.levelProgress * 100}%`
-    }
+    const showLevel = () => this.xpRoll.set(player.xp)
     city.onChange((e) => {
       if (e.kind === 'debt') {
         showCoins()
         showPeople() // the rating counts unpaid bills
       }
-      if (e.kind === 'coins') {
-        showCoins()
-        this.coins.button.classList.remove('bump')
-        void this.coins.button.offsetWidth // force the browser to notice, so the animation restarts
-        this.coins.button.classList.add('bump')
-      }
+      // (The counter bumps when its number starts to roll: update.)
+      if (e.kind === 'coins') showCoins()
       if (e.kind === 'goods' || e.kind === 'products' || e.kind === 'storage' || e.kind === 'added' || e.kind === 'removed') showGoods()
     })
     services.onChange(showPeople)
@@ -269,6 +287,12 @@ export class Hud {
 
   // Called every frame; only touches the DOM when something visible changed.
   update(clock: GameClock, now: number) {
+    // Coins, goods and XP rolling to their new numbers; a counter bumps as it starts.
+    const t = performance.now()
+    if (this.coinsRoll.update(t)) bump(this.coins.button)
+    if (this.goodsRoll.update(t)) bump(this.goods.button)
+    if (this.xpRoll.update(t)) bump(this.level.button)
+
     // Energy refills with time, so it's checked every frame rather than on events.
     const energy = this.player.energy(now)
     const next = this.player.nextEnergyAt(now)
@@ -327,10 +351,28 @@ export class Hud {
     badge.textContent = String(count)
   }
 
-  // A message that shows for a few seconds under the top bar.
   // The top-bar counter that collected coins, XP and goods fly to.
   chip(kind: 'coins' | 'xp' | 'goods'): HTMLElement {
     return (kind === 'coins' ? this.coins : kind === 'goods' ? this.goods : this.level).button
+  }
+
+  // Icons are flying to a counter: it keeps its old number until they land
+  // (release), then rolls to the new one.
+  hold(kind: 'coins' | 'xp' | 'goods') {
+    this.roll(kind).hold(performance.now())
+  }
+
+  release(kind: 'coins' | 'xp' | 'goods') {
+    this.roll(kind).release()
+  }
+
+  // Reduce motion: numbers change at once instead of rolling.
+  setInstant(instant: boolean) {
+    this.coinsRoll.instant = this.goodsRoll.instant = this.xpRoll.instant = instant
+  }
+
+  private roll(kind: 'coins' | 'xp' | 'goods'): RollingNumber {
+    return kind === 'coins' ? this.coinsRoll : kind === 'goods' ? this.goodsRoll : this.xpRoll
   }
 
   // The 🛠️ button: shown while admin tools are on, and always in development.
@@ -338,6 +380,7 @@ export class Hud {
     this.adminButton.hidden = !visible && !import.meta.env.DEV
   }
 
+  // A message that shows for a few seconds under the top bar.
   toast(message: string, tone: 'info' | 'warn' = 'info') {
     const toast = el('div', `toast toast-${tone}`, message)
     this.toasts.append(toast)

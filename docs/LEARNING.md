@@ -881,6 +881,55 @@ and their tests (`occlusion.test.ts`, `peopleAndTraffic.test.ts`,
 3. Make a home in the Studio, save it as a new look for the Cottage, and open
    the game.
 
+## Motion that means something
+
+**Files:** `src/game/chimneys.ts`, `src/game/motion.ts`,
+`src/ui/rollingNumber.ts`, `CityView.ts` (sprouting, leaving),
+`AmbientView.ts` (smoke), `Hud.ts`, and their tests (`chimneys.test.ts`,
+`motion.test.ts`, `rollingNumber.test.ts`)
+
+- **Ask what a movement is for.** Each new one needed a reason: show that
+  something is working (factory smoke), keep an effect after its cause (the
+  counter waits for the coins), or bridge a sudden change (crops springing
+  up, buildings shrinking away). "It looks cool" wasn't a reason, which is
+  why the bubbles you scan all day got no extra bounce.
+- **Mark places in a model instead of working them out.** A chimney is an
+  empty object at the top of the chimney. It turns, moves and resizes with
+  the building for free, so `getWorldPosition()` is always right. The Kenney
+  models are files we don't edit, so their chimneys were measured once
+  (splitting each model into its connected pieces and keeping the small
+  upright ones on the roof) and added as markers when each file loads.
+- **Copies keep data, not code.** Every building is a `clone()` of its
+  model. A clone copies names and plain `userData` (numbers, text), so the
+  markers come along; a function in `userData` wouldn't.
+- **Don't trust the order of events.** Collecting changes the coins and
+  sends coins flying in the same instant, in an order that depends on the
+  code. So the counter doesn't react at once: on the next frame it knows
+  whether icons are on their way, and waits for them. A deadline (HOLD_MS)
+  means a lost flight can never freeze it.
+- **An easing curve is a tiny function.** In goes `t`, from 0 at the start
+  to 1 at the end; out comes how far along the movement is. `easeOutBack`
+  overshoots like a spring (things arriving), `easeIn` speeds up (things
+  leaving: gone in a blink), `easeOut` glides to a stop (numbers). Being
+  plain functions, they're tested without a browser.
+- **Leaving is two things.** A removed building is out of the town at once
+  (no taps, no shade, no smoke); only its look lingers on the scene for
+  200 ms. Keeping those apart means nobody can tap a building that's gone.
+- **Every puff is a draw call.** The particles are separate meshes, so
+  working smoke only comes from the six stacks nearest the middle of the
+  view: a whole town costs a couple of dozen extra draw calls at most.
+
+**Try it:**
+
+1. Make the Recycling Center smoke while it runs. Its model is
+   `industrial/building-t`, with two chimney tops at (−0.598, 0.918, 0.474)
+   and (−0.273, 0.774, −0.283), each 0.089 wide. Which test should get a new
+   line?
+2. Make the counters roll for 600 ms instead of 300. Which tests still pass,
+   and does the game feel better or worse?
+3. Give a harvested crop a quick shrink, like a removed building. Where in
+   `CityView.update` does a crop vanish today?
+
 ## The audit
 
 **Files:** `src/tests/simulation.test.ts`, `src/tests/audit.test.ts`, `scripts/leak-check.mjs`

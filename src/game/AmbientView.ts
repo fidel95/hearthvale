@@ -4,15 +4,23 @@ import { sizeOf } from './City'
 import type { CityView } from './CityView'
 import type { EffectsView } from './EffectsView'
 import { footprintCenter } from './grid'
+import { isSmoking, puffSize } from './chimneys'
 
 // Background life that makes the town feel lived-in, for looks only:
 // soft shadows of clouds drifting across the land, flocks of birds flapping past,
-// smoke curling from chimneys, and dust at building sites. (Swaying trees are
-// the scenery's own; Game calls it.) All of it stops with Reduce motion.
+// smoke curling from chimneys (homes', and working factories'), and dust at
+// building sites. (Swaying trees are the scenery's own; Game calls it.) All of
+// it stops with Reduce motion.
 
 const CLOUD_HEIGHT = 0.02 // the shadows lie just above the ground
 const CLOUD_SPEED = 0.7
 const AREA = 45 // clouds drift through a square this far from the view's center
+// Working buildings' smoke: how many stacks smoke at once (the ones nearest
+// the middle of the view), how often each puffs (seconds, on average), and
+// how often we decide which do.
+const WORKING_STACKS = 6
+const WORK_PUFF = 0.9
+const WORK_TICK = 0.15
 
 // A cloud's shadow: soft, faint patches lying on the ground (a few round
 // blobs that blend together), drifting along. Drawn as decals rather than
@@ -91,7 +99,11 @@ export class AmbientView {
   private flocks: Flock[] = []
   private untilFlock = 8
   private untilSmoke = 0
+  private untilWork = 0
   private untilDust = 0
+  // Scratch vectors, reused rather than made afresh for every puff.
+  private spot = new THREE.Vector3()
+  private scale = new THREE.Vector3()
 
   constructor(scene: THREE.Scene, city: City, cityView: CityView, effects: EffectsView, center: () => THREE.Vector3) {
     this.scene = scene
@@ -165,27 +177,63 @@ export class AmbientView {
     }
   }
 
-  // Smoke from homes' chimneys, and dust where something's being built.
+  // Smoke from chimneys (chimneys.ts), and dust where something's being built.
+  //
+  // - Homes: every half second, one home (picked at random) puffs from its
+  //   chimney, so a street of houses smokes gently, never all at once.
+  // - Working buildings (factories making a batch, the Bakehouse baking, the
+  //   Power Plant running): every stack puffs steadily, so you can see at a
+  //   glance which ones are busy. Each puff is a little mesh of its own (one
+  //   draw call), so only the stacks nearest the middle of the view smoke:
+  //   at most WORKING_STACKS at once.
   private chimneys(dt: number) {
     this.untilSmoke -= dt
+    this.untilWork -= dt
     this.untilDust -= dt
-    const all = [...this.city.all()]
+    const now = Date.now()
     if (this.untilSmoke <= 0) {
       this.untilSmoke = 0.5
-      const homes = all.filter((b) => b.type.category === 'home' && this.city.isOperating(b))
-      if (homes.length > 0) {
-        const home = homes[Math.floor(Math.random() * homes.length)]
-        const top = this.cityView.topOf(home.id)
-        const size = sizeOf(home)
-        this.effects.smoke(footprintCenter(home.tile, size).add(new THREE.Vector3(-size.x * 0.2, top - 0.05, -size.z * 0.15)))
+      const homes = [...this.cityView.withChimneys()]
+        .map((id) => this.city.get(id))
+        .filter((b) => b && b.type.category === 'home' && isSmoking(this.city, b, now))
+      const home = homes[Math.floor(Math.random() * homes.length)]
+      if (home) {
+        const stacks = this.cityView.chimneysOf(home.id)
+        this.puff(stacks[Math.floor(Math.random() * stacks.length)])
       }
+    }
+    if (this.untilWork <= 0) {
+      this.untilWork = WORK_TICK
+      const center = this.center()
+      const stacks: THREE.Object3D[] = []
+      for (const id of this.cityView.withChimneys()) {
+        const b = this.city.get(id)
+        if (b && b.type.category !== 'home' && isSmoking(this.city, b, now)) stacks.push(...this.cityView.chimneysOf(id))
+      }
+      // The stacks nearest the middle of the view.
+      const near = stacks
+        .map((stack) => ({ stack, distance: stack.getWorldPosition(this.spot).distanceToSquared(center) }))
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, WORKING_STACKS)
+      // Each puffs about once every WORK_PUFF seconds, at random moments, so
+      // a row of stacks doesn't puff in step like a machine.
+      for (const { stack } of near) if (Math.random() < WORK_TICK / WORK_PUFF) this.puff(stack)
     }
     if (this.untilDust <= 0) {
       this.untilDust = 2.5
-      for (const site of all.filter((b) => b.construction)) {
+      for (const site of [...this.city.all()].filter((b) => b.construction)) {
         const size = sizeOf(site)
         if (Math.random() < 0.6) this.effects.dust(footprintCenter(site.tile, size).setY(0.05), { x: size.x * 0.4, z: size.z * 0.4 })
       }
     }
+  }
+
+  // A puff of smoke from the top of a chimney, as big as the chimney is wide.
+  private puff(stack: THREE.Object3D | undefined) {
+    if (!stack) return
+    const at = stack.getWorldPosition(this.spot)
+    // How wide it is in the world: its width in the model, times however much the model was sized up or down.
+    const width = (stack.userData.width ?? 0.1) * stack.getWorldScale(this.scale).x
+    this.effects.smoke(at, puffSize(width))
   }
 }

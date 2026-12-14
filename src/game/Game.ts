@@ -404,6 +404,7 @@ export class Game {
       this.updatePost()
       document.body.classList.toggle('reduce-motion', s.reduceMotion)
       this.cityView.popIn = this.loaded && !s.reduceMotion
+      this.hud.setInstant(s.reduceMotion) // numbers change at once instead of rolling
       // Admin tools (only while they're switched on).
       const admin = s.admin.enabled ? s.admin : null
       this.hud.setAdminVisible(s.admin.enabled)
@@ -919,14 +920,14 @@ export class Game {
     const fly = (b: PlacedBuilding, icon: string, kind: 'coins' | 'xp' | 'goods', count: number) => flyFrom(top(b), icon, kind, count)
     const flyFrom = (at: THREE.Vector3, icon: string, kind: 'coins' | 'xp' | 'goods', count: number) => {
       const chip = this.hud.chip(kind)
-      if (!this.effects.enabled || this.flights >= 8) {
-        chip.classList.remove('bump')
-        void chip.offsetWidth
-        chip.classList.add('bump')
-        return
-      }
+      // No icons (Reduce motion, or plenty flying already): the counter
+      // changes and bumps by itself (Hud.update).
+      if (!this.effects.enabled || this.flights >= 8) return
       this.flights++
-      flyToHud(this.toScreen(at), icon, chip, count)
+      // The counter keeps its old number while the icons fly, and rolls to
+      // the new one as they land (Hud.hold, rollingNumber.ts).
+      this.hud.hold(kind)
+      flyToHud(this.toScreen(at), icon, chip, count, () => this.hud.release(kind))
     }
     this.city.onChange((e) => {
       if (!this.loaded) return
@@ -938,6 +939,9 @@ export class Game {
           break
         case 'moved':
         case 'restored':
+        // Removed or put away: a puff of dust as it shrinks away (CityView.leave).
+        case 'removed':
+        case 'stored':
           if (!isTrack(e.building.type)) this.effects.dust(center(e.building).setY(0.05), sizeOf(e.building))
           break
         case 'finished':

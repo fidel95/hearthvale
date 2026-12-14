@@ -269,6 +269,7 @@ function fishermansCottage(k: Kit) {
   // A stone chimney, the red door, windows with navy shutters.
   k.box(0.16, 0.62, 0.16, x0 - 0.38, 0.6, z0 - 0.15, 'stone', { bevel: 0.012 })
   k.box(0.2, 0.04, 0.2, x0 - 0.38, 1.22, z0 - 0.15, 'stonedark', { bevel: 0.006 })
+  k.chimney(x0 - 0.38, 1.26, z0 - 0.15, 0.16) // smoke from the stove (chimneys.ts)
   k.door('+z', front, x0 + 0.23, { w: 0.2, h: 0.32, color: 'red', y: 0.09, glass: true })
   k.window('+z', front, x0 - 0.25, 0.25, { w: 0.2, h: 0.2, shutters: 'navy', box: 'wooddark' })
   k.windows('+x', x0 + W / 2, z0 - 0.25, z0 + 0.25, 0.25, 2, { w: 0.16, h: 0.18, shutters: 'navy' })
