@@ -834,6 +834,53 @@ and their tests (`occlusion.test.ts`, `peopleAndTraffic.test.ts`,
 3. Show only the live shade on screen: in `ambientOcclusion.ts`, make the
    last step draw the shade instead of the picture times the shade.
 
+## The Design Studio
+
+**Files:** `studio.html`, `src/studio/` (`main.ts`, `Editor.ts`,
+`Viewport.ts`, `ui.ts`, `placement.ts`, `templates.ts`, `thumbnails.ts`,
+`api.ts`), `src/game/designParts.ts`, `src/game/designs.ts`,
+`scripts/studioServer.ts`, and their tests (`designParts.test.ts`,
+`Editor.test.ts`)
+
+- **A design is data, not a model file.** It's a list of parts ("a block 1.2
+  wide here, a window on its front") saved as JSON. The game draws it with the
+  same `Kit` as every other building, so it gets the same colors, glowing
+  windows and baked shading, and weighs a few kilobytes instead of megabytes.
+- **Keep the model apart from the view.** `Editor.ts` holds the design and
+  every change to it and knows nothing about 3D; `Viewport.ts` draws it and
+  turns the mouse into Editor calls. So the editing rules are tested without
+  a browser.
+- **Undo is snapshots.** Before each change the Editor keeps the design as
+  text; Undo puts the last one back. A drag is many small changes but one
+  step: `begin()` and `end()` wrap it.
+- **Attach, don't recalculate.** A window remembers what it's on (`on`) and
+  which face (`face`). Moving the wall moves its whole family; making the
+  wall wider moves what's on its sides by half the difference. The rim
+  around a flat roof sticks out past the walls, so following the measured
+  outline pushed windows into the wall when the rim came off: attached parts
+  follow the walls' own width and depth instead.
+- **A ray picks and places.** A ray from the camera through the pointer finds
+  the first part it hits. The surface's direction there (its normal) says
+  whether it's a wall (a window goes flat on it, facing out) or a top (things
+  stand on it).
+- **The dev server is the Save button.** A web page can't write files, so a
+  small Vite plugin adds `/__studio/designs` to the dev server. It checks the
+  design, writes it to a temporary file and then renames it (a crash never
+  leaves half a file), and tells an open game to reload.
+- **Trust nothing read back in.** A design file could be edited by hand, so
+  `designProblem()` checks it before the game uses it, `partValues()` clamps
+  every setting, and unknown parts are skipped: a bad file can't break the game.
+
+**Try it:**
+
+1. Add a part to `designParts.ts`: a bird house (a box on a post with a cone
+   roof). Which checks in `designParts.test.ts` does it get without you
+   writing any?
+2. Make roofs fit a round tower too (`roofFit` in `placement.ts`). What should
+   a cone roof take from the tower?
+3. Make a home in the Studio, save it as a new look for the Cottage, and open
+   the game.
+
 ## The audit
 
 **Files:** `src/tests/simulation.test.ts`, `src/tests/audit.test.ts`, `scripts/leak-check.mjs`

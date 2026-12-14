@@ -12,7 +12,7 @@ Every item in the design spec, with its status and where it lives.
 | 3. Resource trade-offs | Coins vs. materials vs. energy vs. land; quick vs. slow crops; power plant vs. solar; stocking shops vs. selling at market; decorations vs. community buildings |
 | 4. Low-friction offline play | No server or account; a service worker keeps every file, so after the first visit the game opens and plays with no connection, and it installs like an app |
 | 5. Recoverable progress | Autosave on every change and when the page is hidden; versioned saves with upgrades; unreadable saves kept as a backup; export and import |
-| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 453 tests, including the full test plan ([TESTING.md](TESTING.md)) |
+| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 484 tests, including the full test plan ([TESTING.md](TESTING.md)) |
 
 ## 4.1 City map and camera
 
@@ -200,3 +200,13 @@ with rewards; counts never go below 0; saved.
 | Not color alone | ✅ | Placement in words; shortages say "short"; debt says "owe"; bubbles have icons |
 | Mute | ✅ | |
 | Confirm destructive actions | ✅ | Remove, new town, import |
+
+## 4.16 Design Studio (a tool for making the game)
+
+| Feature | | Where |
+|---|---|---|
+| Build models from the game's own parts | ✅ | `npm run studio`; `src/studio/`, `designParts.ts` |
+| Lit and shaded like the game, day to night | ✅ | `TownLights`; Game look bakes the shading as the game does |
+| Designs become decorations or new looks for buildings | ✅ | `designs.ts`, `src/data/designs/` |
+| Undo, copy, mirror, attached parts, rows of copies | ✅ | `Editor.ts` |
+| Roofs fit the building they're dropped on | ✅ | `placement.ts` (`roofFit`) |

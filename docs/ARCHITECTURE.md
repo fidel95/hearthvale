@@ -690,8 +690,43 @@ bubbles, pop-ups, info card), the HUD (`.hud`, 2), and windows (`.overlay`,
 every frame to sort them by depth; because `.labels` is its own stacking
 context, those numbers can't lift a label above the HUD or a window.
 
+## The Design Studio
+
+A tool for making the game, served only by the development server
+(`npm run studio` opens `studio.html`). The built game never loads it:
+`offlinePlay.test.ts` checks that nothing in the game imports `src/studio`.
+
+- **Designs** (`src/game/designs.ts`) are JSON files in `src/data/designs/`:
+  a lot size, a list of parts, and how the game uses the design (`use`). A
+  decoration becomes a `BuildingType` (`designBuildingTypes()`); a look
+  replaces a building type's `model` (`designLooks()`). `buildings.ts` adds
+  both before `BUILDINGS_BY_ID` is made. The files are read at build time with
+  `import.meta.glob`, so designs ship inside the game's scripts like the kit
+  models; a file that doesn't pass `designProblem()` is skipped with a warning.
+- **Parts** (`src/game/designParts.ts`): each kind in `KINDS` has its settings
+  (`fields`, which draw the settings panel and clamp values in `partValues`),
+  defaults, whether it stands on the ground or goes on a wall, and a
+  `build(kit, values)` that draws it with `Kit`. `LIBRARY` is the parts
+  library. `buildDesign()` draws a whole design, placing each part with
+  `Kit.within()` (moved, turned and scaled).
+- **Models:** a design's model is `design:<id>`. `modelLoading.ts` builds it
+  like a `kit:` model, so it gets the same merging, baked shading and windows
+  that glow at night.
+- **The Studio** (`src/studio/`): `Editor` holds the design and every change
+  (undo, attached parts) and knows nothing of 3D; `Viewport` draws it with the
+  game's `TownLights` and turns the pointer into Editor calls (picking and
+  placing by raycasting); `StudioUI` builds the panels; `main.ts` wires them
+  together with the keys, opening and saving. `placement.ts` has the pure
+  math: snapping, faces, fitting the lot, fitting a roof.
+- **Saving:** `scripts/studioServer.ts`, a Vite plugin, serves
+  `/__studio/designs` (list, read, write, delete; same-origin requests only,
+  ids checked, each file written whole). When a design file changes it sends
+  `hearthvale:designs`, and an open game reloads (`main.ts`).
+
 ## Adding things
 
+- **A decoration, or a new look for a building, without code:** make it in the
+  Design Studio (above) and save it.
 - **A new building:** add an entry to `BUILDING_TYPES` in `buildings.ts`, with
   an optional `model: suburban('…')` from `public/models/suburban/`. The
   catalog, placement, income, property tax and depreciation all pick it up

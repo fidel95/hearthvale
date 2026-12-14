@@ -1,4 +1,5 @@
 import type { FactoryRecipe, ProductId } from './products'
+import { designBuildingTypes, designLooks } from './designs'
 // The building catalog. Everything the game knows about a kind of building
 // lives here as plain data, so adding a building means adding an entry,
 // not writing new code.
@@ -2075,6 +2076,16 @@ export const OVERPASS_TYPE: BuildingType = {
   xpReward: 0,
   road: { bonus: 0.05, style: 'asphalt' },
   placeholder: { shape: 'road', color: '#5d6168', accent: '#f2f2f2', height: 0.03 },
+}
+
+// Designs made in the Design Studio (npm run studio; designs.ts): new
+// decorations join the catalog (after the game's own, so a design can't take
+// a building's id), and a new look replaces a building's model. A building
+// with moving parts (modelLive) keeps its own model, which they fit.
+for (const type of designBuildingTypes()) if (!BUILDING_TYPES.some((t) => t.id === type.id)) BUILDING_TYPES.push(type)
+for (const [id, model] of designLooks()) {
+  const type = BUILDING_TYPES.find((t) => t.id === id)
+  if (type && !type.modelLive) type.model = model
 }
 
 export const BUILDINGS_BY_ID = new Map([...BUILDING_TYPES, ...PRIZE_TYPES, OVERPASS_TYPE].map((b) => [b.id, b]))

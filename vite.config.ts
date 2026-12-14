@@ -1,11 +1,14 @@
 import { defineConfig } from 'vitest/config'
 import { serviceWorker } from './scripts/serviceWorker.ts'
+import { studioServer } from './scripts/studioServer.ts'
 
 export default defineConfig({
   // Relative paths, so the built game works from any address: a domain's
   // root, a GitHub Pages project folder, or a file server on your own machine.
   base: './',
-  plugins: [serviceWorker()],
+  // studioServer: the Design Studio's save and open (npm run studio), only
+  // while developing; the Studio page (studio.html) isn't part of the build.
+  plugins: [serviceWorker(), studioServer()],
   build: {
     // three.js gets a file of its own: it's most of the download and rarely
     // changes, so after an update players only fetch the game's own code.

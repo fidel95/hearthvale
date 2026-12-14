@@ -136,11 +136,28 @@ flat while idle, with no console errors.
 software, so frame rates there say nothing about a phone's GPU; the game's
 automatic quality steps (quality.ts) handle slow devices.
 
+## Design Studio — `src/game/designParts.test.ts`, `src/studio/Editor.test.ts`
+
+| What | How it's checked |
+|---|---|
+| Every part builds | Each kind is built at its defaults, its smallest and its biggest settings; wall parts stand out of the wall, ground parts stand on the ground |
+| Settings stay valid | `partValues` clamps numbers, refuses unknown colors and choices; every field has a default |
+| Designs are checked before the game uses them | `designProblem` (ids, sizes, prices, part counts); decorations and looks come out as building types; the game's model and footprint tests build every design |
+| Editing | Adding, moving and turning with attached parts, resizing (attached parts stay on their faces), undo and redo (a drag is one step), copy, mirror, delete with what's attached |
+| The starting designs | Valid, every setting kept as the Studio keeps it, and inside their lots |
+| Placement math | Snapping, which face was hit, arrow keys relative to the camera, lot fit, roofs fitting a building |
+
+The Studio itself was checked in a browser: placing on the ground, on walls
+and on tops, dragging, undo, saving and opening; then the saved designs in
+the game (a decoration built from Build → 🌳 Decor, and every Cottage wearing
+a new look).
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |
 |---|---|
-| No gameplay feature calls a remote API | No `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or `sendBeacon` anywhere in the game code |
+| No gameplay feature calls a remote API | No `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` or `sendBeacon` anywhere in the game code (the Design Studio, a tool that saves through the dev server on your own computer, isn't game code) |
+| The Design Studio stays out of the game | Nothing in the game imports `src/studio`; the build has no Studio page |
 | All assets are packaged locally | No remote URLs in the code, styles or page; every model and each texture it references is a file under `public/` |
 | Start and play with the network cut off | `scripts/offline-check.mjs`, in a browser against the production build: every request to another host is blocked and reported, then the browser goes fully offline and the player collects rent and saves |
 | Save and load without a network | The same script saves while offline, reloads, and checks the town is unchanged |

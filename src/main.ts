@@ -24,6 +24,10 @@ function showCrash(error: unknown) {
   document.body.append(box)
 }
 
+// While developing: when the Design Studio (npm run studio) saves a design,
+// start the game again so it's in (scripts/studioServer.ts sends the word).
+if (import.meta.hot) import.meta.hot.on('hearthvale:designs', () => location.reload())
+
 let started = false
 window.addEventListener('error', (e) => !started && showCrash(e.error ?? e.message))
 window.addEventListener('unhandledrejection', (e) => !started && showCrash(e.reason))

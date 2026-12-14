@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hearthvale Studio</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <!-- The Design Studio (npm run studio): make buildings and decorations
+         for Hearthvale from the game's own parts. src/studio/main.ts fills in
+         these areas. Only the dev server serves this page; it isn't part of
+         the built game. -->
+    <div id="studio">
+      <header class="bar"></header>
+      <aside class="library"></aside>
+      <main class="view"><div class="canvas"></div></main>
+      <aside class="side">
+        <section class="outliner"></section>
+        <section class="inspector"></section>
+      </aside>
+    </div>
+    <script type="module" src="/src/studio/main.ts"></script>
+  </body>
+</html>

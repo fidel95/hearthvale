@@ -26,12 +26,13 @@ export function isSharedGeometry(geometry: THREE.BufferGeometry): boolean {
 
 export function loadModel(url: string): Promise<THREE.Object3D> {
   let model = modelCache.get(url)
-  if (!model && url.startsWith(KIT)) {
-    // Built in code with the modelling kit (kit.ts), the first time it's wanted.
-    const name = url.slice(KIT.length)
-    model = Promise.all([import('./kit'), import('./kitModels')]).then(async ([{ Kit }, { KIT_MODELS }]) => {
-      const build = KIT_MODELS[name]
-      if (!build) throw new Error(`No kit model called ${name}`)
+  if (!model && (url.startsWith(KIT) || url.startsWith(DESIGN))) {
+    // Built in code with the modelling kit (kit.ts), the first time it's
+    // wanted: one of ours (kitModels.ts), or a design from the Design Studio
+    // (designParts.ts builds its parts).
+    model = Promise.all([import('./kit'), import('./kitModels'), import('./designParts')]).then(async ([{ Kit }, { KIT_MODELS }, { designBuilder }]) => {
+      const build = url.startsWith(KIT) ? KIT_MODELS[url.slice(KIT.length)] : designBuilder(url.slice(DESIGN.length))
+      if (!build) throw new Error(`No model called ${url}`)
       const kit = new Kit()
       build(kit)
       const built = kit.build()
@@ -110,6 +111,8 @@ export const ownModel = (name: string) => `${import.meta.env.BASE_URL}models/hea
 // They're made at their true size, so they aren't scaled to fit (userData.trueSize).
 const KIT = 'kit:'
 export const kitModel = (name: string) => KIT + name
+// Designs made in the Design Studio are built the same way (designs.ts designModel).
+const DESIGN = 'design:'
 
 // A copy of a model at a given scale, standing where it was modelled (for
 // boats and containers, whose packs model them centered at the waterline or

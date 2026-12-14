@@ -34,6 +34,7 @@ npm run dev      # then open http://localhost:5173
 | Command | Does |
 |---|---|
 | `npm run dev` | Development server with instant reload |
+| `npm run studio` | The Design Studio: make buildings and decorations for the game (below) |
 | `npm test` | Unit tests for the game rules (Vitest) |
 | `npm run test:watch` | Re-run tests as you edit |
 | `npm run typecheck` | TypeScript type check |
@@ -66,6 +67,32 @@ Source: GitHub Actions).
 **Development tip:** add `?speed=60` to the URL (`http://localhost:5173/?speed=60`)
 to make each in-game month last one second, so you can watch a whole tax year in
 12 seconds. It only works in development.
+
+### The Design Studio
+
+`npm run studio` opens a model maker for the game: build a house, a shop or a
+decoration from the game's own parts, lit the way the game lights it, and save
+it into the game. It runs on the development server only and isn't part of the
+published game.
+
+1. **Start** from one of the starting designs (a cottage, a café, a town house,
+   a park, a reading nook) or an empty lot: 📂 New / Open.
+2. **Add parts:** pick one on the left, then click on the lot. Windows, doors,
+   awnings and signs go on walls, facing out; a roof dropped on a building
+   fits it. Shift-click puts down more of the same.
+3. **Change it:** click a part to select it and drag it to move it. Its size,
+   colors and copies in a row (Repeat) are on the right. Whatever you put on a
+   part is attached to it and moves, turns and copies with it.
+4. **Check it:** ☀️ 🌇 🌙 change the light, 👁 Game look shows it exactly as
+   the game draws it, and Next door stands a game building beside it for size.
+5. **Use it:** click an empty spot, then under *In the game* choose *A new
+   decoration to build* (its price, level and how much happier it makes homes
+   nearby) or *A new look for a building*. 💾 Save writes
+   `src/data/designs/<name>.json`, and an open game reloads with it. Commit the
+   file to keep it; delete it (in New / Open) to take it out again.
+
+Press **?** in the Studio for its keys (⌘Z undo, ⌘D copy, R turn, Delete,
+arrows to nudge, G to grab, F to zoom to it, 1 / 3 / 7 / 0 for views).
 
 ## How to play
 

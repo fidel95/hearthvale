@@ -20,7 +20,19 @@ describe('Offline', () => {
 
   it('never calls a remote API: no network requests in the game code', () => {
     for (const [file, text] of Object.entries(source)) {
+      // The Design Studio (src/studio) saves designs through the dev server on
+      // your own computer; it's a tool for making the game, not part of it.
+      if (file.startsWith('/src/studio/')) continue
       expect(text, file).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/)
+    }
+  })
+
+  it('leaves the Design Studio out of the game', () => {
+    // Only the dev server serves studio.html; the built game is index.html,
+    // and nothing in the game imports the Studio.
+    for (const [file, text] of Object.entries(source)) {
+      if (file.startsWith('/src/studio/')) continue
+      expect(text, file).not.toMatch(/from ['"][./]*studio\//)
     }
   })
 
@@ -32,8 +44,8 @@ describe('Offline', () => {
 
   it('packages every model and texture locally', () => {
     for (const t of BUILDING_TYPES) {
-      // Models made in code (kit:) are part of the game's own scripts.
-      if (!t.model || t.model.startsWith('kit:')) continue
+      // Models made in code (kit:, and Design Studio designs) are part of the game's own scripts.
+      if (!t.model || t.model.startsWith('kit:') || t.model.startsWith('design:')) continue
       expect(t.model).not.toMatch(/:\/\//)
       expect(publicFiles, t.id).toContain('/public/' + t.model.replace(/^\//, ''))
     }

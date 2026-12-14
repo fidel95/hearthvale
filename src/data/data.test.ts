@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { BUILDINGS_BY_ID, BUILDING_TYPES, PRIZE_TYPES } from '../game/buildings'
 import { Kit } from '../game/kit'
 import { KIT_MODELS } from '../game/kitModels'
+import { designBuilder } from '../game/designParts'
 import { CROP_TYPES } from '../game/crops'
 import { MATERIALS } from '../game/items'
 import { ACHIEVEMENTS, QUESTS } from '../game/quests'
@@ -69,15 +70,18 @@ describe('catalogs', () => {
     const files = new Set(Object.keys(import.meta.glob('/public/models/**/*.glb')))
     for (const b of [...BUILDING_TYPES, ...PRIZE_TYPES]) {
       if (b.model?.startsWith('kit:')) expect(KIT_MODELS[b.model.slice(4)], b.model).toBeTypeOf('function')
+      // A Design Studio design (src/data/designs/) that's really there.
+      else if (b.model?.startsWith('design:')) expect(designBuilder(b.model.slice(7)), b.model).toBeTypeOf('function')
       else if (b.model) expect(files.has(`/public${b.model}`), b.model).toBe(true)
     }
   })
 
-  it('build every code-made model (kitModels.ts) inside its footprint', () => {
+  it('build every code-made model (kitModels.ts, and Design Studio designs) inside its footprint', () => {
     for (const b of [...BUILDING_TYPES, ...PRIZE_TYPES]) {
-      if (!b.model?.startsWith('kit:')) continue
+      const build = b.model?.startsWith('kit:') ? KIT_MODELS[b.model.slice(4)] : b.model?.startsWith('design:') ? designBuilder(b.model.slice(7)) : null
+      if (!build) continue
       const kit = new Kit()
-      KIT_MODELS[b.model.slice(4)](kit)
+      build(kit)
       const model = kit.build()
       // Every part merged: one mesh per finish, with real geometry.
       expect(model.children.length, b.id).toBeGreaterThan(0)

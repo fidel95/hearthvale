@@ -73,6 +73,28 @@ export class Kit {
   // Parts out over the sea (offshore), kept apart from the building on the shore.
   private seaParts: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [], window: [] }
   private atSea = false
+  // Where the parts being drawn go (within): a move, turn and size, or null
+  // for "right where the numbers say".
+  private frame: THREE.Matrix4 | null = null
+
+  // Draw the parts in `draw` somewhere else: everything it makes is moved to
+  // (x, y, z), turned `turn` radians about the vertical (like a building
+  // turned on its tile) and made `scale` times the size. The Design Studio
+  // builds each part of a design this way, at the spot it was placed.
+  // A within can sit inside another: the moves add up.
+  within(x: number, y: number, z: number, turn: number, draw: () => void, scale = 1) {
+    const outer = this.frame
+    // One matrix holds the size, the turn and the move together.
+    const here = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, turn), new THREE.Vector3(scale, scale, scale))
+    // Inside another frame: first this frame's move, then the outer one's.
+    this.frame = outer ? outer.clone().multiply(here) : here
+    try {
+      draw()
+    } finally {
+      // Back to the outer frame, even if draw() failed.
+      this.frame = outer
+    }
+  }
 
   // Build the parts that stand out over the water (a pier's jetty, a marina's
   // pontoons): everything drawn inside `draw` goes in a group of its own,
@@ -503,6 +525,10 @@ export class Kit {
   private place(g: THREE.BufferGeometry, x: number, y: number, z: number, color: Paint, o: PartOptions, turn = true) {
     if (turn && o.ry) g.rotateY(o.ry)
     g.translate(x, y, z)
+    // Inside within(): moved, turned and sized as a whole. (applyMatrix4 also
+    // turns the normals, the directions the faces point, so light still
+    // falls on them the right way.)
+    if (this.frame) g.applyMatrix4(this.frame)
     let geo = g.index ? g.toNonIndexed() : g
     if (geo !== g) g.dispose()
     for (const name of Object.keys(geo.attributes)) if (name !== 'position' && name !== 'normal') geo.deleteAttribute(name)
