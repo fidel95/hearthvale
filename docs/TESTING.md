@@ -242,7 +242,8 @@ again", and Update now applied straight away.
 | At most 4 bones per point | Every part has one set of bones (`JOINTS_0`) and no second (`JOINTS_1`, `WEIGHTS_1`) |
 | Solid, outsides only | Every material is opaque with full alpha and one-sided (Blender read the pack as see-through: the animals were invisible but for their shadows) |
 | Loaded only when a pen needs them | `packAnimalsFor`: nothing for a town without pens or with only a coop; a pig pen wants the pig, a cow pasture the cow and the horse, a sheep meadow the sheep and the dog; two pig pens still want one pig |
-| Every model file is packed | Each `.glb` under `public/models` says it needs meshopt and quantization; the Kenney kits' models link to their `Textures/colormap.png` rather than carrying a copy |
+| Every model file is packed | Each `.glb` under `public/models` says it needs meshopt and quantization; the kits' models (Kenney's and ours) link to a picture in their folder's `Textures/` that's there, rather than carrying a copy |
+| Our own models share one palette | All 48 in `hearthvale/` link to `Textures/palette.png`, a 512 × 512 PNG. Putting back one model with its own copy fails two tests. Rebuilt with `npm run models`, every model measures exactly as before (box, corners, triangles), and the palette is byte for byte the copy the models carried |
 | They all load and unpack | Every file loads with the game's loader (`createModelLoader`) and, after `unpackVertices`, has only plain decimals (bone numbers aside) and a real, finite size |
 | Unpacking moves nothing | For a house, a car, our own school, a tree, a person, an animal and a Polyfork machine, every corner is where it was before unpacking, to 0.00001 |
 | Why unpack at all | Moving a packed car body 1.5 along wraps most corners round (past 1 they come back from −1); unpacked, every corner lands where it should. Turning `unpackVertices` off fails 5 tests (merging and mesh parts among them) |

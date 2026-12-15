@@ -985,7 +985,7 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   numbers, each a 4-byte decimal. `npm run compress-models` rounds them to
   small whole numbers (*quantization*: 2 bytes for a corner instead of 4,
   1 for a color) and squeezes the lists (*meshopt*), so every model went from
-  18.7 MB to 5.2 MB. But some of the game's code moves corners in place, and
+  17.8 MB to 4.9 MB. But some of the game's code moves corners in place, and
   a rounded corner can only be from −1 to 1: move it 1.5 and it wraps round
   like an odometer. So the loader turns each list back into plain decimals
   as it arrives (`unpackVertices`). Small to download, the same once loaded.
@@ -994,6 +994,12 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   numbers, so they'll be fine". The tests in `packedModels.test.ts` run each
   of them on the real packed files, and one showed the guess was wrong:
   merging failed until the models were unpacked.
+- **When a tool can't do it, make its output easy to fix.** Blender's `.glb`
+  export can't link to a picture file, so each of our 48 models carried its
+  own copy of the palette. But it copies a picture file byte for byte. So
+  `hv.py` saves the palette as a file first, and the packing step that runs
+  after Blender (`compress-models.mjs`) can tell, by fingerprint, that each
+  copy is that file, and swap it for a link: 0.54 MB less.
 - **A package's defaults ship everything.** `import '@fontsource-variable/fredoka'`
   declared all three of the font's files, hebrew too, and the build shipped
   them all. Declaring the one file the game needs (`src/font.css`) is a few
@@ -1029,6 +1035,12 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
    `src/data/quests.json` and run `npx vitest run src/tests/font.test.ts`.
    Which letters does it name, and why not the ó? (Look up U+00F3 in the
    latin range in `font.css`.) Then undo it.
+7. Retint the town: in `assets-src/blender/hv.py`, change `'roofred'` in
+   `COLORS` to another color, run `npm run models -- school` (it needs
+   Blender) and start the game. The school's roof changes; what else does,
+   though only the school was rebuilt? (Search `assets-src/blender/models/`
+   for `roofred`.) Undo it with
+   `git checkout assets-src/blender/hv.py public/models/hearthvale/`.
 
 ---
 

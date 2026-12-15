@@ -5,7 +5,9 @@
 # - One shared palette texture (palette.png, a grid of color swatches). Every
 #   surface samples one swatch, so a whole building is one material and draws
 #   in one go, like Kenney's colormap.png. The palette starts with Kenney's
-#   City Kit colors, so our walls and roofs match theirs.
+#   City Kit colors, so our walls and roofs match theirs. It's saved next to
+#   the models (public/models/hearthvale/Textures/palette.png), and every
+#   model links to that one file.
 # - Chunky shapes with softly bevelled edges, dark trim bands, roofs that
 #   overhang, windows in dark frames with blue glass.
 # - Sizes in tiles: a 3×3 building is about 2.7 wide. Blender's Z is up, and
@@ -14,12 +16,17 @@
 # Every helper takes positions as the center of the part's base (x, y, z).
 
 import math
+import os
 
 import bmesh
 import bpy
 
-# ---- The palette: name → color. Each gets a swatch (16 across, 4 down) with
+# ---- The palette: name → color. Each gets a swatch (16 across, 8 down) with
 # a gentle light-to-dark gradient from top to bottom, like Kenney's.
+# Add new colors at the end, and change one only to retint it everywhere:
+# every model links to the one palette.png and picks its colors by where the
+# swatches sit, so moving a color would repaint models built before (if you
+# must, rebuild them all: npm run models).
 COLORS = {
     # Kenney City Kit (Commercial) colors
     'green': '#61cb8b', 'yellow': '#ffc044', 'orange': '#ff7e44', 'red': '#cf534f',
@@ -53,12 +60,15 @@ def _rgb(hex_color):
     return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
 
 
-def palette_image():
-    """The palette as a Blender image (packed, so it goes into each .glb)."""
-    image = bpy.data.images.get('hearthvale-palette')
-    if image:
-        return image
-    image = bpy.data.images.new('hearthvale-palette', SIZE, SIZE, alpha=False)
+# The palette's file, next to the models it colors (as each Kenney kit keeps
+# its Textures/colormap.png). Drawn and saved once per build.
+PALETTE_FILE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'models', 'hearthvale', 'Textures', 'palette.png'))
+_palette_saved = False
+
+
+def _save_palette():
+    """Draw the palette's swatches into a new picture and save it as PALETTE_FILE."""
+    drawing = bpy.data.images.new('hearthvale-palette-drawing', SIZE, SIZE, alpha=False)
     sw, sh = SIZE // COLS, SIZE // ROWS
     pixels = [0.0] * (SIZE * SIZE * 4)
     for i, name in enumerate(NAMES):
@@ -73,8 +83,34 @@ def palette_image():
             for x in range(col * sw, (col + 1) * sw):
                 j = (yy * SIZE + x) * 4
                 pixels[j:j + 4] = px
-    image.pixels = pixels
-    image.pack()
+    drawing.pixels = pixels
+    os.makedirs(os.path.dirname(PALETTE_FILE), exist_ok=True)
+    drawing.filepath_raw = PALETTE_FILE
+    drawing.file_format = 'PNG'
+    drawing.save()
+    bpy.data.images.remove(drawing)
+
+
+def palette_image():
+    """The palette as a Blender image, read from its file (palette.png).
+
+    Blender's .glb export still puts a copy of the picture inside each model:
+    it can only link to a picture file when it writes a .gltf. But a picture
+    read from a file goes in byte for byte, so the packing step after the
+    build (scripts/compress-models.mjs, which `npm run models` runs) finds
+    each copy is the same as Textures/palette.png and swaps it for a link.
+    """
+    global _palette_saved
+    image = bpy.data.images.get('hearthvale-palette')
+    if image:
+        return image
+    # Each model starts from an empty scene (reset), so the picture is read
+    # again for each one; the file itself is only drawn once.
+    if not _palette_saved:
+        _save_palette()
+        _palette_saved = True
+    image = bpy.data.images.load(PALETTE_FILE)
+    image.name = 'hearthvale-palette'
     return image
 
 

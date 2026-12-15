@@ -449,7 +449,7 @@ player's first visit, used or not. So a model file has to earn its place:
   a small whole number (*quantization*: a corner 14 bits, a palette spot 12,
   a color 8, a facing an 8-bit direction) and squeezes the lists the way
   meshopt does, which also lets the download's gzip squeeze them further. All
-  182 files went from 18.7 MB to 5.2 MB, and a first visit from 19.4 MB to
+  182 files went from 17.8 MB to 4.9 MB, and a first visit from 19.4 MB to
   6.6 MB. Kenney's models keep their kit's shared `Textures/colormap.png` as
   a separate file (gltf-transform would put a copy inside every model, so the
   script takes it out and writes the link back). `npm run models` packs what
@@ -474,6 +474,20 @@ player's first visit, used or not. So a model file has to earn its place:
   - `createModelLoader()` is the one place a loader is made: it has the
     meshopt decoder, without which a packed file won't load. Tests use it too
     (`src/tests/modelFiles.ts`).
+- **Our own models share one palette file.** Every model built in Blender
+  (`assets-src/blender`) is painted from the same 512 × 512 palette, and each
+  of the 48 files used to carry its own 12 kB copy. Blender's `.glb` export
+  can't link to a picture file (only its `.gltf` export can), but it copies
+  a picture read from a file byte for byte. So `palette_image` (hv.py) draws
+  the palette once per build and saves it as
+  `public/models/hearthvale/Textures/palette.png`, each model reads that file,
+  and the packing step `npm run models` runs (compress-models.mjs) swaps
+  every copy that matches a file in its folder's `Textures/` for a link to
+  it, as Kenney's kits link to their `colormap.png`. 0.57 MB less to
+  download. Rebuilt this way, every model has the same corners, triangles
+  and palette as before. Because all of them read the one file, a color
+  changed in `COLORS` retints every model at once, and a new color must go
+  at the end (the models find colors by where the swatches sit).
 - **The font: only the letters the game uses.** The `@fontsource-variable/fredoka`
   package splits Fredoka into three files (latin, latin-ext and hebrew), and
   importing the package declares all three, so the build made all three and

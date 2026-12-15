@@ -16,6 +16,10 @@ import { cornersOf, glbJson, loadModelFile, MODEL_PATHS, modelBytes, trianglesOf
 
 const file = (name: string) => `/public/models/${name}.glb`
 
+// The kits' shared pictures (each folder's Textures/), read only when asked
+// for, as "data: URLs" like the models (src/tests/modelFiles.ts).
+const PICTURES = import.meta.glob<string>('/public/models/*/Textures/*.png', { query: '?url&inline', import: 'default' })
+
 // A model file, loaded and unpacked as the game does.
 async function unpacked(name: string) {
   const gltf = await loadModelFile(file(name))
@@ -44,17 +48,37 @@ describe('the model files', () => {
   })
 
   it("keep a kit's shared palette as its own file, not a copy inside every model", async () => {
-    // The folders with a Textures/ folder: Kenney's kits, each painted from one picture.
-    const kits = new Set(Object.keys(import.meta.glob('/public/models/*/Textures/*.png')).map((p) => p.split('/')[3]))
+    // The folders with a Textures/ folder: Kenney's kits and our own models,
+    // each kit painted from one picture there.
+    const pictureFiles = Object.keys(PICTURES)
+    const kits = new Set(pictureFiles.map((p) => p.split('/')[3]))
+    expect(kits).toContain('hearthvale')
     let pictures = 0
     for (const path of MODEL_PATHS.filter((p) => kits.has(p.split('/')[3]))) {
+      const folder = path.slice(0, path.lastIndexOf('/') + 1)
       for (const image of glbJson(await modelBytes(path)).images ?? []) {
-        expect(image.uri, path).toBe('Textures/colormap.png')
+        // A link to a picture file in the same folder, which is there.
+        expect(pictureFiles, path).toContain(folder + image.uri)
         expect(image.bufferView, path).toBeUndefined()
         pictures++
       }
     }
-    expect(pictures).toBeGreaterThan(50)
+    expect(pictures).toBeGreaterThan(100)
+  })
+
+  it('our own models all link to one palette, a 512 × 512 picture', async () => {
+    // Blender saves it (palette_image in assets-src/blender/hv.py), and the
+    // packing turns each model's copy into a link (compress-models.mjs).
+    const ours = MODEL_PATHS.filter((p) => p.startsWith('/public/models/hearthvale/'))
+    expect(ours.length).toBeGreaterThan(40)
+    for (const path of ours) expect(glbJson(await modelBytes(path)).images, path).toEqual([{ name: 'palette', uri: 'Textures/palette.png' }])
+    // A PNG file starts with 8 fixed bytes, then its header (IHDR) gives the
+    // width and the height, 4 bytes each, from byte 16.
+    const dataUrl = await PICTURES['/public/models/hearthvale/Textures/palette.png']()
+    const png = Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0))
+    expect([...png.subarray(1, 4)].map((c) => String.fromCharCode(c)).join('')).toBe('PNG')
+    const header = new DataView(png.buffer)
+    expect([header.getUint32(16), header.getUint32(20)]).toEqual([512, 512])
   })
 
   it('all load, and unpack into plain, finite numbers', async () => {

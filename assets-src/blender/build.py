@@ -1,5 +1,6 @@
 # Builds Hearthvale's own models: each script in models/ makes one building
-# with the kit in hv.py, and this writes it to public/models/hearthvale/.
+# with the kit in hv.py, and this writes it to public/models/hearthvale/
+# (with the palette they all share, Textures/palette.png).
 #
 #   npm run models                 every model
 #   npm run models -- town-hall    just these

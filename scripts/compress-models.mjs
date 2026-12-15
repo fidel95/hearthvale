@@ -19,6 +19,10 @@
 //    neighbouring corners have similar numbers, so it stores the small
 //    differences between them, which take far fewer bytes. Corners are put
 //    in the order that packs best first ("reorder").
+// 3. Keeps a picture that many models share as one file of its own, which
+//    each model links to: Kenney's Textures/colormap.png stays linked, and a
+//    copy inside a model that's the same as a file in its folder's Textures/
+//    (our own models' palette.png) becomes a link to it.
 //
 // three.js unpacks both as it loads a model (the meshopt decoder in
 // modelLoading.ts), and the game then turns the whole numbers back into
@@ -33,8 +37,9 @@
 // Usage:
 //   npm run compress-models                 every model under public/models
 //   npm run compress-models -- <folder|file> only those
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Logger, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
@@ -81,23 +86,50 @@ async function pack(io, file) {
   // surfaces face to 8 (stored as two angles, "octahedral"), as gltfpack
   // (meshopt's own tool) does by default.
   await document.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }))
-  // Some pictures are files of their own, shared by a whole kit (Kenney's
-  // Textures/colormap.png). gltf-transform would copy the picture into every
-  // .glb; instead we leave it out and point back at the shared file, as the
-  // model did before.
   const textures = document.getRoot().listTextures()
+  // A picture inside the model that's the very same, byte for byte, as a
+  // picture file in its folder's Textures/ becomes a link to that file. Our
+  // own models need this: Blender puts a copy of Textures/palette.png into
+  // every .glb it writes (see palette_image in assets-src/blender/hv.py).
+  const shared = sharedPictures(dirname(file))
+  for (const texture of textures) {
+    const image = texture.getImage()
+    if (texture.getURI() || !image) continue // a link already, or no picture
+    const link = shared.get(fingerprint(image))
+    if (link) texture.setURI(link)
+  }
+  // Pictures that are files of their own, shared by a whole kit (Kenney's
+  // Textures/colormap.png, our palette.png): gltf-transform would copy the
+  // picture into every .glb, so we leave it out and write the link back.
   const uris = textures.map((texture) => texture.getURI())
   for (const texture of textures) if (texture.getURI()) texture.setImage(null)
   const packed = Buffer.from(await io.writeBinary(document))
   const json = glbJson(packed)
   uris.forEach((uri, i) => {
-    if (!uri) return // a picture kept inside the file (our own models' palettes)
+    if (!uri) return // a picture of the model's own, kept inside the file
     json.images[i].uri = uri
     delete json.images[i].mimeType // (only needed for a picture inside the file)
   })
   const bytes = withJson(packed, json)
   writeFileSync(file, bytes)
   return { before, after: bytes.length }
+}
+
+// The picture files in a model folder's Textures/, by fingerprint:
+// fingerprint → 'Textures/name.png'.
+function sharedPictures(folder) {
+  const shared = new Map()
+  const pictures = join(folder, 'Textures')
+  if (!existsSync(pictures)) return shared
+  for (const name of readdirSync(pictures)) shared.set(fingerprint(readFileSync(join(pictures, name))), `Textures/${name}`)
+  return shared
+}
+
+// A short text worked out from some bytes (SHA-256): the same bytes always
+// give the same text, and different bytes, in practice, never do. So two
+// pictures are the same if their fingerprints are.
+function fingerprint(bytes) {
+  return createHash('sha256').update(bytes).digest('hex')
 }
 
 // Every .glb in a folder and the folders inside it.
