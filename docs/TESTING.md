@@ -231,16 +231,24 @@ after the next change, fully visible, and didn't repeat a moment later;
 or Later; once storage worked again the next autosave said "Saving works
 again", and Update now applied straight away.
 
-## Models and download size — `src/game/farm.test.ts`
+## Models and download size — `src/game/farm.test.ts`, `src/game/animals.test.ts`
 
 | Plan item | How it's checked |
 |---|---|
 | The tractor's wheels roll the right way | For the kit's wheel (axle along x, model turned a quarter), the stand-in's four wheels (axles along z) and a parked tractor (turned too): turning each wheel its "forward" way moves the spot touching the ground backward, as a rolling wheel does. Flipping the rule fails all three tests |
 | Each wheel's size is measured | The kit's back wheel comes out 0.438 × 0.24 across its middle; the stand-in's 0.13 and 0.07 × 1.3 |
+| Farm animals are `.glb`, no `.fbx` left | The five files are there and no `.fbx` is; nothing in the game's code mentions the FBX loader |
+| They keep what the game plays | Idle for all, WalkSlow for the cow and the horse, named plainly (read from each file's JSON) |
+| At most 4 bones per point | Every part has one set of bones (`JOINTS_0`) and no second (`JOINTS_1`, `WEIGHTS_1`) |
+| Solid, outsides only | Every material is opaque with full alpha and one-sided (Blender read the pack as see-through: the animals were invisible but for their shadows) |
+| Loaded only when a pen needs them | `packAnimalsFor`: nothing for a town without pens or with only a coop; a pig pen wants the pig, a cow pasture the cow and the horse, a sheep meadow the sheep and the dog; two pig pens still want one pig |
 
 **In the game:** the tractor drives out of its shed and across the fields as
 the Car Kit's green tractor, wheels turning; the 26 spare suburban models are
-no longer in the build (182 model files, not 208).
+no longer in the build (182 model files, not 208). The farm animals look as
+before (colors, size, head first when they walk; cows and the horse walk,
+the rest idle and graze), and a new town loads none of them until a pen is
+placed (the Network tab shows no `animals/` file before).
 
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 

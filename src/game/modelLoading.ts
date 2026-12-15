@@ -59,6 +59,24 @@ export function loadModel(url: string): Promise<THREE.Object3D> {
   return model
 }
 
+// A model with its animations (the farm animals): loaded by the same loader,
+// but not shaded in its corners like the rest (its corners move as it does).
+// The caller copies it with SkeletonUtils.clone, bones and all, so the copies
+// move on their own.
+export interface AnimatedModel {
+  scene: THREE.Object3D
+  animations: THREE.AnimationClip[]
+}
+const animatedCache = new Map<string, Promise<AnimatedModel>>()
+export function loadAnimatedModel(url: string): Promise<AnimatedModel> {
+  let model = animatedCache.get(url)
+  if (!model) {
+    model = loader.loadAsync(url).then((gltf) => ({ scene: gltf.scene, animations: gltf.animations }))
+    animatedCache.set(url, model)
+  }
+  return model
+}
+
 // A model with its parts squashed together: one mesh per material, in the
 // model's own coordinates. Its parts can't move on their own any more (the
 // Car Kit's wheels never do), but it's drawn with one draw call per

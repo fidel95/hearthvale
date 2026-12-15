@@ -217,3 +217,4 @@ with rewards; counts never go below 0; saved.
 |---|---|---|
 | Only what's shown is downloaded | ✅ | Spare Kenney models live in `assets-src/spare-models/`, outside the game's files: 1.5 MB less on a first visit |
 | A real farm tractor | ✅ | The Car Kit's tractor with a front loader; its wheels turn as it drives (`farmModels.ts`, `TractorView.ts`) |
+| Farm animals as glTF, loaded when needed | ✅ | `.fbx` turned into `.glb` (`assets-src/blender/animals.py`): 3.1 MB to 0.8 MB, no FBX loader, a farm's draw calls about 1,400 to 330; each loads once a pen needs it (`AnimalView.ts`) |

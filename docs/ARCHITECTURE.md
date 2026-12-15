@@ -416,6 +416,18 @@ player's first visit, used or not. So a model file has to earn its place:
   shape, and the right way round is the one that rolls the tractor toward its
   front. So the kit's wheels (axles along x, in a model turned a quarter) and
   the stand-in's (axles along z) both come out right.
+- **Farm animals are glTF too.** Quaternius's pack came as `.fbx`;
+  `assets-src/blender/animals.py` turns each into a `.glb` (run it with
+  Blender, see the top of the file), keeping only the Idle and WalkSlow
+  animations, at most 4 bones per point, and the colors three.js's FBX loader
+  gave them. So the game has no FBX loader (52 kB less script) and the files
+  are a quarter the size (3.1 MB to 0.8 MB). It was faster to draw too: the FBX
+  loader cut each animal into a piece per run of faces of one color (106 for a
+  cow, each a draw call, twice over with its shadow); a glTF animal is one
+  piece per color (a farm with all four pens: about 1,400 draw calls to 330).
+  `loadAnimatedModel` (modelLoading.ts) loads them with the shared loader and
+  keeps their animations; AnimalView asks for each animal only once a pen in
+  the town needs it (`packAnimalsFor`: the pen's own animal and its companion).
 
 ## Farming: a state machine with no stored state
 

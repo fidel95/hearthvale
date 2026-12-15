@@ -966,6 +966,15 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
   player its size. Spares belong outside `public/`, a copy away from use.
+- **A file format can cost frames, not just bytes.** The farm animals came
+  as `.fbx`. Three.js's FBX loader cut each into a piece for every run of
+  faces of one color (106 for a cow), and every piece is a draw call, twice
+  with its shadow. As `.glb` (made by `assets-src/blender/animals.py`), each
+  animal is one piece per color: a farm went from about 1,400 draw calls to
+  330, and the game dropped the FBX loader (52 kB) and 2.3 MB of files.
+- **Load what's needed, when it's needed.** AnimalView asks for an animal's
+  file only once a pen in the town needs it (`packAnimalsFor`), so a town
+  without a pig pen never loads the pig.
 - **Measure, don't remember.** Which way a wheel turns depends on how its
   model was built (the kit's axles run along x, the stand-in's along z), so
   `tractorWheel` works it out from the shape and from which way rolls the
@@ -977,6 +986,14 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 1. Give the farm a second tractor: download Kenney's Car Kit (kenney.nl,
    CC0), copy its plain `tractor.glb` into `public/models/cars/`, and pick
    one of the two tractors by the shed's id. Do its wheels need any new code?
+2. Count the pieces yourself: in the browser console of the dev build, run
+   `hearthvale.renderer.info.render.calls` with a farm on screen, then hide
+   the animals (`hearthvale.animalView.setVisible(false)`) and run it again.
+   How many draw calls does each animal cost?
+3. Add an animal: download Quaternius's Farm Animals pack (CC0, the link is
+   in `public/models/animals/License.txt`). If it has one the game doesn't
+   use yet, convert it with `animals.py` and add it to `PACK` in
+   `AnimalView.ts`. Which test tells you whether its animations came through?
 
 ---
 

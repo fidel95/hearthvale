@@ -12,3 +12,10 @@ https://creativecommons.org/publicdomain/zero/1.0/
 Credit not necessary, but if you want to credit me, you can write it like this:
 Farm Animals Pack was created by Quaternius
 https://www.patreon.com/quaternius
+
+-------------------------------------------------------
+Hearthvale's copies: the pack's Cow, Horse, Pig, Pug and Sheep .fbx files,
+turned into .glb by assets-src/blender/animals.py (only the Idle and
+WalkSlow animations kept, at most 4 bones per point, colors unchanged).
+The original .fbx files are in the game's git history, and in the pack at
+https://quaternius.com/packs/farmanimal.html

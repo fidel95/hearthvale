@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { sizeOf, type City, type PlacedBuilding } from './City'
 import { footprintCenter } from './grid'
-import { FBXLoader } from 'three/addons/loaders/FBXLoader.js'
+import { loadAnimatedModel } from './modelLoading'
 import { modelCopy } from './models'
 import { turnToward } from './motion'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
@@ -13,9 +13,11 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
 //
 // Pigs, sheep, cows, the horse and the dog are Quaternius's Farm Animals
 // (CC0), with their idle and walk animations; chickens (which the pack
-// doesn't have) and anyone still loading are simple shapes.
+// doesn't have) and anyone still loading are simple shapes. Each animal's
+// file is only loaded once a pen that needs it is in the town (packAnimalsFor):
+// a town without a pig pen never loads the pig.
 
-type Kind = 'chicken' | 'pig' | 'sheep' | 'cow' | 'horse' | 'dog'
+export type Kind = 'chicken' | 'pig' | 'sheep' | 'cow' | 'horse' | 'dog'
 
 // The pack's animal for each kind, and how long it is from nose to tail.
 const PACK: Partial<Record<Kind, { file: string; length: number }>> = {
@@ -27,11 +29,43 @@ const PACK: Partial<Record<Kind, { file: string; length: number }>> = {
 }
 // Companions: one per pen of these kinds.
 const COMPANION: Partial<Record<string, Kind>> = { 'cow-pasture': 'horse', 'sheep-meadow': 'dog' }
-const animalFile = (name: string) => `${import.meta.env.BASE_URL}models/animals/${name}.fbx`
+// The pack came as .fbx files; assets-src/blender/animals.py turned them into
+// .glb, which load like every other model (so the game needs no FBX loader).
+const animalFile = (name: string) => `${import.meta.env.BASE_URL}models/animals/${name}.glb`
 // Chickens are a separate model (Chicken by jeremy, CC-BY), facing -x.
 const CHICKEN_URL = `${import.meta.env.BASE_URL}models/farm/chicken.glb`
 const CHICKEN_SCALE = 0.2 / 190 // about 0.2 tall
-const loaded = new Map<Kind, { model: THREE.Group; clips: THREE.AnimationClip[]; scale: number }>()
+const loaded = new Map<Kind, { model: THREE.Object3D; clips: THREE.AnimationClip[]; scale: number }>()
+
+// The pack animals a town's pens need: each pen's own kind, and its
+// companion (the cow pasture's horse, the sheep meadow's dog). Chickens
+// aren't from the pack, so they're never on the list.
+export function packAnimalsFor(pens: Iterable<{ id: string; animals?: { kind: Kind } }>): Set<Kind> {
+  const kinds = new Set<Kind>()
+  for (const pen of pens) {
+    if (!pen.animals) continue
+    for (const kind of [pen.animals.kind, COMPANION[pen.id]]) if (kind && PACK[kind]) kinds.add(kind)
+  }
+  return kinds
+}
+
+// Loads one pack animal (once, however many pens ask) and measures it to
+// its length. Resolves either way: if it can't load, a simple one stands in.
+const loads = new Map<Kind, Promise<void>>()
+function loadPackAnimal(kind: Kind): Promise<void> {
+  let load = loads.get(kind)
+  if (!load) {
+    const { file, length } = PACK[kind]!
+    load = loadAnimatedModel(animalFile(file))
+      .then(({ scene, animations }) => {
+        const size = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3())
+        loaded.set(kind, { model: scene, clips: animations, scale: length / Math.max(0.001, size.z) })
+      })
+      .catch((err) => console.warn(`Couldn't load the ${kind}; a simple one stands in`, err))
+    loads.set(kind, load)
+  }
+  return load
+}
 
 const materials = new Map<string, THREE.MeshLambertMaterial>()
 const material = (color: string) => {
@@ -154,6 +188,7 @@ export class AnimalView {
   private dirty = true
   private visible = true
   private time = 0
+  private asked = new Set<Kind>() // pack animals this view has asked for
 
   constructor(scene: THREE.Scene, city: City) {
     this.scene = scene
@@ -161,18 +196,16 @@ export class AnimalView {
     city.onChange((e) => {
       if (['added', 'removed', 'moved', 'finished', 'stored', 'restored'].includes(e.kind)) this.dirty = true
     })
-    // Load the pack once; then the herds are worked out again with it.
-    const loader = new FBXLoader()
-    for (const kind of Object.keys(PACK) as Kind[]) {
-      const { file, length } = PACK[kind]!
-      loader
-        .loadAsync(animalFile(file))
-        .then((model) => {
-          const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3())
-          loaded.set(kind, { model, clips: model.animations, scale: length / Math.max(0.001, size.z) })
-          this.dirty = true
-        })
-        .catch((err) => console.warn(`Couldn't load the ${kind}; a simple one stands in`, err))
+  }
+
+  // Start loading the pack animals the town's pens need (a pen still being
+  // built counts, so they're usually in by the time it opens); once each
+  // arrives, the herds are worked out again with it.
+  private loadWhatPensNeed() {
+    for (const kind of packAnimalsFor([...this.city.all()].map((pen) => pen.type))) {
+      if (this.asked.has(kind)) continue
+      this.asked.add(kind)
+      void loadPackAnimal(kind).then(() => (this.dirty = true))
     }
   }
 
@@ -200,6 +233,7 @@ export class AnimalView {
   private replan() {
     this.dirty = false
     this.clear()
+    this.loadWhatPensNeed()
     for (const pen of this.city.all()) {
       const herd = pen.type.animals
       if (!herd || !this.city.isBuilt(pen)) continue
@@ -254,14 +288,14 @@ export class AnimalView {
   // otherwise their idle, which has them look about and graze.
   private animate(a: Animal, eating: boolean, dt: number) {
     if (!a.mixer) return
-    const want = !eating && a.clips.some((c) => c.name.endsWith('|WalkSlow')) ? 'WalkSlow' : 'Idle'
+    const want = !eating && THREE.AnimationClip.findByName(a.clips, 'WalkSlow') ? 'WalkSlow' : 'Idle'
     if (a.clip !== want) {
-      const clip = a.clips.find((c) => c.name.endsWith(`|${want}`))
+      const clip = THREE.AnimationClip.findByName(a.clips, want)
       if (clip) {
         const action = a.mixer.clipAction(clip)
         action.reset().play()
         if (a.clip) {
-          const before = a.clips.find((c) => c.name.endsWith(`|${a.clip}`))
+          const before = THREE.AnimationClip.findByName(a.clips, a.clip)
           if (before) a.mixer.clipAction(before).crossFadeTo(action, 0.3, false)
         } else action.time = Math.random() * clip.duration
         a.clip = want
