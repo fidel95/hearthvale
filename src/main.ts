@@ -1,4 +1,5 @@
-import '@fontsource-variable/fredoka'
+// The font: only the file with the letters the game uses (see font.css).
+import './font.css'
 import './style.css'
 import { Game } from './game/Game'
 import { clearOfflineCopy, registerServiceWorker } from './serviceWorker'

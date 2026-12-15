@@ -24,5 +24,10 @@ export default defineConfig({
     // Unit tests cover the game rules (City, Taxes, tax math), which don't
     // need a browser, so they run in plain Node.
     environment: 'node',
+    // Vitest hands tests every .css file as an empty text unless it's listed
+    // here. The game's own are, so tests can read them: font.test.ts checks
+    // the font and every character the styles show, offlinePlay.test.ts
+    // that no style loads anything from another site.
+    css: { include: [/\/src\/.*\.css/] },
   },
 })

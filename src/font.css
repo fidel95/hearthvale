@@ -1,0 +1,27 @@
+/* The game's font: Fredoka (SIL Open Font License 1.1, Copyright 2016 The
+   Fredoka Project Authors), from the @fontsource-variable/fredoka package.
+
+   A font file holds the drawings of its letters. The package splits Fredoka
+   into three files, "subsets": latin (English and most of Western Europe,
+   30 kB), latin-ext (the extra letters of languages like Polish and
+   Turkish, 5 kB) and hebrew (9 kB). Importing the package itself declares all three, so the build
+   ships all three, and the offline cache downloads every file the build
+   makes, used or not. All the game's text is in English, in the latin
+   file (src/tests/font.test.ts checks every character), so only that one
+   is declared here, and only it is built and downloaded.
+
+   - "Variable": one file has every weight from 300 (light) to 700 (bold).
+   - unicode-range: the characters this file has. For any other (an emoji,
+     an arrow), the browser uses the next font in --font (style.css).
+   - font-display: swap shows the text in that next font until this one
+     has arrived, rather than hiding it.
+   - The url names a file in the package; Vite finds it in node_modules and
+     copies it into the build (dist/assets/) with a fingerprint in its name. */
+@font-face {
+  font-family: 'Fredoka Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 700;
+  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}

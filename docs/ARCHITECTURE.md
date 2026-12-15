@@ -474,6 +474,16 @@ player's first visit, used or not. So a model file has to earn its place:
   - `createModelLoader()` is the one place a loader is made: it has the
     meshopt decoder, without which a packed file won't load. Tests use it too
     (`src/tests/modelFiles.ts`).
+- **The font: only the letters the game uses.** The `@fontsource-variable/fredoka`
+  package splits Fredoka into three files (latin, latin-ext and hebrew), and
+  importing the package declares all three, so the build made all three and
+  the offline cache downloaded them. `src/font.css` declares only the latin
+  file (its `url()` names the file in the package; Vite copies it into the
+  build), and both the game (`main.ts`) and the Studio import it. Every
+  character in the game's text is in that file, and `src/tests/font.test.ts`
+  keeps it so. The tests read `.css` files as text, which Vitest only allows
+  for the files listed in `test.css.include` (vite.config.ts); before that
+  was set, the offline test's check of the styles was reading empty text.
 
 ## Farming: a state machine with no stored state
 

@@ -1,4 +1,5 @@
-import '@fontsource-variable/fredoka'
+// The game's font, the same file (see src/font.css).
+import '../font.css'
 import './studio.css'
 import { BUILDING_TYPES, BUILDINGS_BY_ID } from '../game/buildings'
 import { KINDS, LIBRARY } from '../game/designParts'

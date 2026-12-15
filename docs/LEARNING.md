@@ -962,7 +962,7 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 ## Assets and download size
 
 **Files:** `assets-src/spare-models/`, `src/game/farmModels.ts`, `src/game/TractorView.ts`,
-`scripts/compress-models.mjs`, `src/game/modelLoading.ts`
+`scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -994,6 +994,13 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   numbers, so they'll be fine". The tests in `packedModels.test.ts` run each
   of them on the real packed files, and one showed the guess was wrong:
   merging failed until the models were unpacked.
+- **A package's defaults ship everything.** `import '@fontsource-variable/fredoka'`
+  declared all three of the font's files, hebrew too, and the build shipped
+  them all. Declaring the one file the game needs (`src/font.css`) is a few
+  lines, and a test that reads every character of the game's text keeps it
+  honest. The same test found a quiet gap: Vitest hands tests empty text for
+  `.css` files unless told otherwise, so an older test that "checked the
+  styles" had been checking nothing.
 
 **Try it:**
 
@@ -1018,6 +1025,10 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
    `git show <hash>^:public/models/cars/sedan.glb > ~/pack-test/sedan.glb`.
    Run `npm run compress-models -- ~/pack-test` and compare the sizes. Run it
    a second time: why does it say "already packed"?
+6. Break the font test on purpose: put `Łódź` in a quest's text in
+   `src/data/quests.json` and run `npx vitest run src/tests/font.test.ts`.
+   Which letters does it name, and why not the ó? (Look up U+00F3 in the
+   latin range in `font.css`.) Then undo it.
 
 ---
 
