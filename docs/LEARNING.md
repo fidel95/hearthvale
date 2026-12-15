@@ -1105,7 +1105,7 @@ town turned up bugs no test was looking for.
   the bar at two, and a script now measures it, so the next button added
   can't quietly undo that.
 
-### Try it
+**Try it:**
 
 1. Turn the view (Q) and press 🏠. Which part of `fitView` makes the turned
    view fit as well as the usual one?
@@ -1114,6 +1114,48 @@ town turned up bugs no test was looking for.
 3. Add a seventh round button to the top bar and run
    `scripts/topbar-check.mjs`. At which width does it fail first, and what
    would you change in `style.css`?
+
+---
+
+## Photo mode: a picture of your town
+
+**Files:** `src/game/photo.ts`, `src/ui/PhotoBar.ts`, `src/game/Game.ts` (`enterPhotoMode`, `takePhoto`), `src/style.css` (`.photo-mode`)
+
+- **A canvas forgets its picture.** To be fast, WebGL empties what it drew as
+  soon as the browser has shown it, so reading the canvas a moment later
+  gives you a blank picture. The fix isn't to keep every frame (that costs
+  speed all the time) but to draw once more and read it straight away, in
+  the same step.
+- **Hide with one switch.** Photo mode adds one class, `photo-mode`, to the
+  game's container, and a few CSS rules hide the bars and the coach. Taking
+  the class away brings everything back exactly as it was, with no list of
+  hidden things to remember.
+- **Block the action, keep the camera.** Taps are swallowed before they can
+  collect or select (`interceptClick`), and the "drag a building" hook is put
+  aside while panning, zooming and turning still work. Turning off only what
+  could go wrong beats turning off input altogether.
+- **Some things only work right after a tap.** Browsers open the share sheet
+  only while a tap is fresh, so the photo can't wait for anything slow
+  first. That's why it's turned into a file at once (`dataUrlToBlob`)
+  instead of with `canvas.toBlob`, which hands it back later.
+- **Choose by the device, not just by what the browser can do.** Some
+  computers can share files too, but people expect a photo to land in their
+  Downloads there, and a share sheet on a phone. `photoDelivery` decides
+  from the pointer (a finger or a mouse) as well as from what's possible.
+- **Don't take the browser's keys.** Ctrl+P (Cmd+P on a Mac) is Print, so P
+  with a modifier is left alone. And a held-down key repeats: without
+  checking `e.repeat`, holding P would switch photo mode on and off again
+  and again.
+
+**Try it:**
+
+1. Take a photo with the miniature look switched on (Settings). Is it in the
+   photo? Find the line in `takePhoto` that decides that.
+2. Put the town's name in a corner of every photo: draw the picture onto a
+   2D canvas, add the text with `fillText`, and save that canvas instead.
+   Why can't you simply put an HTML label on screen and have it show up?
+3. Let Space take the photo while photo mode is on. What stops a held-down
+   Space from taking thirty photos in a row?
 
 ## Ideas for later
 

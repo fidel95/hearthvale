@@ -316,3 +316,30 @@ once the numbers grew (or with Admin tools on), four or five on 320px, and
 off the screen at 320px. **After:** two rows everywhere except that one
 320px case (three).
 
+## Photo mode — `src/game/photo.test.ts`
+
+| Plan item | How it's checked |
+|---|---|
+| Photos sort in the order they were taken | `photoFileName`: `hearthvale-2026-12-14-2105.png`; months, days, hours and minutes padded to two digits |
+| The canvas's picture becomes a real PNG file | `dataUrlToBlob` keeps the type (`image/png`), every byte, and the eight bytes every PNG file starts with |
+| Phones share, computers download | `photoDelivery`: the share sheet only for a coarse pointer that can share files; an older phone, and a computer even if it could share, download |
+| The share sheet is handed the photo | `deliverPhoto` on a stand-in phone: `navigator.share` gets one file with the photo's name and type, and nothing downloads |
+| Closing the share sheet isn't a failure | An `AbortError` comes back as "cancelled": no download and no message |
+| Sharing refused: download instead | Any other error from the share sheet downloads the file |
+| A computer never asks to share | It downloads without calling `navigator.share` |
+
+Showing and hiding the interface is CSS and wiring in `Game`, with no logic
+for Vitest, so it's checked in a real browser.
+
+**In the game** (`vite preview`, Chromium and WebKit, a new town): on a
+1280 × 800 desktop, P started photo mode and hid the top bar, the toolbar,
+the labels and the coach's card; Ctrl+P, Cmd+P and a held-down P left it
+alone. 📷 Take photo downloaded `hearthvale-2026-12-15-0803.png`, a real
+1280 × 800 PNG of the town (1.3–1.5 MB, over 4,000 colors sampled, not a
+blank canvas), and a toast said where it went. Done and Esc put everything
+back, and the Map's 📷 button closed the Map and started photo mode. On a
+390 × 844 touch phone, the Map's 📷 button started it, the photo bar fit at
+390 and 320 px wide (about 248 px), and Take photo handed a stand-in share
+sheet one PNG of the town at twice the screen's size (780 × 1688), with no
+"Saved" toast; Done brought the bars back. No console errors.
+

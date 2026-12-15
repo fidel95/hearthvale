@@ -582,6 +582,41 @@ original, so disposing it would break the same buildings in your town.
 reset each calendar day; `neighborData.ts` holds who the neighbors are and
 what they give and ask for.
 
+## Photo mode
+
+Photo mode (`Game.enterPhotoMode` and `takePhoto`, `ui/PhotoBar.ts`,
+`photo.ts`) leaves only the town on screen so the player can take a picture
+of it. It changes nothing in the game: it only hides and blocks.
+
+- **Hiding.** One class, `photo-mode` on the game's container, hides the top
+  bar, the toolbar, the hints and the coach's card (the `.photo-mode` rules
+  in `style.css`), and Game hides the labels layer (bubbles, signs, the info
+  card). Toasts stay, so the game can still say where a photo went. The photo
+  bar (turn, 📷 Take photo, Done) is the only control left.
+- **Blocking.** `Builder.interceptClick` swallows every tap on the map, and
+  `CameraController.grab` is set aside until photo mode ends, so a drag always
+  pans and never picks up a building. Pinching, twisting and the camera keys
+  still move the view. It can't start during a visit.
+- **Taking the photo.** WebGL empties its drawing buffer once the browser has
+  shown a frame (three.js leaves `preserveDrawingBuffer` off, which is
+  faster), so the canvas can't be read at any old moment: `takePhoto` draws
+  the scene once more and calls `toDataURL` straight after. It goes through
+  `Game.draw`, so the miniature look and the live shade (at Best quality) are
+  in the photo when they're on. If the quality governor had lowered the pixel ratio,
+  it's raised for that one drawing (to the screen's, at most 2), so the photo
+  is sharp. The bars and labels are HTML, not part of the canvas, so they're
+  never in a photo, and the camera flash is added after the picture is read.
+- **Handing it over** (`deliverPhoto`). A phone (a coarse pointer) that can
+  share files gets the share sheet; anything else downloads
+  `hearthvale-YYYY-MM-DD-HHMM.png` (`photoFileName`, the player's own clock).
+  A phone only opens the share sheet while the tap that asked for it is
+  fresh, so the picture is turned into a file at once (`dataUrlToBlob`)
+  rather than with `canvas.toBlob`, which answers later. Closing the sheet
+  isn't a failure; any other refusal downloads the file instead.
+- **Keys.** P starts and ends it, and Esc ends it. P with Ctrl, Cmd or Alt is
+  left to the browser (Ctrl/Cmd+P is Print), and repeats from a held-down key
+  (`e.repeat`) are ignored, so holding P doesn't flick it on and off.
+
 ## Traffic, buses, trains and the army
 
 `TrafficView` is like `PeopleView`: purely for looks, never saved, worked out

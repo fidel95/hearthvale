@@ -26,6 +26,7 @@ Every item in the design spec, with its status and where it lives.
 | Highlight the selected building | ✅ | Yellow outline (`Builder.selection`) |
 | Starting plot and expansions | ✅ | 4 starting lots of 10×10; buy more (`land.ts`) |
 | Recenter the camera | ✅ | 🏠 in the top bar, or the Home key: zooms out (never in past the normal view) until the whole town shows between the bars, phones included (`viewFit.ts`) |
+| Photo mode | ✅ | Map → 📷 Photo mode, or the P key: only the town stays on screen (no bars, bubbles, labels or coach). The view still pans, zooms and turns; taps can't collect, select or move anything. 📷 Take photo saves a PNG named by the date and time on a computer, or opens the share sheet on a phone, with a camera flash (none with Reduce motion). Done, Esc or P ends it; Ctrl/Cmd+P (Print) and a held-down P are left alone (`photo.ts`, `PhotoBar.ts`, `Game.enterPhotoMode`) |
 | Readable UI at any size | ✅ | Phone layout (a two-row top bar: the counters on the left, the round buttons in two rows of three on the right; bottom sheets) and desktop (one-row top bar, side sheets); browser zoom scales everything |
 | Consistent tile coordinates | ✅ | Tile (x, z), 0–79; world = tile − 40 + 0.5 (`grid.ts`); the view's "middle of a town" is worked out from its buildings (`townBox`) or land (`middleOfLots`), never a fixed point |
 | World vs. screen coordinates | ✅ | Screen → ray → ground point → tile (`groundPointAt`, `worldToTile`) |
@@ -192,7 +193,7 @@ with rewards; counts never go below 0; saved.
 
 | Feature | | Where |
 |---|---|---|
-| Keyboard and mouse | ✅ | Camera keys, Esc, R, Home; every control is a button |
+| Keyboard and mouse | ✅ | Camera keys, Esc, R, Home, P (photo mode); every control is a button |
 | Focus indicators | ✅ | `:focus-visible` rings |
 | Labels and tooltips for icons | ✅ | `aria-label` and `title` |
 | Contrast | ✅ | Dark text on light panels; light text on dark hints |
