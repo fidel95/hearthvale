@@ -961,7 +961,8 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 
 ## Assets and download size
 
-**Files:** `assets-src/spare-models/`, `src/game/farmModels.ts`, `src/game/TractorView.ts`
+**Files:** `assets-src/spare-models/`, `src/game/farmModels.ts`, `src/game/TractorView.ts`,
+`scripts/compress-models.mjs`, `src/game/modelLoading.ts`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -980,6 +981,19 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   `tractorWheel` works it out from the shape and from which way rolls the
   tractor forward. The test checks the meaning (the bit touching the ground
   moves backward), not the numbers.
+- **Pack for the trip, unpack on arrival.** A model is mostly lists of
+  numbers, each a 4-byte decimal. `npm run compress-models` rounds them to
+  small whole numbers (*quantization*: 2 bytes for a corner instead of 4,
+  1 for a color) and squeezes the lists (*meshopt*), so every model went from
+  18.7 MB to 5.2 MB. But some of the game's code moves corners in place, and
+  a rounded corner can only be from −1 to 1: move it 1.5 and it wraps round
+  like an odometer. So the loader turns each list back into plain decimals
+  as it arrives (`unpackVertices`). Small to download, the same once loaded.
+- **"Should still work" is a guess; a test is an answer.** Before packing,
+  the plan was "corner shading, chimneys, fitting and merging only read the
+  numbers, so they'll be fine". The tests in `packedModels.test.ts` run each
+  of them on the real packed files, and one showed the guess was wrong:
+  merging failed until the models were unpacked.
 
 **Try it:**
 
@@ -994,6 +1008,16 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
    in `public/models/animals/License.txt`). If it has one the game doesn't
    use yet, convert it with `animals.py` and add it to `PACK` in
    `AnimalView.ts`. Which test tells you whether its animations came through?
+4. See the wrap-round yourself: in `unpackVertices` (modelLoading.ts), add
+   `return` as its first line, run `npx vitest run src/game/packedModels.test.ts`,
+   and read which tests fail and why. Then take the line out again.
+5. Pack a file by hand. Find the commit that added the packing script with
+   `git log --oneline --diff-filter=A -- scripts/compress-models.mjs`; the
+   `^` after its hash means "the commit before". Get the sedan as it was then
+   into a folder of your own: `mkdir ~/pack-test` and
+   `git show <hash>^:public/models/cars/sedan.glb > ~/pack-test/sedan.glb`.
+   Run `npm run compress-models -- ~/pack-test` and compare the sizes. Run it
+   a second time: why does it say "already packed"?
 
 ---
 

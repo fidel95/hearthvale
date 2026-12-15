@@ -231,7 +231,7 @@ after the next change, fully visible, and didn't repeat a moment later;
 or Later; once storage worked again the next autosave said "Saving works
 again", and Update now applied straight away.
 
-## Models and download size — `src/game/farm.test.ts`, `src/game/animals.test.ts`
+## Models and download size — `src/game/farm.test.ts`, `src/game/animals.test.ts`, `src/game/packedModels.test.ts`
 
 | Plan item | How it's checked |
 |---|---|
@@ -242,13 +242,27 @@ again", and Update now applied straight away.
 | At most 4 bones per point | Every part has one set of bones (`JOINTS_0`) and no second (`JOINTS_1`, `WEIGHTS_1`) |
 | Solid, outsides only | Every material is opaque with full alpha and one-sided (Blender read the pack as see-through: the animals were invisible but for their shadows) |
 | Loaded only when a pen needs them | `packAnimalsFor`: nothing for a town without pens or with only a coop; a pig pen wants the pig, a cow pasture the cow and the horse, a sheep meadow the sheep and the dog; two pig pens still want one pig |
+| Every model file is packed | Each `.glb` under `public/models` says it needs meshopt and quantization; the Kenney kits' models link to their `Textures/colormap.png` rather than carrying a copy |
+| They all load and unpack | Every file loads with the game's loader (`createModelLoader`) and, after `unpackVertices`, has only plain decimals (bone numbers aside) and a real, finite size |
+| Unpacking moves nothing | For a house, a car, our own school, a tree, a person, an animal and a Polyfork machine, every corner is where it was before unpacking, to 0.00001 |
+| Why unpack at all | Moving a packed car body 1.5 along wraps most corners round (past 1 they come back from −1); unpacked, every corner lands where it should. Turning `unpackVertices` off fails 5 tests (merging and mesh parts among them) |
+| People stand as tall as before packing | Bone numbers stay whole, and two townspeople in their idle pose are as tall as before (0.8277 and 0.7928), so `characters.ts` sizes them the same |
+| Corner shading | The same model shaded from packed and from unpacked numbers: under 3% of corners differ by more than 0.01 (rays that graze an edge), under 0.002 on average; corners still darker than open walls |
+| Chimneys | Every chimney top in `CHIMNEY_TOPS` is still the highest point of the model inside the chimney's width |
+| Fitting to the lot | Four buildings and a car measure as they did before packing, to 0.001 |
+| Merging | Every car merges into one mesh per material with the same triangles and size, and three.js reports no failed merge |
+| Mesh parts | The avenue lamp's 3 parts come out in the lamp's own coordinates; a missing part gives nothing |
+| The tractor's wheels | Found by name, the sizes measured before packing (0.875 and 0.539 across), and a turning wheel stays in place (packing moved each wheel's turning point to its middle, still on the axle) |
 
 **In the game:** the tractor drives out of its shed and across the fields as
 the Car Kit's green tractor, wheels turning; the 26 spare suburban models are
 no longer in the build (182 model files, not 208). The farm animals look as
 before (colors, size, head first when they walk; cows and the horse walk,
 the rest idle and graze), and a new town loads none of them until a pen is
-placed (the Network tab shows no `animals/` file before).
+placed (the Network tab shows no `animals/` file before). After packing, the
+same 32 models built by the game's code, from the same camera, differ in
+0.03% of pixels (single specks along shaded edges), and the town looks the
+same from ten cameras; a first visit downloads 6.6 MB instead of 19.4 MB.
 
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 

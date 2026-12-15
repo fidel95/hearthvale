@@ -443,6 +443,37 @@ player's first visit, used or not. So a model file has to earn its place:
   `loadAnimatedModel` (modelLoading.ts) loads them with the shared loader and
   keeps their animations; AnimalView asks for each animal only once a pen in
   the town needs it (`packAnimalsFor`: the pen's own animal and its companion).
+- **Every model is packed (meshopt).** `npm run compress-models`
+  (`scripts/compress-models.mjs`, with the gltf-transform library) packs each
+  `.glb` that isn't packed yet, in place: it rounds every list of numbers to
+  a small whole number (*quantization*: a corner 14 bits, a palette spot 12,
+  a color 8, a facing an 8-bit direction) and squeezes the lists the way
+  meshopt does, which also lets the download's gzip squeeze them further. All
+  182 files went from 18.7 MB to 5.2 MB, and a first visit from 19.4 MB to
+  6.6 MB. Kenney's models keep their kit's shared `Textures/colormap.png` as
+  a separate file (gltf-transform would put a copy inside every model, so the
+  script takes it out and writes the link back). `npm run models` packs what
+  Blender builds, so `public/` never holds an unpacked model; a test fails if
+  one slips in.
+  - **Rounded corners stay put.** Each part's corners are stored as numbers
+    from −1 to 1, with the part's real size and place moved onto its node
+    (a part with parts on it, like a car's body, gets a new node of its own
+    for its shape). Everything that measures a model already goes through
+    the nodes (`matrixWorld`), so a model measures as before to within about
+    0.0001 of a tile.
+  - **The game unpacks as it loads.** Code that changes corners in place
+    (`loadMeshParts` and `loadStanding` moving a lamp or a tree, `mergeByMaterial`
+    merging a car into one mesh per material) would break packed numbers:
+    `applyMatrix4` on a −1-to-1 list wraps anything past 1 round to −1, and
+    `mergeGeometries` won't merge a packed list with a plain one. So every
+    loader (`loadModel`, `loadAnimatedModel`, and through it the townspeople
+    in `characters.ts`) calls `unpackVertices`, which copies each packed list
+    into plain decimals (bone numbers, `skinIndex`, stay whole: they pick bones,
+    they don't measure anything). The download stays small; once loaded, a
+    model is as it was before packing.
+  - `createModelLoader()` is the one place a loader is made: it has the
+    meshopt decoder, without which a packed file won't load. Tests use it too
+    (`src/tests/modelFiles.ts`).
 
 ## Farming: a state machine with no stored state
 

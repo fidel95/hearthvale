@@ -9,9 +9,67 @@ import { bakeModelInBackground, type BakeResult } from './occlusion'
 // and the builders for buildings with moving parts), so none of them has to
 // import another just for this.
 
-const loader = new GLTFLoader()
-// Some models (the Polyfork construction kit) are shrunk with meshopt compression.
-loader.setMeshoptDecoder(MeshoptDecoder)
+// A loader for our .glb files. They're all packed small for the download
+// (scripts/compress-models.mjs: meshopt compression), so it needs meshopt's
+// decoder to read them. Tests make their own (src/tests/modelFiles.ts).
+export function createModelLoader(): GLTFLoader {
+  const loader = new GLTFLoader()
+  loader.setMeshoptDecoder(MeshoptDecoder)
+  return loader
+}
+const loader = createModelLoader()
+
+// ---- Unpacking
+//
+// To make the files small, npm run compress-models rounds a model's numbers
+// to whole numbers of 1 or 2 bytes ("quantized": 32767 stands for 1.0,
+// 16384 for about 0.5), and shrinks each part into a box from −1 to 1, with a
+// scale on its node (its place in the model) that grows it back. The graphics
+// card draws that just fine. But code that changes the numbers in place would
+// break them: a corner moved past 1 can't be stored, and wraps round to −1,
+// like a car's odometer rolling over. Merging a car's parts (loadMergedModel)
+// and taking out a tree's parts (loadMeshParts) both move every corner.
+//
+// So once a model has loaded, its numbers go back to plain decimals (4 bytes
+// each, as they were before packing). The download stays small, and the code
+// that reads models (corner shading, chimneys, fitting to the lot, merging)
+// sees what it always did. The parts keep their nodes' scales, which every
+// such reader already takes into account (matrixWorld).
+export function unpackVertices(root: THREE.Object3D) {
+  // A list shared by two parts is unpacked once, and stays shared.
+  const unpacked = new Map<THREE.BufferAttribute | THREE.InterleavedBufferAttribute, THREE.BufferAttribute>()
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh) return
+    for (const [name, attribute] of Object.entries(mesh.geometry.attributes)) {
+      // Which bones move a corner are counted in whole numbers, and stay so.
+      if (name === 'skinIndex' || !isPacked(attribute)) continue
+      let plain = unpacked.get(attribute)
+      if (!plain) {
+        plain = plainCopy(attribute)
+        unpacked.set(attribute, plain)
+      }
+      mesh.geometry.setAttribute(name, plain)
+    }
+    // (Shape keys, morphAttributes, would need the same; no model of ours has any.)
+  })
+}
+
+// Packed: whole numbers standing for decimals ("normalized"), or several
+// lists woven together into one ("interleaved", as meshopt leaves them).
+export function isPacked(attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): boolean {
+  return attribute.normalized || (attribute as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute === true || !(attribute.array instanceof Float32Array)
+}
+
+// The same numbers as plain decimals. getComponent does the arithmetic back
+// (32767 → 1.0) and finds each number wherever it's woven in.
+function plainCopy(attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): THREE.BufferAttribute {
+  const size = attribute.itemSize
+  const values = new Float32Array(attribute.count * size)
+  for (let i = 0; i < attribute.count; i++) for (let c = 0; c < size; c++) values[i * size + c] = attribute.getComponent(i, c)
+  return new THREE.BufferAttribute(values, size)
+}
+
 // One load per file, however many buildings use it. We store the promise
 // (not the result) so two buildings asking at once share a single download.
 const modelCache = new Map<string, Promise<THREE.Object3D>>()
@@ -45,6 +103,8 @@ export function loadModel(url: string): Promise<THREE.Object3D> {
   }
   if (!model) {
     model = loader.loadAsync(url).then(async (gltf) => {
+      // Plain numbers again (see Unpacking, above), before anything reads them.
+      unpackVertices(gltf.scene)
       // Soft shade in its corners, worked out once (occlusion.ts).
       report(url, await bakeModelInBackground(gltf.scene))
       gltf.scene.traverse((o) => {
@@ -59,10 +119,10 @@ export function loadModel(url: string): Promise<THREE.Object3D> {
   return model
 }
 
-// A model with its animations (the farm animals): loaded by the same loader,
-// but not shaded in its corners like the rest (its corners move as it does).
-// The caller copies it with SkeletonUtils.clone, bones and all, so the copies
-// move on their own.
+// A model with its animations (the farm animals and the townspeople): loaded
+// by the same loader and unpacked the same way, but not shaded in its corners
+// like the rest (its corners move as it does). The caller copies it with
+// SkeletonUtils.clone, bones and all, so the copies move on their own.
 export interface AnimatedModel {
   scene: THREE.Object3D
   animations: THREE.AnimationClip[]
@@ -71,7 +131,10 @@ const animatedCache = new Map<string, Promise<AnimatedModel>>()
 export function loadAnimatedModel(url: string): Promise<AnimatedModel> {
   let model = animatedCache.get(url)
   if (!model) {
-    model = loader.loadAsync(url).then((gltf) => ({ scene: gltf.scene, animations: gltf.animations }))
+    model = loader.loadAsync(url).then((gltf) => {
+      unpackVertices(gltf.scene)
+      return { scene: gltf.scene, animations: gltf.animations }
+    })
     animatedCache.set(url, model)
   }
   return model
@@ -86,38 +149,42 @@ const mergedCache = new Map<string, Promise<THREE.Object3D>>()
 export function loadMergedModel(url: string): Promise<THREE.Object3D> {
   let merged = mergedCache.get(url)
   if (!merged) {
-    merged = loadModel(url).then((model) => {
-      model.updateMatrixWorld(true)
-      const toModel = model.matrixWorld.clone().invert()
-      const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>()
-      let simple = true
-      model.traverse((o) => {
-        const mesh = o as THREE.Mesh
-        if (!mesh.isMesh) return
-        // Only plain meshes with one material each can be squashed together.
-        if (Array.isArray(mesh.material) || (mesh as THREE.SkinnedMesh).isSkinnedMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) simple = false
-        else {
-          // The part's shape, moved to where it sits in the model.
-          const shape = mesh.geometry.clone().applyMatrix4(toModel.clone().multiply(mesh.matrixWorld))
-          byMaterial.set(mesh.material, [...(byMaterial.get(mesh.material) ?? []), shape])
-        }
-      })
-      if (!simple) return model
-      const group = new THREE.Group()
-      for (const [material, shapes] of byMaterial) {
-        // All with corner indices, or none (the merge needs them alike).
-        const alike = shapes.every((g) => g.index) ? shapes : shapes.map((g) => (g.index ? g.toNonIndexed() : g))
-        const geometry = mergeGeometries(alike)
-        // Parts too different to merge (one has colors, another doesn't): keep the model as it was.
-        if (!geometry) return model
-        sharedGeometries.add(geometry)
-        group.add(new THREE.Mesh(geometry, material))
-      }
-      return group
-    })
+    merged = loadModel(url).then(mergeByMaterial)
     mergedCache.set(url, merged)
   }
   return merged
+}
+
+// The squashing itself (loadMergedModel): a group with one mesh per
+// material, or the model as it was if its parts can't be squashed.
+export function mergeByMaterial(model: THREE.Object3D): THREE.Object3D {
+  model.updateMatrixWorld(true)
+  const toModel = model.matrixWorld.clone().invert()
+  const byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>()
+  let simple = true
+  model.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh) return
+    // Only plain meshes with one material each can be squashed together.
+    if (Array.isArray(mesh.material) || (mesh as THREE.SkinnedMesh).isSkinnedMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) simple = false
+    else {
+      // The part's shape, moved to where it sits in the model.
+      const shape = mesh.geometry.clone().applyMatrix4(toModel.clone().multiply(mesh.matrixWorld))
+      byMaterial.set(mesh.material, [...(byMaterial.get(mesh.material) ?? []), shape])
+    }
+  })
+  if (!simple) return model
+  const group = new THREE.Group()
+  for (const [material, shapes] of byMaterial) {
+    // All with corner indices, or none (the merge needs them alike).
+    const alike = shapes.every((g) => g.index) ? shapes : shapes.map((g) => (g.index ? g.toNonIndexed() : g))
+    const geometry = mergeGeometries(alike)
+    // Parts too different to merge (one has colors, another doesn't): keep the model as it was.
+    if (!geometry) return model
+    sharedGeometries.add(geometry)
+    group.add(new THREE.Mesh(geometry, material))
+  }
+  return group
 }
 
 // How long shading each model took, in development (to keep an eye on it).

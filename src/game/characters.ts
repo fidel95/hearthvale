@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
+import { loadAnimatedModel } from './modelLoading'
 
 // The town's people: Kenney's Mini Characters (CC0), six women and six men,
 // each rigged with its own walk, idle and sit animations. They load in the
@@ -71,7 +71,8 @@ let loading: Promise<void> | null = null
 export function loadCharacters(): Promise<void> {
   loading ??= Promise.all(
     NAMES.map(async (name) => {
-      const gltf = await new GLTFLoader().loadAsync(url(name))
+      // The game's own loader: the files are packed (meshopt), and it unpacks them.
+      const gltf = await loadAnimatedModel(url(name))
       // Measured standing (idle, skinned), not by the raw shapes, which are bigger.
       const pose = new THREE.AnimationMixer(gltf.scene)
       const idle = THREE.AnimationClip.findByName(gltf.animations, 'idle')

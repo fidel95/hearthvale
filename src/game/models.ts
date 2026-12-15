@@ -159,10 +159,16 @@ function repaintSwatch(pixels: ImageData, swatch: { column: number; row: number 
 // one), each with its shape baked into the part's own coordinates: for
 // drawing many copies at once (instancing), one batch per material. The shapes are shared, never freed.
 export async function loadMeshParts(url: string, name?: string): Promise<{ geometry: THREE.BufferGeometry; material: THREE.Material }[]> {
-  const model = await loadModel(url)
+  const parts = meshParts(await loadModel(url), name)
+  if (!parts) throw new Error(`${name} isn't in ${url}`)
+  return parts
+}
+
+// The same for a model that's loaded (null if it has no part of that name).
+export function meshParts(model: THREE.Object3D, name?: string): { geometry: THREE.BufferGeometry; material: THREE.Material }[] | null {
   model.updateMatrixWorld(true)
   const node = name === undefined ? model : model.getObjectByName(name)
-  if (!node) throw new Error(`${name} isn't in ${url}`)
+  if (!node) return null
   const toNode = node.matrixWorld.clone().invert()
   const parts: { geometry: THREE.BufferGeometry; material: THREE.Material }[] = []
   node.traverse((o) => {
