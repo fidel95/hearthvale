@@ -264,3 +264,21 @@ completely offline and reloaded: the service worker served all 50 files and the
 town loaded, including with `?options` in the address. Publishing a changed
 `sw.js` showed the "Update ready" prompt; Update now switched versions and the
 old cache was deleted.
+
+## Fitting the town on screen — `src/game/viewFit.test.ts`
+
+| Plan item | How it's checked |
+|---|---|
+| 🏠 and visits show the whole town between the bars | A grown town on a 390 × 844 phone and a big one on a 1280 × 800 desktop, with the view turned each quarter and once by hand: every corner (ground and roof height) lands inside the free area, through a real three.js camera set up as the game sets it up, and the town reaches across the free area one way or the other (as big as it can be) |
+| Never closer than the normal view | A small town stays at zoom 1, in the middle of the free area (which is lower than the screen's middle when the top bar is the taller) |
+| Too big to fit | A world-sized town on a phone is shown at the farthest zoom, still in the middle |
+| Phones held upright can zoom further out | `farthestZoom`: wide screens keep 0.4; an upright phone's width then shows 60 world units, as a wide screen's height does |
+| Every neighbor fits on a phone | Each neighbor's town at levels 1, 7 and 20 fits on a 390 × 844 phone without reaching the zoom limit |
+| The bars are measured right | `barInsets`: the top bar counts against the top, the toolbar and the coach's card against the bottom (the card is nearer the left edge, but wide), a sideways toolbar against its side, and hidden bars not at all |
+
+**In the game** (a big test town, 36 × 36 tiles): 🏠 fits it at zoom 0.62 on
+a desktop and 0.22 on a 390 × 844 phone, with all 1,040 corners checked on
+screen between the bars; a brand-new town stays at zoom 1. A neighbor's town
+fits at zoom 1 on a desktop and 0.39 on the phone. Coming home puts the view
+back exactly where it was, zoom included.
+

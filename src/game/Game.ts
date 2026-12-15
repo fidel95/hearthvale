@@ -92,6 +92,7 @@ import { AutoSaver, SaveHealth } from './save'
 import { PRODUCTS, PRODUCT_IDS } from './products'
 import { LotView } from './LotView'
 import { UTILITY_INFO } from './utilityRules'
+import { barInsets, townBox, type GroundBox } from './viewFit'
 
 // Admin "max level": the level where the last content unlocks.
 const MAX_CONTENT_LEVEL = Math.max(...BUILDING_TYPES.map((t) => t.unlockLevel), ...CROP_TYPES.map((c) => c.unlockLevel), ...Object.values(FEATURE_LEVELS))
@@ -153,7 +154,7 @@ export class Game {
   private clock = this.state.clock
   private taxes = this.state.taxes
   private visit: Visit | null = null
-  private homeView: THREE.Vector3 | null = null // where the camera was before a visit
+  private homeView: { target: THREE.Vector3; zoom: number } | null = null // the view before a visit
 
   // Views and UI that react to the state.
   private cityView: CityView
@@ -858,9 +859,20 @@ export class Game {
     })
   }
 
-  // Back to the middle of your own land at the normal zoom.
+  // 🏠: show your whole town, zoomed out as far as it takes (but never closer
+  // than the normal zoom). A town with nothing built yet gets the middle of its land.
   private recenter() {
-    this.controls.reset(middleOfLots([...this.city.ownedLots()].map(({ lot }) => lot)))
+    const box = townBox(this.city.all())
+    if (box) this.fitTown(box)
+    else this.controls.reset(middleOfLots([...this.city.ownedLots()].map(({ lot }) => lot)))
+  }
+
+  // Fit a town in the part of the screen the bars leave free: the top bar,
+  // the toolbar or visit bar, and the coach's card when it's showing (hidden
+  // ones measure 0 × 0 and take no room).
+  private fitTown(box: GroundBox) {
+    const bars = [...this.container.querySelectorAll('.topbar, .toolbar, .visit-bar, .coach')].map((e) => e.getBoundingClientRect())
+    this.controls.fit(box, barInsets(this.container.getBoundingClientRect(), bars))
   }
 
   private admin: AdminPanel | null = null
@@ -1084,16 +1096,19 @@ export class Game {
     if (this.visit) this.endVisit()
     builder.setMode({ kind: 'select' })
     builder.select(null)
-    this.homeView = this.controls.target.clone()
+    this.homeView = this.controls.view
     this.visit = new Visit(container, n, this.neighbors, this.controls, this.lights.sun.castShadow ? this.lights.sun.shadow.mapSize.x : 0)
     this.visit.resize(this.container.clientWidth, this.container.clientHeight)
     this.labelRenderer.domElement.hidden = true
-    // Arrive looking at the middle of their land, so their whole town and its 🤝 bubbles are in view.
-    this.controls.centerOn(this.visit.middle())
     const showBar = () => this.visit && this.hud.setVisit({ ...n, helpsLeft: this.neighbors.helpsLeft(n, Date.now()) })
     this.visit.onChange = showBar
     this.visit.onNotice = (m) => this.hud.toast(m)
     showBar()
+    // Arrive with their whole town and its 🤝 bubbles in view. (The visit bar
+    // is showing by now, so the fit leaves room for it.)
+    const box = this.visit.townBox()
+    if (box) this.fitTown(box)
+    else this.controls.centerOn(this.visit.middle())
     this.hud.toast(`${n.avatar} ${n.name}: “${n.greeting}”`)
   }
 
@@ -1101,7 +1116,7 @@ export class Game {
     this.visit?.dispose()
     this.visit = null
     this.labelRenderer.domElement.hidden = false
-    if (this.homeView) this.controls.centerOn(this.homeView)
+    if (this.homeView) this.controls.restore(this.homeView) // where you were, at the zoom you had
     this.hud.setVisit(null)
   }
 
@@ -1254,6 +1269,9 @@ export class Game {
     this.camera.near = -100
     this.camera.far = 200
     this.camera.updateProjectionMatrix()
+    // Turning a phone sideways changes how far out the view may zoom
+    // (CameraController.minZoom), so keep the zoom inside the new limits.
+    this.controls.keepZoomInLimits()
     this.renderer.setSize(w, h)
     this.post?.setSize(w, h, this.renderer.getPixelRatio())
     this.labelRenderer.setSize(w, h)

@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import { GRID_SIZE } from './grid'
+import { farthestZoom, fitView, type GroundBox, type Insets } from './viewFit'
 
 // Where the camera sits relative to the ground point it looks at (before
 // turning the view). Equal X, Y and Z = looking down diagonally from a
 // corner = isometric.
-const OFFSET = new THREE.Vector3(20, 20, 20)
+export const OFFSET = new THREE.Vector3(20, 20, 20)
 // How far two fingers must twist (radians) before a pinch also turns the view,
 // so an ordinary pinch to zoom doesn't wobble it.
 const TWIST_THRESHOLD = 0.2
@@ -12,7 +13,10 @@ const QUARTER = Math.PI / 2
 // The view's turn is remembered on this device (not in the save).
 const YAW_KEY = 'hearthvale.view-angle'
 
-const MIN_ZOOM = 0.4 // far enough out to see most of the 80×80 world (all of the old 60×60 one)
+// The farthest out the view zooms on a screen wider than it is tall: far
+// enough to see most of the 80×80 world (all of the old 60×60 one). A phone
+// held upright may go further: see CameraController.minZoom.
+const MIN_ZOOM = 0.4
 // Zoomed out further than this, the map's labels shrink (.labels.far in
 // style.css: smaller bubbles, land signs without prices), so they don't
 // bury the view.
@@ -337,11 +341,38 @@ export class CameraController {
     this.onMove?.()
   }
 
-  // Back to the default zoom, looking at a point (the recenter button).
+  // Back to the default zoom, looking at a point.
   reset(point: THREE.Vector3) {
     this.camera.zoom = 1
     this.camera.updateProjectionMatrix()
     this.centerOn(point)
+  }
+
+  // Show a whole box of ground (a town) in the part of the screen the bars
+  // leave free (insets, in pixels): zoomed out as far as it takes, down to the
+  // farthest zoom allowed, but never closer than the normal zoom (1), so a small
+  // town isn't blown up. viewFit.ts does the math.
+  fit(box: GroundBox, insets: Insets) {
+    // Halfway through a turn, fit the view it's turning to.
+    const offset = OFFSET.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yawGoal ?? this.yaw)
+    const screen = { width: this.canvas.clientWidth, height: this.canvas.clientHeight }
+    const { target, zoom } = fitView(box, offset, this.camera.top - this.camera.bottom, screen, insets, this.minZoom, 1)
+    this.velocity.set(0, 0, 0) // stop any glide left over from a flick
+    this.zoomQuietly(zoom)
+    this.centerOn(target)
+  }
+
+  // Where the view looks and how far it's zoomed, to come back to later
+  // (a visit to a neighbor keeps the view of your own town this way).
+  get view(): { target: THREE.Vector3; zoom: number } {
+    return { target: this.target.clone(), zoom: this.camera.zoom }
+  }
+
+  // Go back to a view kept from `view`.
+  restore(view: { target: THREE.Vector3; zoom: number }) {
+    this.velocity.set(0, 0, 0)
+    this.zoomQuietly(view.zoom)
+    this.centerOn(view.target)
   }
 
   // Turn the view a quarter turn (1 = the town turns clockwise, −1 = the other way), gliding
@@ -380,9 +411,31 @@ export class CameraController {
   }
 
   private setZoom(zoom: number) {
-    this.camera.zoom = THREE.MathUtils.clamp(zoom, MIN_ZOOM, MAX_ZOOM)
+    this.camera.zoom = THREE.MathUtils.clamp(zoom, this.minZoom, MAX_ZOOM)
     this.camera.updateProjectionMatrix()
     this.onMove?.()
+  }
+
+  // After the screen changes shape: keep the zoom inside the limits, which
+  // change with it. Quietly: this isn't the player moving the view (onMove).
+  keepZoomInLimits() {
+    if (this.camera.zoom < this.minZoom || this.camera.zoom > MAX_ZOOM) this.zoomQuietly(this.camera.zoom)
+  }
+
+  // Zoom (inside the limits) for the game's own reasons: 🏠, arriving at a
+  // neighbor's, coming home. Unlike setZoom it doesn't call onMove, which is
+  // for the player moving the view (the tutorial's "look around" step waits for that).
+  private zoomQuietly(zoom: number) {
+    this.camera.zoom = THREE.MathUtils.clamp(zoom, this.minZoom, MAX_ZOOM)
+    this.camera.updateProjectionMatrix()
+  }
+
+  // The farthest out the view can zoom. Zoomed all the way out, a wide screen
+  // shows 60 world units top to bottom (MIN_ZOOM). A phone held upright is
+  // narrow, so at the same zoom it would show only 28 across, less than a
+  // grown town: it may zoom further out, until its width shows those 60 too.
+  get minZoom(): number {
+    return farthestZoom(MIN_ZOOM, (this.camera.right - this.camera.left) / (this.camera.top - this.camera.bottom))
   }
 
   // Keep the view over the world, then move the camera to match the target.

@@ -25,9 +25,9 @@ Every item in the design spec, with its status and where it lives.
 | Placement preview, valid / invalid | ✅ | Ghost model, green / red outline, and words: "✓ Fits here", "✗ Doesn't fit", "⚠ needs a road" |
 | Highlight the selected building | ✅ | Yellow outline (`Builder.selection`) |
 | Starting plot and expansions | ✅ | 4 starting lots of 10×10; buy more (`land.ts`) |
-| Recenter the camera | ✅ | 🎯 in the top bar, or the Home key |
+| Recenter the camera | ✅ | 🏠 in the top bar, or the Home key: zooms out (never in past the normal view) until the whole town shows between the bars, phones included (`viewFit.ts`) |
 | Readable UI at any size | ✅ | Phone layout (one-row top bar, bottom sheets) and desktop (side sheets); browser zoom scales everything |
-| Consistent tile coordinates | ✅ | Tile (x, z), 0–79; world = tile − 40 + 0.5 (`grid.ts`); the view's "middle of a town" is worked out from its land (`middleOfLots`), never a fixed point |
+| Consistent tile coordinates | ✅ | Tile (x, z), 0–79; world = tile − 40 + 0.5 (`grid.ts`); the view's "middle of a town" is worked out from its buildings (`townBox`) or land (`middleOfLots`), never a fixed point |
 | World vs. screen coordinates | ✅ | Screen → ray → ground point → tile (`groundPointAt`, `worldToTile`) |
 | Grid-based collision regardless of artwork | ✅ | The occupancy grid, never the models' shapes |
 | Draw order | ✅ | 3D: the depth buffer. Labels: sorted by distance each frame, in a layer under the HUD and windows ([ARCHITECTURE.md](ARCHITECTURE.md#layers-on-screen)) |

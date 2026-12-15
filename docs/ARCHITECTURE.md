@@ -374,14 +374,26 @@ night flash by. Settings can hold it at day, golden hour or night instead.
 - **Camera:** an `OrthographicCamera` at `(20, 20, 20)` relative to its target,
   looking at it. Orthographic means no perspective, so this angle gives the
   classic isometric look. `CameraController` moves the *target* to pan and
-  changes `camera.zoom` to zoom.
+  changes `camera.zoom` to zoom. Zoomed all the way out, a wide screen shows
+  60 world units top to bottom (zoom 0.4); a phone held upright may zoom
+  further out, until its width shows those 60 too (`farthestZoom`).
+- **Fitting a town:** 🏠 and arriving at a neighbor's call
+  `CameraController.fit` with the box round the town's buildings (`townBox`)
+  and how much of each screen edge the bars cover (`barInsets`, measured from
+  the top bar, toolbar or visit bar, and the coach's card). `fitView`
+  (`viewFit.ts`, plain math) projects the box's eight corners along the
+  screen's right and up directions, picks the zoom that fits them in the free
+  area (never closer than 1, never past the farthest zoom), and solves for the
+  ground point to look at so the town sits in the middle of the free area,
+  not of the whole screen. These zooms don't call `onMove`, which is kept
+  for the player moving the view (the tutorial waits for it).
 - **Picking:** to find what's under the pointer, `groundPointAt` shoots a ray
   from the camera through the pixel (`Raycaster`) and intersects it with the
   ground plane `y = 0`. `worldToTile` turns that point into a tile. We never
   raycast against building meshes: the `City` occupancy grid answers "what's on
   this tile?" instantly.
 - **Grid:** tiles are 1 world unit. The map is centered on the origin, so tile
-  `(x, z)` has its center at `(x − 10 + 0.5, 0, z − 10 + 0.5)`. A building's
+  `(x, z)` has its center at `(x − 40 + 0.5, 0, z − 40 + 0.5)`. A building's
   `tile` is its footprint's lowest corner; `footprintCenter` finds the middle.
 - **Models:** `models.ts` loads each `.glb` once (a cached promise), clones it
   per building, scales it to fit the footprint (capping height so trees stay
@@ -520,10 +532,12 @@ is the same every visit for a given level), and its own `LandView`,
 because a label renderer only manages labels in the scene it draws: the main
 one is hidden during a visit and the visit's is removed after.
 
-You arrive looking at the middle of their land (`Visit.middle`, from
-`middleOfLots`), so their whole town and its 🤝 bubbles are in view; the top
+You arrive with their whole town and its 🤝 bubbles fitted between the top
+bar and the visit bar (`Visit.townBox`, see "Fitting a town" above); the top
 bar's 🏠 (or the Home key) takes you home during a visit, like the visit
-bar's Go home, rather than moving the view over their town.
+bar's Go home, rather than moving the view over their town. Going home puts
+your view back exactly as it was, zoom included (`CameraController.view` and
+`restore`).
 
 While visiting, `Game.tick` keeps running your town (timers, calendar) but
 draws the visit's scene instead, and `Builder.interceptClick` sends map taps
