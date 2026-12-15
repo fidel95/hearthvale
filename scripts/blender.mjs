@@ -4,9 +4,11 @@
 // or the usual install folders. Arguments pass through, e.g.
 //   npm run models -- town-hall school
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { compressModels } from './compress-models.mjs'
+import { compressModels, unpackModels } from './compress-models.mjs'
 
 const candidates = [
   process.env.BLENDER,
@@ -22,9 +24,21 @@ if (!blender) {
   process.exit(1)
 }
 const script = fileURLToPath(new URL('../assets-src/blender/build.py', import.meta.url))
-const run = spawnSync(blender, ['-b', '--factory-startup', '-P', script, '--', ...process.argv.slice(2)], { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' })
+const models = fileURLToPath(new URL('../public/models/hearthvale/', import.meta.url))
+const args = process.argv.slice(2)
+// --preview-only pictures models built before, and those are packed
+// (meshopt), which Blender can't read. So it pictures plain copies, made in a
+// folder of their own (build.py's --from) and deleted afterwards.
+let copies = null
+if (args.includes('--preview-only')) {
+  copies = mkdtempSync(join(tmpdir(), 'hearthvale-preview-'))
+  await unpackModels(models, copies)
+  args.push('--from', copies)
+}
+const run = spawnSync(blender, ['-b', '--factory-startup', '-P', script, '--', ...args], { stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' })
+if (copies) rmSync(copies, { recursive: true, force: true })
 // Blender is chatty; show our own lines.
 for (const line of (run.stdout ?? '').split('\n')) if (/^(built|preview|flicker)|Error|Traceback|File "/.test(line)) console.log(line)
 if (run.status !== 0) process.exit(run.status ?? 1)
 // Blender writes plain .glb files; pack the new ones (the rest are left alone).
-await compressModels([fileURLToPath(new URL('../public/models/hearthvale/', import.meta.url))])
+await compressModels([models])

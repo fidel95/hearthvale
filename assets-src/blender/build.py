@@ -6,7 +6,9 @@
 #   npm run models -- town-hall    just these
 #   npm run models -- --preview out.png town-hall school
 #                                  also render them side by side to a picture
-#   (add --preview-only to render the built ones without building again)
+#   (add --preview-only to render the built ones without building again;
+#   scripts/blender.mjs then hands Blender plain copies of them with
+#   --from <folder>, as Blender can't read the packed files)
 #
 # (npm run models finds Blender: scripts/blender.mjs.)
 
@@ -30,7 +32,8 @@ def load(name):
     return module
 
 
-def preview(names, path):
+def preview(names, path, folder=OUT):
+    """Render the models in `folder` (the built ones, unless told) side by side."""
     import bpy
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -39,7 +42,7 @@ def preview(names, path):
     across = (math.cos(yaw), math.sin(yaw))
     gap = 3.2
     for i, name in enumerate(names):
-        bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, name + '.glb'))
+        bpy.ops.import_scene.gltf(filepath=os.path.join(folder, name + '.glb'))
         for o in bpy.context.selected_objects:
             if o.parent is None:
                 o.location.x += across[0] * gap * i
@@ -97,6 +100,12 @@ def main():
     only_preview = '--preview-only' in args
     if only_preview:
         args.remove('--preview-only')
+    # Where to read the models to picture from (blender.mjs's plain copies).
+    source = OUT
+    if '--from' in args:
+        i = args.index('--from')
+        source = args[i + 1]
+        del args[i:i + 2]
     names = args or sorted(f[:-3] for f in os.listdir(MODELS) if f.endswith('.py'))
     os.makedirs(OUT, exist_ok=True)
     for name in [] if only_preview else names:
@@ -114,7 +123,7 @@ def main():
             hv.export(os.path.join(OUT, f'{name}.{part}.glb'))
             print(f'built {name}.{part}')
     if shot:
-        preview(names, shot)
+        preview(names, shot, source)
         print(f'preview {shot}')
 
 

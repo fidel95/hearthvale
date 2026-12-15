@@ -474,6 +474,10 @@ player's first visit, used or not. So a model file has to earn its place:
   - `createModelLoader()` is the one place a loader is made: it has the
     meshopt decoder, without which a packed file won't load. Tests use it too
     (`src/tests/modelFiles.ts`).
+  - Blender can't read packed files either (its glTF importer has no meshopt
+    decoder), so `npm run models -- --preview-only`, which pictures models
+    built before, hands it plain copies made by `unpackModels`
+    (compress-models.mjs) in a temporary folder (build.py's `--from`).
 - **Our own models share one palette file.** Every model built in Blender
   (`assets-src/blender`) is painted from the same 512 × 512 palette, and each
   of the 48 files used to carry its own 12 kB copy. Blender's `.glb` export

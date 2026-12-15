@@ -140,12 +140,11 @@ function modelFiles(path) {
     .flatMap((name) => modelFiles(join(path, name)))
 }
 
-// Pack every unpacked model under these paths (all of public/models if none).
-export async function compressModels(paths = [MODELS]) {
+// gltf-transform's reader and writer for .glb files. It needs to know every
+// glTF extension the models use, and meshopt's encoder and decoder.
+async function createIO() {
   await MeshoptEncoder.ready
   await MeshoptDecoder.ready
-  // gltf-transform reads and writes .glb files; it needs to know every glTF
-  // extension the models use, and meshopt's encoder and decoder.
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
     'meshopt.encoder': MeshoptEncoder,
     'meshopt.decoder': MeshoptDecoder,
@@ -155,6 +154,28 @@ export async function compressModels(paths = [MODELS]) {
   // 0 to 1, which rounding can't hold, and parts with no list of corner
   // numbers, which it can't put in a better order.)
   io.setLogger(new Logger(Logger.Verbosity.ERROR))
+  return io
+}
+
+// Copies of the packed models in a folder (not the folders inside it) that
+// Blender can read, for `npm run models -- --preview-only`: Blender's glTF
+// importer can't unsqueeze meshopt. The numbers stay rounded (Blender reads
+// KHR_mesh_quantization), and linked pictures go inside each copy.
+export async function unpackModels(from, to) {
+  const io = await createIO()
+  for (const name of readdirSync(from).filter((n) => n.endsWith('.glb'))) {
+    const document = await io.read(join(from, name))
+    // Dropping the extension makes the writer store the lists unsqueezed.
+    for (const extension of document.getRoot().listExtensionsUsed()) {
+      if (extension.extensionName === 'EXT_meshopt_compression') extension.dispose()
+    }
+    writeFileSync(join(to, name), await io.writeBinary(document))
+  }
+}
+
+// Pack every unpacked model under these paths (all of public/models if none).
+export async function compressModels(paths = [MODELS]) {
+  const io = await createIO()
   let before = 0
   let after = 0
   let packedNow = 0
