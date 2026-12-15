@@ -1259,6 +1259,57 @@ town turned up bugs no test was looking for.
    and run `npx vitest run src/tests/saferSaves.test.ts`. Read the first
    failure: which town was lost, at which seed and step? Put the line back.
 
+---
+
+## The tutorial's second chapter: lessons
+
+**Files:** `src/game/tutorial.ts` (`LESSONS`, `Tutorial`), `src/game/GameState.ts` (`follow`), `src/game/Taxes.ts` (`hasPaid`), `src/ui/Coach.ts`, `src/ui/TipCard.ts`, `src/game/Game.ts` (`openTaxes`, the daily gift)
+
+- **Data, not code paths.** Each lesson is an object: an `id`, an `opened`
+  test, and a list of steps written like the first chapter's. Adding a
+  lesson about, say, the airport means adding an object to `LESSONS`; the
+  coach, the saves and the skip button already work for it.
+- **Read the numbers from one place.** The harbor's lesson starts at
+  `HARBOR_LEVEL`, which is worked out from the buildings marked `harbor`.
+  Typing `9` instead would work today, and break quietly the day someone
+  moves the Fishing Pier to level 10: the coach would ask for a building
+  you can't build yet. A test checks the two agree.
+- **One question, one answer.** Everything that waits for the coach asks
+  `tutorial.current`. Making `current` return a lesson's step (once the
+  first chapter is over) made the tip card wait for lessons too, without
+  touching it. The daily gift asks a different question on purpose
+  (`inFirstChapter`), and the comment says why.
+- **Telling "nothing yet" from "too old to say".** A new save writes
+  `lessons: { done: [] }` even when it's empty. Leaving it out would make
+  it look like a save from before lessons, which is read differently (a
+  part already open counts as learned). An empty list and a missing one
+  mean different things.
+- **Check what's true, don't remember what happened.** The first chapter
+  remembers steps done early (`early`). Lessons instead look at the town
+  each time they get to a step (`alreadyDone`: is there a Fishing Pier?).
+  That still works after a reload, with an admin-tool level jump, or with a
+  pier brought back from storage: nothing to keep in step.
+- **A test that can't fail isn't testing anything.** Each rule was broken
+  on purpose to see a test fail. Two didn't at first. Starting a lesson
+  behind the first chapter changed nothing on screen, only the save. And
+  the replay test used the harbor, where a restarted lesson lands on the
+  same step anyway (the pier was built). Both tests now check what really
+  differs.
+
+**Try it:**
+
+1. In a new town, turn on Settings → Admin tools, then in 🛠️ type 9 by
+   the level and press Set. Which card shows: the first chapter's or the
+   harbor's? Skip the tutorial and watch the card change. Which method put
+   the lesson on it?
+2. Add a fourth lesson to `LESSONS` for the airport (`opened` when the
+   level reaches the Airport's `unlockLevel`, with one "Got it" step). Run
+   `npx vitest run src/game/tutorialLessons.test.ts`. Does the "every step
+   has its own id" test still pass? What else would you test?
+3. In `Tutorial.load`, delete the line that marks open lessons done for
+   saves from before lessons, and run the same tests. Which test fails, and
+   what would an old town's player see if this shipped? Put the line back.
+
 ## Ideas for later
 
 - Seasons and weather that change what crops grow best

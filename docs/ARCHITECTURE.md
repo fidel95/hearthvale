@@ -76,6 +76,20 @@ remembered (`early`, saved with the tutorial) and that step is skipped when
 the coach gets to it, so doing things in your own order never leaves the
 coach asking for something already done.
 
+Its second chapter is `LESSONS`: one per bigger part of the game (taxes,
+the harbor, factories), each with an `opened` test and its own steps.
+GameState calls `tutorial.follow(player, taxes)`, so a level-up or a tax
+payment can start a lesson. `current` is the first chapter's step while it
+lasts, else the lesson's, so everything that waits for the coach (the tip
+card, which shares its spot) waits for lessons too, with no changes. The
+daily gift waits only for the first chapter (`inFirstChapter`): a lesson
+card left up for days mustn't hold it back. A lesson starts only when the
+coach is free, one at a time, in `LESSONS` order, and passes over a step
+already done (`alreadyDone`, checked at each step rather than remembered as
+`early`). When a lesson starts it puts away the tip of the same name
+(`onLessonStart` → `tips.dismiss`). How saves from before lessons are read
+is in [DATA_MODEL.md](DATA_MODEL.md#the-tutorials-lessons-tutoriallessons).
+
 ## Screens and windows
 
 The HUD (`ui/Hud.ts`) is a top bar of stat chips, each also a button, and a

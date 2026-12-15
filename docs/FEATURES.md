@@ -174,7 +174,8 @@ with rewards; counts never go below 0; saved.
 | Feature | | Where |
 |---|---|---|
 | Camera, selection, building, collecting, crops, quests, land | ✅ | `tutorial.ts` |
-| Review or dismiss | ✅ | Skip; Help (❓) has every topic; replay from Help |
+| Second chapter: a lesson as taxes, the harbor and factories open | ✅ | The first time the town pays a tax (a quarter's sales tax or a Tax Day bill), reaches level 9 (the harbor) or level 12 (factories), the coach gives a short lesson: open the tax books, put a Fishing Pier on the shore, or put up a Cannery, then a "Got it" card on how it works. Lessons wait for the first chapter, come one at a time, and each has its own Skip; a step already done is passed over. Towns that had those parts open before lessons existed don't get them, and the harbor and factories tips step aside for the lessons (`LESSONS` in `tutorial.ts`) |
+| Review or dismiss | ✅ | Skip (the first chapter all at once, a lesson on its own); Help (❓) has every topic; replay the first chapter from Help (lessons keep their place) |
 | Never blocks a different valid choice | ✅ | Steps already done another way, or before the coach asked (remembered through a save), are skipped; the first rent is waiting when the coach asks for it |
 
 ## 4.14 Offline save and resume

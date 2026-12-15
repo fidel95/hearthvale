@@ -58,7 +58,9 @@ describe('Older saves', () => {
 describe('Tips', () => {
   it('wait for the tutorial, then show one at a time, each once', () => {
     const state = new GameState()
-    state.player.grantXp(400) // level 3: events
+    // Level 3: events are open. (Not higher: from the harbor's level, a
+    // tutorial lesson would be on the card, and tips wait for it too.)
+    state.player.setLevel(3)
     expect(state.tips.current()).toBeNull() // still in the tutorial
     state.tutorial.skip()
     const first = state.tips.current()!
@@ -69,7 +71,7 @@ describe('Tips', () => {
 
   it('can be turned off, and remember what was read', () => {
     const state = new GameState()
-    state.player.grantXp(400)
+    state.player.setLevel(3)
     state.tutorial.skip()
     const first = state.tips.current()!
     state.tips.dismiss(first.id)

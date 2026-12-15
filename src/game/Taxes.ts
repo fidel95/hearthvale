@@ -125,6 +125,12 @@ export class Taxes {
   private assets = new Map<number, Asset>()
   private events = new Emitter<TaxEvent>()
 
+  // Has the town paid any tax yet: a quarter's sales tax this year, or a
+  // Tax Day bill? (The tutorial's taxes lesson starts the first time it has.)
+  get hasPaid(): boolean {
+    return this.ledger.salesTaxRemitted > 0 || (this.lastReturn?.amountDue ?? 0) > 0
+  }
+
   constructor(city: City, clock: GameClock) {
     this.city = city
     this.clock = clock

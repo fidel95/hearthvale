@@ -99,7 +99,8 @@ describe('Tutorial, done in your own order', () => {
     tutorial.complete('camera')
     city.production.harvest(plot.id, 60_000)
     const saved = tutorial.toSave()
-    expect(saved).toEqual({ step: 1, skipped: false, early: ['harvest'] })
+    // (`lessons`, the second chapter, is always written: a save without it is from before lessons.)
+    expect(saved).toEqual({ step: 1, skipped: false, early: ['harvest'], lessons: { done: [] } })
 
     // After reloading (through JSON, as the save is stored), collecting the rent still skips "harvest".
     const after = new City()
@@ -113,10 +114,10 @@ describe('Tutorial, done in your own order', () => {
     const older = new Tutorial(new City())
     older.load({ step: 1, skipped: false })
     expect(older.current?.id).toBe('collect')
-    expect(older.toSave()).toEqual({ step: 1, skipped: false }) // nothing extra written
+    expect(older.toSave()).toEqual({ step: 1, skipped: false, lessons: { done: [] } }) // no `early` written
     // A damaged list is ignored rather than trusted.
     older.load({ step: 1, skipped: false, early: 'harvest' as unknown as string[] })
-    expect(older.toSave()).toEqual({ step: 1, skipped: false })
+    expect(older.toSave()).toEqual({ step: 1, skipped: false, lessons: { done: [] } })
   })
 })
 

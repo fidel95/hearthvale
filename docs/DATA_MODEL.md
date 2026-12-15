@@ -112,7 +112,8 @@ One JSON document in `localStorage` under `hearthvale.save`
   "taxes": { "ledger": { … }, "inventory": { … }, "assets": [ … ], … },
   "calendar": { "playedMs": 812345 },
   "settings": { "showGrid": true, "showPeople": true, "confirmPurchases": true, "reduceMotion": false },
-  "tutorial": { "step": 2, "skipped": false, "early": ["harvest"] }, // early: steps done before the coach asked (optional: added with it)
+  "tutorial": { "step": 2, "skipped": false, "early": ["harvest"], // early: steps done before the coach asked (optional: added with it)
+    "lessons": { "done": ["taxes"], "current": { "id": "harbor", "step": 1 } } }, // the second chapter (optional: added with it; see below)
   "safetyNet": { "lastGrantAt": null },
   "neighbors": [["rosa", { "friendship": 12, "day": "2026-10-29", "helped": ["25,25"], "giftClaimed": true, "requestDone": false,
     "franchise": { "typeId": "deli", "openedDay": "2026-10-28", "collectedDay": "2026-10-29" } }]], // franchise: optional, added with franchises
@@ -151,6 +152,20 @@ by hand can't disagree with itself.
 
 Fields added since without changing the version (`rotation`,
 `lastCollectedAt`, `neighbors`, …) get defaults when missing.
+
+### The tutorial's lessons (`tutorial.lessons`)
+
+The second chapter's lessons (taxes, the harbor, factories): `done` lists
+the ones finished, skipped or not needed, and `current` is the one under way
+(its id, and the index of the step on the card), when one is. It's written
+in every save, even as `{ "done": [] }`, because a save **without** it is
+from before lessons, and is read differently: any lesson whose part of the
+game is already open (taxes paid, level 9 for the harbor, level 12 for
+factories) goes into `done`, since that player found it without one, while
+parts that open later still get theirs. A lesson that's open but not yet
+started (the first chapter had the card) isn't written: it's worked out
+again on loading. Unknown names are dropped and an impossible step is
+ignored; anything else in place of `lessons` counts as missing.
 
 Neighbors' towns aren't saved at all: they're generated from each neighbor's
 seed and level whenever you visit.

@@ -77,6 +77,11 @@ export class GameState {
     this.neighbors.takingsBonus = () => this.civic.effect('commerce')
     this.city.production.month = () => this.clock.month
     this.taxes = new Taxes(this.city, this.clock)
+    // The tutorial's second chapter: a lesson starts when a level-up or a tax
+    // payment opens up the harbor, factories or taxes. A lesson covers what
+    // the tip of the same name says, so that tip is put away (tips.ts).
+    this.tutorial.follow(this.player, this.taxes)
+    this.tutorial.onLessonStart((id) => this.tips.dismiss(id))
     this.quests = new Quests(
       { city: this.city, player: this.player, services: this.services },
       this.inventory,

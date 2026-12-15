@@ -298,15 +298,21 @@ export class Game {
     builder.onHoverBuilding = (b) => this.incomeView.setHovered(b)
 
     const taxPanel = new TaxPanel(container, this.city, this.taxes, this.clock)
+    // The tax books, from the 📅 date or the financial report. Opening them is
+    // the taxes lesson's first step (tutorial.ts).
+    const openTaxes = () => {
+      taxPanel.open()
+      this.tutorial.complete('taxes-books')
+    }
     const financePanel = new FinancePanel(container, this.state.finances, this.clock)
     financePanel.onOpenTaxes = () => {
       Sheet.closeCurrent()
-      taxPanel.open()
+      openTaxes()
     }
     const townPanel = new TownPanel(container, this.city, this.services)
     townPanel.onBuild = (tab) => this.openBuildMenu?.(tab)
     townPanel.tourism = () => this.state.tourism.report()
-    const help = new HelpPanel(container, () => this.tutorial.load({ step: 0, skipped: false }))
+    const help = new HelpPanel(container, () => this.tutorial.replay())
     // A building chosen from the menu: placed where "Build here" was tapped, if it was.
     let buildHere: Tile | null = null
     const buildMenu = new BuildMenu(container, this.city, this.player, this.placement, this.unlocks, (type) =>
@@ -368,7 +374,7 @@ export class Game {
       onOpenInventory: () => inventoryPanel.open(),
       onOpenCollections: () => collectionsPanel.open(),
       onOpenMap: () => mapPanel.open(),
-      onOpenTaxes: () => taxPanel.open(),
+      onOpenTaxes: openTaxes,
       onOpenFinances: () => financePanel.open(),
       onOpenTown: () => townPanel.open(),
       onOpenSettings: () => this.settingsPanel.open(),
@@ -382,7 +388,7 @@ export class Game {
     })
     this.setUpSelection(container, builder)
     new Coach(container, this.tutorial)
-    new TipCard(container, this.state.tips, this.settings)
+    new TipCard(container, this.state.tips, this.settings, this.tutorial)
     this.controls.onMove = () => this.tutorial.complete('camera')
     this.hud.onGoHome = () => this.endVisit()
     // The tile grid shows while building (or always, if that's turned on).
@@ -693,9 +699,11 @@ export class Game {
     })
   }
 
-  // The daily gift: offered once a day, after the tutorial, at a quiet
-  // moment (no window open, not in the middle of building). Closed without
-  // collecting, it's offered again next time the game opens (or tomorrow).
+  // The daily gift: offered once a day, after the tutorial's first chapter,
+  // at a quiet moment (no window open, not in the middle of building).
+  // Closed without collecting, it's offered again next time the game opens
+  // (or tomorrow). A lesson's card doesn't hold it back: one left waiting
+  // (say, for a Fishing Pier you're saving up for) could otherwise do so for days.
   private setUpDaily(container: HTMLElement, builder: Builder) {
     const daily = this.state.daily
     const panel = new DailyPanel(container, daily, () => this.player.level)
@@ -706,7 +714,7 @@ export class Game {
     let offered: string | null = null
     const offer = () => {
       const now = new Date()
-      const busy = panel.isOpen || builder.mode.kind !== 'select' || this.tutorial.current !== null || container.querySelector('.overlay:not([hidden]), .sheet:not([hidden])')
+      const busy = panel.isOpen || builder.mode.kind !== 'select' || this.tutorial.inFirstChapter || container.querySelector('.overlay:not([hidden]), .sheet:not([hidden])')
       if (busy || !daily.due(now) || offered === dayKey(now)) return
       offered = dayKey(now)
       panel.show()

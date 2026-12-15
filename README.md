@@ -136,7 +136,7 @@ the right on a wide screen) so the town stays in view.
 - **Turning:** press ⟳ (or R) while placing or moving a building, or choose Turn on a placed one. A turned building's footprint swaps width and depth.
 - **Population capacity:** a town has room for 40 residents; Parks, Fire Stations and Schools make room for more. New homes and upgrades need room. The top bar shows 👥 residents / room.
 - **Settings:** ⚙️ for the tile grid, walking residents, the ✓ step before buying, reduced motion, graphics (Auto keeps a slow phone smooth; Best looks; Battery saver), an optional miniature look (a soft blur at the top and bottom, like a photo of a model village), the time of day (it follows your clock, with golden evenings and moonlit nights when windows and street lamps glow; or hold day, golden hour or night), replaying the tutorial, and starting a new town.
-- **Tutorial:** a new town is guided through the basics, one step at a time; skip it any time.
+- **Tutorial:** a new town is guided through the basics, one step at a time; skip it any time. Later, the first time the town pays a tax, opens the harbor (level 9) or opens factories (level 12), the coach gives a short lesson on it, which can be skipped too.
 - **Storing:** put a building away in your Inventory and place it again later for free. While stored it pays no property tax and isn't depreciated.
 - **Levels and XP:** building, collecting, harvesting, finishing and upgrading earn XP (⭐). Each level pays a reward, refills energy, raises its maximum and unlocks more.
 - **Energy (⚡):** collecting, harvesting, planting, clearing and unloading use 1. It refills by 1 a minute in real time, even while the game is closed.

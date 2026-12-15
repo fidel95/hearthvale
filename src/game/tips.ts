@@ -34,6 +34,9 @@ export const TIPS: Tip[] = [
     text: '🧳 Visitors come by bus, boat, train or plane to your parks, beach and landmarks, and each spends 🪙 2 a month. Tap 👥 to see whether to build more transport or more attractions.',
     ready: (s) => s.tourism.report().arrivals > 0 || s.tourism.report().room > 0,
   },
+  // The harbor and factories tips are now for towns that opened those before
+  // the tutorial had lessons on them: when a lesson of the same name starts,
+  // it puts the tip away (GameState).
   {
     id: 'harbor',
     text: '⚓ The harbor is open: Build → ⚓ Harbor. A Fishing Pier\'s boat brings home 🐟 fish for a Fish Market or the Farmers\' Market, and there\'s more to come as you level up. Harbor buildings stand on the shore, facing the sea.',
@@ -70,8 +73,10 @@ export class Tips {
     return TIPS.find((t) => !this.seen.has(t.id) && t.ready(this.state)) ?? null
   }
 
+  // Read (or covered by a tutorial lesson): not shown again. Ids that aren't
+  // tips (the taxes lesson has none) are ignored, so they don't fill the save.
   dismiss(id: string) {
-    if (this.seen.has(id)) return
+    if (this.seen.has(id) || !TIPS.some((tip) => tip.id === id)) return
     this.seen.add(id)
     this.events.emit()
   }

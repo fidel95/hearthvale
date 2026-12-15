@@ -421,3 +421,65 @@ running), in Chromium and WebKit, at 1280×800 and on a 390×844 touch phone:
   didn't register at all: the page's `load` event had come and gone.
 - No console errors.
 
+
+## The tutorial's second chapter — `src/game/tutorialLessons.test.ts`
+
+The lessons are tested on a whole `GameState`, so a level-up or a tax
+payment reaches the tutorial the way it does in the game (`follow`).
+
+| Plan item | How it's checked |
+|---|---|
+| Each lesson starts the first time its part opens | The harbor's at `HARBOR_LEVEL` (not a level before), the factories' at `FACTORY_LEVEL`, the taxes' with the first quarter's sales tax or, for a town whose shops have sold nothing, the first Tax Day bill. Both levels match the Build menu (the lowest harbor building's, and the Fishing Pier's and the Cannery's), so what a lesson asks for can be built |
+| Steps | A build step is done by building (a Coal Mine is industry but not a factory); the tax books step by the game reporting the books opening, not another screen; "Got it" ends a lesson. Every step id is different, in either chapter |
+| Taking turns | No lesson behind the first chapter (not on the card, and not started in the save); it comes straight after, whether the first chapter is finished or skipped. One at a time; Skip skips only the lesson on the card, and it stays skipped through more level-ups and taxes |
+| A step already done | A pier built before the lesson came, or a Cannery put up while another lesson had the card, is passed over; so is a step done in a saved town, on loading |
+| Saves | A lesson under way carries on at its step; a finished one stays finished; one that came due while the first chapter had the card still comes after a reload |
+| Saves from before lessons | Parts already open get no lesson (even with the first chapter still going), parts that open later do, and from then on it's written down. A damaged `lessons` isn't trusted: unknown names and impossible steps are dropped, a step past the end finishes the lesson |
+| Help → Replay | The first chapter again; a half-done lesson carries on where it was afterwards, and a skipped one stays skipped |
+| Tips | A lesson puts away the tip of the same name; the taxes lesson (no tip) adds no name to the tips read; no tip while a lesson has the card; a town from before lessons still gets the harbor tip |
+
+Two older tests changed with it. The tutorial's save now always has
+`lessons`, so `tutorial.test.ts` expects it. The Tips tests in
+`stage5.test.ts` now set level 3 with `setLevel`: their `grantXp(400)` was
+meant as level 3, but since the steeper XP curve it's level 9, where the
+harbor's lesson now has the card and tips wait for it.
+
+Each rule was also broken on purpose, one at a time (nine in all: lessons
+not waiting for the first chapter, old saves taught
+anyway, Skip skipping every lesson, `lessons` left out when empty, no
+check of the town on loading, the tip not put away, a Tax Day bill not
+counting, damaged steps trusted, Replay clearing the lessons). Each made a
+test fail. Two didn't at first, and their tests were made sharper: a lesson
+started behind the first chapter changed nothing on screen, only the save,
+and Replay was tested with the harbor, where a restarted lesson lands on
+the same step anyway (the pier was built).
+
+**In the game** (`vite preview`, a new browser for each case, saves put
+in from a page where the game isn't running), in Chromium and WebKit, at
+1280×800 and on a 390×844 touch phone. Before each click, the page's own
+hit test (`elementFromPoint`) checked that the button itself was under its
+centre, with nothing covering it. Chromium then got a real mouse click
+there. WebKit took no pointer input on this machine that afternoon:
+Playwright couldn't click anything, not even a new town's toolbar, while
+the page ran at 60 frames a second. So its clicks were sent straight to
+the button. (A browser of its own per case, because WebKit, after several
+fresh profiles in one browser, sometimes couldn't make a WebGL context and
+the game couldn't start.)
+
+- A new town has the first chapter's card with "Skip tutorial", and its save
+  has `"lessons": { "done": [] }`.
+- Level 8 → 9 with the admin tools' +1: after "Level 9!", the harbor's
+  lesson is on the card, with "Skip" and no "Got it". Skip takes it away,
+  it's saved as done, and it doesn't come back after a reload.
+- Taxes paid: the taxes lesson asks for the tax books; the 📅 date opens
+  them and moves the lesson on to its "Got it" card, which ends it.
+- A town from before lessons at level 12 with taxes paid gets no card, and
+  its next save lists all three as done.
+- Level 12 with the other two done: the factories lesson.
+- A tip that's ready while a lesson has the card stays out of the way, and
+  comes the moment the lesson is skipped, in the same spot (the tip card
+  now follows the tutorial, instead of waiting for its 2-second check).
+- On the phone, the harbor card and the longest card (the taxes
+  explanation, with "Skip" and "Got it") fit the screen, above the toolbar;
+  with Reduce motion the card doesn't slide in.
+- No console errors.
