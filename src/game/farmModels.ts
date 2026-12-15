@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { modelCopy } from './modelLoading'
 
 // The farm's newer buildings: orchards, the Bakehouse, Dairy and Winery, the
 // Farmers' Market and the Tractor Shed, plus the tractor itself (TractorView
@@ -147,10 +148,69 @@ export function buildTractorShed(add: Add, w: number, d: number, walls: string, 
   add(new THREE.CylinderGeometry(0.09, 0.09, 0.26, 10), '#c8463a', 0.8, 0.03, 0.4)
 }
 
-// ---- The tractor: a green body, a cab, big back wheels and small front
-// ones, pointing along +x (its front). Its wheels are named so they can turn.
+// ---- The tractor: the tractor with a front loader from Kenney's Car Kit
+// (CC0), pointing along +x (its front) like every vehicle here. Until it has
+// loaded (or if it can't load), the simple tractor below stands in.
+//
+// Its wheels turn as it drives. Each wheel is listed with what turning it
+// needs: which of its own axes is the axle, its radius, and which way round
+// rolls it forward (the kit's wheels and the simple ones are built facing
+// different ways, so this is worked out from their shapes, not written down).
 
-export function makeTractor(): THREE.Group {
+export interface TractorWheel {
+  object: THREE.Object3D
+  axis: 'x' | 'y' | 'z' // the axle, in the wheel's own coordinates
+  radius: number // in world units
+  sign: 1 | -1 // +1: turning it the positive way about its axle rolls the tractor forward
+}
+
+const TRACTOR_URL = `${import.meta.env.BASE_URL}models/cars/tractor-shovel.glb`
+// The kit's tractor is 2.5 long; at this scale it's about 0.6, a little
+// longer than a car (cars are 0.15 of the kit's size: about 0.4).
+const TRACTOR_SCALE = 0.24
+
+export function makeTractor(): { root: THREE.Group; wheels: TractorWheel[] } {
+  const root = new THREE.Group()
+  const wheels: TractorWheel[] = []
+  const model = modelCopy(TRACTOR_URL, TRACTOR_SCALE, () => {
+    const simple = makeSimpleTractor()
+    simple.rotation.y = -Math.PI / 2 // undone below
+    return simple
+  })
+  model.rotation.y = Math.PI / 2 // the kit's vehicles point along +z: turned to face +x
+  root.add(model)
+  // Once it's there (the kit's model or the stand-in), find its wheels:
+  // the kit names them wheel-front-left and so on, the stand-in wheel-back
+  // and wheel-front.
+  ;(model.userData.ready as Promise<void>).then(() => {
+    model.traverse((o) => {
+      if (o.name.startsWith('wheel') && (o as THREE.Mesh).isMesh) wheels.push(tractorWheel(o as THREE.Mesh, root))
+    })
+  })
+  return { root, wheels }
+}
+
+// How to turn one wheel (see TractorWheel). Its axle is the thinnest way
+// through its shape; its radius is half its height, scaled as it's drawn;
+// and it rolls forward (toward the tractor's +x) when it turns about the
+// tractor's −z axis the positive way (up × forward = y × x = −z).
+export function tractorWheel(wheel: THREE.Mesh, tractor: THREE.Object3D): TractorWheel {
+  wheel.geometry.computeBoundingBox()
+  const size = wheel.geometry.boundingBox!.getSize(new THREE.Vector3())
+  const axis = size.x <= size.y && size.x <= size.z ? 'x' : size.y <= size.z ? 'y' : 'z'
+  // The wheel's world scale (the model's scale and the tractor's).
+  const scale = wheel.getWorldScale(new THREE.Vector3())
+  const across = Math.max(...(['x', 'y', 'z'] as const).filter((a) => a !== axis).map((a) => size[a] * scale[a]))
+  // The axle's direction as the tractor sees it.
+  tractor.updateWorldMatrix(true, true)
+  const toTractor = tractor.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wheel.getWorldQuaternion(new THREE.Quaternion()))
+  const axle = new THREE.Vector3(axis === 'x' ? 1 : 0, axis === 'y' ? 1 : 0, axis === 'z' ? 1 : 0).applyQuaternion(toTractor)
+  return { object: wheel, axis, radius: across / 2, sign: axle.z < 0 ? 1 : -1 }
+}
+
+// The stand-in: a green body, a cab, big back wheels and small front ones,
+// pointing along +x (its front). Its wheels are named so they can turn.
+export function makeSimpleTractor(): THREE.Group {
   const root = new THREE.Group()
   const mat = (color: string) => new THREE.MeshStandardMaterial({ color, flatShading: true })
   const box = (w: number, h: number, d: number, color: string, x: number, y: number, z: number) => {

@@ -24,9 +24,11 @@ dist-ssr
 *.sw?
 
 # Raw downloaded asset packs (only the files we use are copied to public/),
-# except our own Blender model scripts.
+# except our own Blender model scripts, and spare models kept for later (out
+# of public/ so players don't download them; see assets-src/spare-models).
 assets-src/*
 !assets-src/blender/
+!assets-src/spare-models/
 
 # Python caches from the Blender model scripts
 __pycache__/

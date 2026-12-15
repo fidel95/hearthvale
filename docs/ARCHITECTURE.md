@@ -399,6 +399,24 @@ night flash by. Settings can hold it at day, golden hour or night instead.
   class `far` to the labels layer, and the CSS makes bubbles smaller and shows
   land-for-sale signs as small tags without prices.
 
+## Model files and download size
+
+Everything under `public/` ships with the game, and the offline cache (`sw.js`,
+written by `scripts/serviceWorker.ts` at build time) downloads all of it on a
+player's first visit, used or not. So a model file has to earn its place:
+
+- **Spare models stay out.** Kenney models the game doesn't use yet live in
+  `assets-src/spare-models/`, not `public/`, so nobody downloads them. Copying
+  one into `public/models/` is all it takes to use it.
+- **The farm tractor** is the Car Kit's tractor with a front loader
+  (`makeTractor` in `farmModels.ts`), with the old box tractor standing in
+  while it loads. TractorView turns its wheels by the distance driven over
+  each wheel's radius. Which way each wheel turns isn't written down but
+  measured (`tractorWheel`): the axle is the thinnest way through the wheel's
+  shape, and the right way round is the one that rolls the tractor toward its
+  front. So the kit's wheels (axles along x, in a model turned a quarter) and
+  the stand-in's (axles along z) both come out right.
+
 ## Farming: a state machine with no stored state
 
 A plot's crop is stored as just `{ cropId, plantedAt }`. Its stage (empty,

@@ -231,6 +231,17 @@ after the next change, fully visible, and didn't repeat a moment later;
 or Later; once storage worked again the next autosave said "Saving works
 again", and Update now applied straight away.
 
+## Models and download size — `src/game/farm.test.ts`
+
+| Plan item | How it's checked |
+|---|---|
+| The tractor's wheels roll the right way | For the kit's wheel (axle along x, model turned a quarter), the stand-in's four wheels (axles along z) and a parked tractor (turned too): turning each wheel its "forward" way moves the spot touching the ground backward, as a rolling wheel does. Flipping the rule fails all three tests |
+| Each wheel's size is measured | The kit's back wheel comes out 0.438 × 0.24 across its middle; the stand-in's 0.13 and 0.07 × 1.3 |
+
+**In the game:** the tractor drives out of its shed and across the fields as
+the Car Kit's green tractor, wheels turning; the 26 spare suburban models are
+no longer in the build (182 model files, not 208).
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

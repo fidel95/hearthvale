@@ -210,3 +210,10 @@ with rewards; counts never go below 0; saved.
 | Designs become decorations or new looks for buildings | ✅ | `designs.ts`, `src/data/designs/` |
 | Undo, copy, mirror, attached parts, rows of copies | ✅ | `Editor.ts` |
 | Roofs fit the building they're dropped on | ✅ | `placement.ts` (`roofFit`) |
+
+## 4.17 Models and download size
+
+| Feature | | Where |
+|---|---|---|
+| Only what's shown is downloaded | ✅ | Spare Kenney models live in `assets-src/spare-models/`, outside the game's files: 1.5 MB less on a first visit |
+| A real farm tractor | ✅ | The Car Kit's tractor with a front loader; its wheels turn as it drives (`farmModels.ts`, `TractorView.ts`) |

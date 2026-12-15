@@ -1,5 +1,7 @@
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { BUILDINGS_BY_ID, isPlot } from './buildings'
+import { makeSimpleTractor, tractorWheel, type TractorWheel } from './farmModels'
 import { CROPS_BY_ID, masteryBonus } from './crops'
 import { GameState } from './GameState'
 import { FarmMarket, makeOrder, makeableProducts, NEXT_ORDER_MS, ORDER_PREMIUM, SKIP_ORDER_MS } from './market'
@@ -135,6 +137,76 @@ describe('The tractor', () => {
     const withered = (wheat.growSeconds + wheat.freshSeconds) * 1000 + 1
     expect(state.city.production.tend(plot.id, withered)).toBe(true)
     expect(plot.crop?.plantedAt).toBe(withered)
+  })
+})
+
+describe("The tractor's wheels", () => {
+  // The kit's tractor points along +z and is turned to face +x; its wheels'
+  // axles run along their own x. A wheel 0.438 across its middle, drawn at 0.24.
+  function kitWheel() {
+    const tractor = new THREE.Group()
+    const model = new THREE.Group()
+    model.rotation.y = Math.PI / 2
+    model.scale.setScalar(0.24)
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.438, 0.438, 0.34, 12).rotateZ(Math.PI / 2))
+    wheel.name = 'wheel-back-left'
+    wheel.position.set(0.49, 0.438, -0.69)
+    model.add(wheel)
+    tractor.add(model)
+    return { tractor, wheel }
+  }
+
+  // Where the bottom of the wheel touches the ground, in the tractor's
+  // coordinates, after turning the wheel `by` its rolling-forward way.
+  function contactAfter(w: TractorWheel, tractor: THREE.Object3D, by: number) {
+    const wheel = w.object
+    const before = wheel.rotation[w.axis]
+    tractor.updateWorldMatrix(true, true)
+    // "Straight down" from the axle, in the wheel's own coordinates.
+    const down = new THREE.Vector3(0, -1, 0)
+      .transformDirection(tractor.matrixWorld)
+      .transformDirection(wheel.matrixWorld.clone().invert())
+      .multiplyScalar(0.1)
+    wheel.rotation[w.axis] = before + w.sign * by
+    tractor.updateWorldMatrix(true, true)
+    const point = tractor.worldToLocal(wheel.localToWorld(down))
+    wheel.rotation[w.axis] = before
+    return point
+  }
+
+  it("finds the kit wheel's axle, size and which way rolls forward", () => {
+    const { tractor, wheel } = kitWheel()
+    const w = tractorWheel(wheel, tractor)
+    expect(w.axis).toBe('x')
+    expect(w.radius).toBeCloseTo(0.438 * 0.24, 3)
+    // Rolling forward (+x) moves the bit touching the ground backward.
+    expect(contactAfter(w, tractor, 0.2).x).toBeLessThan(contactAfter(w, tractor, 0).x)
+  })
+
+  it('works the same for the simple stand-in, built the other way round', () => {
+    const tractor = new THREE.Group()
+    const model = new THREE.Group()
+    model.rotation.y = Math.PI / 2
+    const simple = makeSimpleTractor()
+    simple.rotation.y = -Math.PI / 2
+    model.add(simple)
+    tractor.add(model)
+    const wheels: TractorWheel[] = []
+    simple.traverse((o) => o.name.startsWith('wheel') && wheels.push(tractorWheel(o as THREE.Mesh, tractor)))
+    expect(wheels).toHaveLength(4)
+    for (const w of wheels) {
+      expect(w.axis).toBe('z')
+      expect(w.radius).toBeCloseTo(w.object.name === 'wheel-back' ? 0.13 * 1.3 : 0.07 * 1.3, 3)
+      expect(contactAfter(w, tractor, 0.2).x).toBeLessThan(contactAfter(w, tractor, 0).x)
+    }
+  })
+
+  it('still finds the right way to roll when the tractor is turned', () => {
+    const { tractor, wheel } = kitWheel()
+    tractor.rotation.y = -Math.PI / 2 // parked, nose out of the shed
+    const w = tractorWheel(wheel, tractor)
+    expect(w.sign).toBe(1)
+    expect(contactAfter(w, tractor, 0.2).x).toBeLessThan(contactAfter(w, tractor, 0).x)
   })
 })
 

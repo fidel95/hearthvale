@@ -82,9 +82,10 @@ up where this leaves off.
 - **Fitting arbitrary models.** Measure a model's bounding box, scale it to the
   footprint, then move it so its base sits on the ground.
 
-**Try it:** add a building. Pick a model from `public/models/suburban/`, add an
-entry with `model: suburban('building-type-m')`, and give it a size, a cost and
-income. No other code changes are needed.
+**Try it:** add a building. Copy a spare model from
+`assets-src/spare-models/suburban/` (say `building-type-m.glb`) into
+`public/models/suburban/`, add an entry with `model: suburban('building-type-m')`,
+and give it a size, a cost and income. No other code changes are needed.
 
 ---
 
@@ -559,8 +560,9 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
 1. Add a Gazebo: a decoration with `attractsVisitors`. Watch residents gather.
 2. Give the Eco House a bonus for being near a Solar Farm. Where does that
    rule belong?
-3. Use `building-type-l` (the dark modern house) for a new late-game home, and
-   check the worksheet: does it fit between the Modern House and the Manor?
+3. Use `building-type-l` (the dark modern house, in
+   `assets-src/spare-models/suburban/`) for a new late-game home, and check
+   the worksheet: does it fit between the Modern House and the Manor?
 
 ---
 
@@ -956,6 +958,27 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
    have two). How many draw calls does it add, and could it be none?
 5. Make the ducks swim the other way round. Which test tells you if they'd
    swim backward (tail first)?
+
+## Assets and download size
+
+**Files:** `assets-src/spare-models/`, `src/game/farmModels.ts`, `src/game/TractorView.ts`
+
+- **What's in `public/` is what players download.** The offline cache keeps
+  every file there on a first visit, so a model nobody sees still costs every
+  player its size. Spares belong outside `public/`, a copy away from use.
+- **Measure, don't remember.** Which way a wheel turns depends on how its
+  model was built (the kit's axles run along x, the stand-in's along z), so
+  `tractorWheel` works it out from the shape and from which way rolls the
+  tractor forward. The test checks the meaning (the bit touching the ground
+  moves backward), not the numbers.
+
+**Try it:**
+
+1. Give the farm a second tractor: download Kenney's Car Kit (kenney.nl,
+   CC0), copy its plain `tractor.glb` into `public/models/cars/`, and pick
+   one of the two tractors by the shed's id. Do its wheels need any new code?
+
+---
 
 ## The audit
 

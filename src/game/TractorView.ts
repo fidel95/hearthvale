@@ -3,7 +3,7 @@ import type { City, PlacedBuilding } from './City'
 import { sizeOf } from './City'
 import { isPlot } from './buildings'
 import { cropState } from './crops'
-import { makeTractor } from './farmModels'
+import { makeTractor, type TractorWheel } from './farmModels'
 import { footprintCenter, footprintTiles, inBounds, tileToWorld, worldToTile, type Tile } from './grid'
 import { findPath } from './pathfinding'
 import { Polyline } from './routes'
@@ -27,7 +27,7 @@ const SKIP_FOR = 30 // seconds before trying again a field it couldn't reach
 interface Tractor {
   shed: PlacedBuilding
   object: THREE.Group
-  wheels: THREE.Object3D[]
+  wheels: TractorWheel[] // filled in once its model has loaded
   line: Polyline | null
   s: number
   state: 'parked' | 'driving' | 'pass' | 'home'
@@ -78,10 +78,7 @@ export class TractorView {
   }
 
   private build() {
-    const root = makeTractor()
-    const wheels: THREE.Object3D[] = []
-    root.traverse((o) => o.name.startsWith('wheel') && wheels.push(o))
-    return { root, wheels }
+    return makeTractor()
   }
 
   private park(t: Tractor) {
@@ -167,7 +164,8 @@ export class TractorView {
     t.object.rotation.y = pose.angle
     liftVehicle(this.city, t.object) // over a road bridge
     t.object.position.y += 0.03 + Math.abs(Math.sin(t.s * 9)) * 0.008
-    for (const w of t.wheels) w.rotation.z -= (speed * dt) / (w.name === 'wheel-back' ? 0.17 : 0.09)
+    // Each wheel turns by the distance covered over its radius (see TractorWheel).
+    for (const w of t.wheels) w.object.rotation[w.axis] += (w.sign * speed * dt) / w.radius
     if (t.s < t.line.length) return
 
     if (t.state === 'driving') {
