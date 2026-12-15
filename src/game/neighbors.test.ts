@@ -3,6 +3,7 @@ import { City } from './City'
 import { GameClock } from './GameClock'
 import { Inventory } from './Inventory'
 import { BUILDINGS_BY_ID } from './buildings'
+import { footprintCenter, middleOfLots } from './grid'
 import { FRANCHISE_FRIENDSHIP, HELPS_PER_DAY, HELP_REWARD, NEIGHBORS, dailyRequest, dayKey, franchiseFee, planTown, seededRandom } from './neighborData'
 import { Neighbors } from './Neighbors'
 import { Player } from './Player'
@@ -40,6 +41,32 @@ describe('neighbor towns', () => {
 
   it('only use buildings unlocked at their level', () => {
     for (const p of planTown(rosa, 3, 'd')) expect(p.type.unlockLevel).toBeLessThanOrEqual(3)
+  })
+
+  // The visit's camera looks at middleOfLots(their land). It used to look at the
+  // world's middle, (0, 0, 0), which stopped being the town's middle when the
+  // world grew to 8 lots a side: their town opened pushed up under the top bar.
+  it("are in the middle of the view when you arrive, which isn't the middle of the world", () => {
+    const view = middleOfLots([...new City().ownedLots()].map(({ lot }) => lot))
+    expect([view.x, view.z]).toEqual([-10, -10]) // the starting lots, tiles 20–39
+    for (const n of NEIGHBORS) {
+      for (const level of [1, 7, 20]) {
+        // A box round every building in their town...
+        let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity
+        for (const p of planTown(n, level, 'd')) {
+          const turned = p.rotation % 2 === 1 // a quarter turn swaps width and depth
+          const size = turned ? { x: p.type.size.z, z: p.type.size.x } : p.type.size
+          minX = Math.min(minX, p.tile.x)
+          minZ = Math.min(minZ, p.tile.z)
+          maxX = Math.max(maxX, p.tile.x + size.x)
+          maxZ = Math.max(maxZ, p.tile.z + size.z)
+        }
+        const middle = footprintCenter({ x: minX, z: minZ }, { x: maxX - minX, z: maxZ - minZ })
+        // ...has its middle within a tile or two of where the camera looks.
+        expect(Math.abs(middle.x - view.x), `${n.name} at level ${level}`).toBeLessThanOrEqual(2)
+        expect(Math.abs(middle.z - view.z), `${n.name} at level ${level}`).toBeLessThanOrEqual(2)
+      }
+    }
   })
 
   // Their towns are inland: a Fishing Pier there would reach out over grass.

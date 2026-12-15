@@ -4,7 +4,7 @@ import { FAR_ZOOM, type CameraController } from './CameraController'
 import { City, sizeOf, type PlacedBuilding } from './City'
 import { CityView } from './CityView'
 import { CROPS_BY_ID, cropState } from './crops'
-import { footprintCenter, worldToTile } from './grid'
+import { footprintCenter, middleOfLots, worldToTile } from './grid'
 import { LandView } from './LandView'
 import { TownLights } from './lighting'
 import type { Look } from './timeOfDay'
@@ -80,6 +80,11 @@ export class Visit {
       if (p.readySecondsAgo !== undefined) b.readyAt = now - p.readySecondsAgo * 1000
       if (p.crop) this.city.production.plant(b.id, CROPS_BY_ID.get(p.crop.cropId)!, { now: now - p.crop.secondsAgo * 1000, free: true })
     }
+  }
+
+  // The middle of their land (grid.ts), where the camera looks when you arrive.
+  middle(): THREE.Vector3 {
+    return middleOfLots([...this.city.ownedLots()].map(({ lot }) => lot))
   }
 
   // What a building needs help with right now, if anything.

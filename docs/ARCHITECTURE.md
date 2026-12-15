@@ -413,7 +413,11 @@ draw calls.
 
 ## The world and land
 
-The world is 60×60 tiles split into 6×6 lots of 10×10 (`grid.ts`). City
+The world is 80×80 tiles split into 8×8 lots of 10×10 (`grid.ts`); it grew
+from 60×60 (6×6 lots) eastward and southward, so the starting lots (tiles
+20–39) are no longer in the world's middle: their center is (−10, 0, −10).
+Anything that needs "the middle of a town" asks `middleOfLots` for the
+middle of its land instead of assuming (0, 0, 0). City
 keeps the owned lots and what each cost; `canPlace` only allows owned tiles.
 `canBuyLot` allows lots next to owned land; `land.ts` sets the rising price
 and level. `LandView` draws the whole world as muted ground, owned lots as one
@@ -509,6 +513,11 @@ is the same every visit for a given level), and its own `LandView`,
 `CityView`, `RoadView` and `PeopleView`. It also has its own `CSS2DRenderer`,
 because a label renderer only manages labels in the scene it draws: the main
 one is hidden during a visit and the visit's is removed after.
+
+You arrive looking at the middle of their land (`Visit.middle`, from
+`middleOfLots`), so their whole town and its 🤝 bubbles are in view; the top
+bar's 🏠 (or the Home key) takes you home during a visit, like the visit
+bar's Go home, rather than moving the view over their town.
 
 While visiting, `Game.tick` keeps running your town (timers, calendar) but
 draws the visit's scene instead, and `Builder.interceptClick` sends map taps

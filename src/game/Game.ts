@@ -47,7 +47,7 @@ import { QUALITY_LEVELS, QualityGovernor, type QualityLevel } from './quality'
 import type { GraphicsChoice } from './settings'
 import { GameState } from './GameState'
 import { SaveSystem } from './SaveSystem'
-import { LOTS_PER_SIDE, LOT_FOOTPRINT, footprintCenter, lotCorner, tileToWorld, worldToTile, type Lot, type Tile } from './grid'
+import { LOTS_PER_SIDE, footprintCenter, middleOfLots, tileToWorld, worldToTile, type Lot, type Tile } from './grid'
 import { IncomeView } from './IncomeView'
 import { LandView } from './LandView'
 import { TownLights } from './lighting'
@@ -357,7 +357,9 @@ export class Game {
       onOpenTown: () => townPanel.open(),
       onOpenSettings: () => this.settingsPanel.open(),
       onOpenHelp: () => help.open(),
-      onRecenter: () => this.recenter(),
+      // 🏠 "Back to my town": while visiting a neighbor that means going home,
+      // like the visit bar's Go home; in your own town it brings the view back.
+      onRecenter: () => (this.visit ? this.endVisit() : this.recenter()),
       onRotate: () => this.controls.rotate(1),
       onOpenAdmin: () => this.adminPanel(container).open(),
       onRemoveRoads: () => this.removePickedRoads(),
@@ -843,12 +845,7 @@ export class Game {
 
   // Back to the middle of your own land at the normal zoom.
   private recenter() {
-    const lots = [...this.city.ownedLots()]
-    const middle = lots
-      .map(({ lot }) => footprintCenter(lotCorner(lot), LOT_FOOTPRINT))
-      .reduce((sum, p) => sum.add(p), new THREE.Vector3())
-      .divideScalar(Math.max(1, lots.length))
-    this.controls.reset(middle)
+    this.controls.reset(middleOfLots([...this.city.ownedLots()].map(({ lot }) => lot)))
   }
 
   private admin: AdminPanel | null = null
@@ -1076,7 +1073,8 @@ export class Game {
     this.visit = new Visit(container, n, this.neighbors, this.controls, this.lights.sun.castShadow ? this.lights.sun.shadow.mapSize.x : 0)
     this.visit.resize(this.container.clientWidth, this.container.clientHeight)
     this.labelRenderer.domElement.hidden = true
-    this.controls.centerOn(new THREE.Vector3(0, 0, 0))
+    // Arrive looking at the middle of their land, so their whole town and its 🤝 bubbles are in view.
+    this.controls.centerOn(this.visit.middle())
     const showBar = () => this.visit && this.hud.setVisit({ ...n, helpsLeft: this.neighbors.helpsLeft(n, Date.now()) })
     this.visit.onChange = showBar
     this.visit.onNotice = (m) => this.hud.toast(m)

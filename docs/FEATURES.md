@@ -12,7 +12,7 @@ Every item in the design spec, with its status and where it lives.
 | 3. Resource trade-offs | Coins vs. materials vs. energy vs. land; quick vs. slow crops; power plant vs. solar; stocking shops vs. selling at market; decorations vs. community buildings |
 | 4. Low-friction offline play | No server or account; a service worker keeps every file, so after the first visit the game opens and plays with no connection, and it installs like an app |
 | 5. Recoverable progress | Autosave on every change and when the page is hidden; versioned saves with upgrades; unreadable saves kept as a backup; export and import |
-| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 539 tests, including the full test plan ([TESTING.md](TESTING.md)) |
+| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 540 tests, including the full test plan ([TESTING.md](TESTING.md)) |
 
 ## 4.1 City map and camera
 
@@ -27,7 +27,7 @@ Every item in the design spec, with its status and where it lives.
 | Starting plot and expansions | ✅ | 4 starting lots of 10×10; buy more (`land.ts`) |
 | Recenter the camera | ✅ | 🎯 in the top bar, or the Home key |
 | Readable UI at any size | ✅ | Phone layout (one-row top bar, bottom sheets) and desktop (side sheets); browser zoom scales everything |
-| Consistent tile coordinates | ✅ | Tile (x, z), 0–59; world = tile − 30 + 0.5 (`grid.ts`) |
+| Consistent tile coordinates | ✅ | Tile (x, z), 0–79; world = tile − 40 + 0.5 (`grid.ts`); the view's "middle of a town" is worked out from its land (`middleOfLots`), never a fixed point |
 | World vs. screen coordinates | ✅ | Screen → ray → ground point → tile (`groundPointAt`, `worldToTile`) |
 | Grid-based collision regardless of artwork | ✅ | The occupancy grid, never the models' shapes |
 | Draw order | ✅ | 3D: the depth buffer. Labels: sorted by distance each frame, in a layer under the HUD and windows ([ARCHITECTURE.md](ARCHITECTURE.md#layers-on-screen)) |

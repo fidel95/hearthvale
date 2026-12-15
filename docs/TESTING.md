@@ -199,6 +199,20 @@ download as their own 6 KB file with the kit models, with no console errors
 Tried by hand: renaming a credit, or moving a `License.txt` away, makes the
 test fail and name what's missing.
 
+## Found by playing — `src/game/neighbors.test.ts`
+
+Bugs found by playing the game in a browser (a fresh town and a big test
+town, on a desktop and a 390 × 844 phone screen), each pinned by a test:
+
+| Bug | Test |
+|---|---|
+| A neighbor's town opened off-center, pushed up under the top bar with its 🤝 bubbles off the screen (the camera looked at the world's middle, not the town's, since the world grew) | neighbor towns "are in the middle of the view when you arrive": every neighbor at levels 1, 7 and 20 has its town centered within 2 tiles of `middleOfLots` of its land, which is (−10, −10), not (0, 0) |
+
+**In the game:** visiting Rosa now opens with her crossroads in the middle of
+the screen and every 🤝 bubble in view (before: the bubbles sat 26–81 px above
+the top of the screen); 🏠 and the Home key during a visit go home, back to
+where your view was.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

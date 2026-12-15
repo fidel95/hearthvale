@@ -12,7 +12,7 @@ const QUARTER = Math.PI / 2
 // The view's turn is remembered on this device (not in the save).
 const YAW_KEY = 'hearthvale.view-angle'
 
-const MIN_ZOOM = 0.4 // far enough out to see the whole 60×60 world
+const MIN_ZOOM = 0.4 // far enough out to see most of the 80×80 world (all of the old 60×60 one)
 // Zoomed out further than this, the map's labels shrink (.labels.far in
 // style.css: smaller bubbles, land signs without prices), so they don't
 // bury the view.

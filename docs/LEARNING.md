@@ -979,6 +979,29 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   model isn't credited in the README and in Settings. A rule nobody remembers
   belongs in a test.
 
+## Playing it like a newcomer
+
+**Files:** `src/game/grid.ts` (`middleOfLots`), `src/game/Visit.ts`, `src/game/Game.ts`
+
+Every test passed, yet playing the game from a fresh start and from a big
+town turned up bugs no test was looking for.
+
+- **A fixed point goes stale when the world changes.** A visit pointed the
+  camera at (0, 0, 0), the middle of the world. That was the middle of a
+  neighbor's town until the world grew from 6 to 8 lots a side (Stage 13):
+  the new land went east and south, so the starting lots' middle moved to
+  (−10, 0, −10) and every visit opened with their town pushed up under the
+  top bar, its 🤝 bubbles off the screen. Nothing crashed, so nothing failed.
+  The fix works the middle out from the land (`middleOfLots`), the same way 🏠
+  already did, and a test checks every neighbor's town sits there.
+- **A button should do what its label says.** During a visit, 🏠 "Back to my
+  town" only slid the view over the neighbor's town. Now it goes home.
+
+**Try it:**
+
+1. Search the code for other `0, 0, 0` points. Which of them mean "the middle
+   of the town" and which really mean "the middle of the world"?
+
 ---
 
 ## Ideas for later

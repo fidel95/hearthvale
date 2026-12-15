@@ -88,3 +88,19 @@ export function lotCorner(lot: Lot): Tile {
 }
 
 export const LOT_FOOTPRINT = { x: LOT_SIZE, z: LOT_SIZE }
+
+// The middle of some lots of land, in world coordinates: the average of their
+// centers. The camera looks here to show a whole town (🏠, and arriving at a
+// neighbor's). It's worked out from the lots rather than written down as a
+// fixed point, because fixed points go stale: when the world grew from 6 to 8
+// lots a side, the old middle of the world (0, 0, 0) stopped being the middle
+// of the starting land, which moved to (−10, 0, −10).
+export function middleOfLots(lots: Iterable<Lot>): THREE.Vector3 {
+  const middle = new THREE.Vector3()
+  let count = 0
+  for (const lot of lots) {
+    middle.add(footprintCenter(lotCorner(lot), LOT_FOOTPRINT))
+    count++
+  }
+  return middle.divideScalar(Math.max(1, count))
+}
