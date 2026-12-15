@@ -79,7 +79,10 @@ coach asking for something already done.
 ## Screens and windows
 
 The HUD (`ui/Hud.ts`) is a top bar of stat chips, each also a button, and a
-bottom toolbar. Their icons are the game's own (`ui/icons.ts`): small SVG
+bottom toolbar. On a desktop the top bar is one row; on a phone it's two: the
+counters wrap on the left while the round buttons sit in two rows of three on
+the right (`style.css`, under 440px), which `scripts/topbar-check.mjs`
+measures. Their icons are the game's own (`ui/icons.ts`): small SVG
 drawings, so they look the same on every device, where emoji differ from one
 brand of phone to the next. The coin, goods, energy and star emoji in any text
 become the same icons too: `el()` and `setText()` pass text through

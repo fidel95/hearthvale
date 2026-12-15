@@ -282,3 +282,18 @@ screen between the bars; a brand-new town stays at zoom 1. A neighbor's town
 fits at zoom 1 on a desktop and 0.39 on the phone. Coming home puts the view
 back exactly where it was, zoom included.
 
+## The phone top bar — `scripts/topbar-check.mjs`
+
+Layout has no logic for Vitest to test, so this one is measured in a real
+browser: run the script with a Playwright runner that calls `run(page)`,
+against the dev server or `vite preview`.
+
+| Plan item | How it's checked |
+|---|---|
+| Two rows on a phone, as designed | At 320, 360, 375, 390, 414 and 430 px wide, with a new town's numbers and a grown town's (9,876,543 coins, 12,345 goods, 4,321 people), with and without the Admin tools button: the chips sit on at most two rows (three on a 320px phone with millions of coins) and none pokes off the screen |
+
+**Before the fix** the same check failed: three rows on 360–390px phones
+once the numbers grew (or with Admin tools on), four or five on 320px, and
+off the screen at 320px. **After:** two rows everywhere except that one
+320px case (three).
+

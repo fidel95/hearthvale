@@ -314,6 +314,21 @@ button {
   }
 }
 
+/* Narrow phones: the round buttons on the right go in two rows of three, so
+   the counters on the left keep room for two rows of their own. In one long
+   row the buttons took over half the width, and the counters piled up three,
+   four, even five rows deep on a 320–390px phone once the numbers grew (or
+   with Admin tools on). flex-shrink: 0 keeps the buttons round: the counters
+   are the side that wraps. scripts/topbar-check.mjs measures it. */
+@media (max-width: 440px) {
+  .topbar-right {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    justify-content: end;
+    flex-shrink: 0;
+  }
+}
+
 
 /* ---- Hints and toasts ---- */
 
