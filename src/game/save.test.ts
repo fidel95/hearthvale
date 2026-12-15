@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeLocalStorage, fakePage, memoryCopyStore, memoryNote } from '../tests/helpers'
 import { STARTING_MATERIALS } from './construction'
 import { AutoSaver, SAVE_WARNING_EVERY_MS, SAVE_VERSION, SaveHealth, citySave, upgradeSave } from './save'
+import { SaveVault } from './saveVault'
 import { TUTORIAL } from './tutorial'
 
 // A save as Stages 0–5 wrote it: version 1, a 20×20 map, no land.
@@ -88,42 +90,78 @@ describe('telling the player when saving fails', () => {
     expect(health.report(false, 402_000)).toBe('warn') // a new failure warns at once
   })
 
-  it('hears how every automatic save went, but not "Save now", or saves turned off for a new town', () => {
+  it('hears how every automatic save went, but not "Save now", or saves turned off for a new town', async () => {
     // Just enough of a browser for AutoSaver: a page and a document that send
     // events, timers (fake ones, so the test doesn't wait), and storage that fills up.
     vi.useFakeTimers()
-    const page = Object.assign(new EventTarget(), {
-      setTimeout: (run: () => void, ms: number) => setTimeout(run, ms),
-      clearTimeout: (id: number) => clearTimeout(id),
-    })
-    const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' })
-    let full = false
+    const { window: page, document: doc } = fakePage()
+    const storage = fakeLocalStorage()
     vi.stubGlobal('window', page)
     vi.stubGlobal('document', doc)
-    vi.stubGlobal('localStorage', {
-      setItem: () => {
-        if (full) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
-      },
-    })
+    vi.stubGlobal('localStorage', storage)
     vi.spyOn(console, 'warn').mockImplementation(() => {})
 
     const results: boolean[] = []
     const saver = new AutoSaver(() => ({}) as never)
     saver.onResult = (ok) => results.push(ok)
     saver.requestSave()
-    vi.advanceTimersByTime(1000) // a moment after a change: saved
-    full = true
+    await vi.advanceTimersByTimeAsync(1000) // a moment after a change: saved
+    storage.mode.full = true
     saver.requestSave()
-    vi.advanceTimersByTime(1000) // the next one: refused
+    await vi.advanceTimersByTimeAsync(1000) // the next one: refused
     doc.visibilityState = 'hidden'
     doc.dispatchEvent(new Event('visibilitychange')) // switching apps: refused
     page.dispatchEvent(new Event('pagehide')) // closing: refused
+    await vi.advanceTimersByTimeAsync(0) // let their answers arrive
     expect(results).toEqual([true, false, false, false])
 
-    expect(saver.saveNow()).toBe(false) // Settings → Save now answers for itself...
+    expect(await saver.saveNow()).toBe(false) // Settings → Save now answers for itself...
     expect(results).toHaveLength(4) // ...so it isn't reported twice
     saver.disable()
     page.dispatchEvent(new Event('pagehide'))
+    await vi.advanceTimersByTimeAsync(0)
     expect(results).toHaveLength(4) // turned off on purpose: no news
+  })
+})
+
+// Safer saves: every save also goes to IndexedDB (saveVault.ts).
+describe('saving in two places', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('puts every save in localStorage and IndexedDB, and either one is enough', async () => {
+    const { window: page, document: doc } = fakePage()
+    const storage = fakeLocalStorage()
+    vi.stubGlobal('window', page)
+    vi.stubGlobal('document', doc)
+    vi.stubGlobal('localStorage', storage)
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const idb = memoryCopyStore()
+    let town = 1
+    const saver = new AutoSaver(() => ({ town }) as never, new SaveVault(idb.store, memoryNote()))
+    const inLocal = () => JSON.parse(storage.data.get('hearthvale.save')!).town
+    const inCopy = () => JSON.parse(idb.data.get('latest')!.text).town
+
+    expect(await saver.saveNow()).toBe(true) // both took it
+    expect([inLocal(), inCopy()]).toEqual([1, 1])
+    expect(idb.data.get('latest')!.savedAt).toBe(JSON.parse(storage.data.get('hearthvale.save')!).savedAt)
+
+    town = 2
+    storage.mode.full = true
+    expect(await saver.saveNow()).toBe(true) // localStorage is full, but IndexedDB took it
+    expect([inLocal(), inCopy()]).toEqual([1, 2])
+
+    town = 3
+    storage.mode.full = false
+    idb.mode.refuse = true
+    expect(await saver.saveNow()).toBe(true) // IndexedDB refused, but localStorage took it
+    expect([inLocal(), inCopy()]).toEqual([3, 2])
+
+    town = 4
+    storage.mode.full = true
+    expect(await saver.saveNow()).toBe(false) // neither: the player is told (SaveHealth)
+    expect([inLocal(), inCopy()]).toEqual([3, 2])
   })
 })

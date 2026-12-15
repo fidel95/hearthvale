@@ -11,7 +11,7 @@ Every item in the design spec, with its status and where it lives.
 | 2. Meaningful progression | One new mechanic per level, quests that introduce each one, achievements, unlock previews (Quests → Progress), landmarks as long goals ([BALANCE.md](BALANCE.md)) |
 | 3. Resource trade-offs | Coins vs. materials vs. energy vs. land; quick vs. slow crops; power plant vs. solar; stocking shops vs. selling at market; decorations vs. community buildings |
 | 4. Low-friction offline play | No server or account; a service worker keeps every file, so after the first visit the game opens and plays with no connection, and it installs like an app |
-| 5. Recoverable progress | Autosave on every change and when the page is hidden, with a warning if the browser won't store it; versioned saves with upgrades; unreadable saves kept as a backup; export and import |
+| 5. Recoverable progress | Autosave on every change and when the page is hidden, with a warning if the browser won't store it; a second copy in IndexedDB, with a backup from each of the last 3 days played that Settings can restore; versioned saves with upgrades; unreadable saves kept as a backup; export and import |
 | 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 547 tests, including the full test plan ([TESTING.md](TESTING.md)) |
 
 ## 4.1 City map and camera
@@ -182,12 +182,15 @@ with rewards; counts never go below 0; saved.
 | Feature | | Where |
 |---|---|---|
 | Autosave after changes; manual save | ✅ | `AutoSaver`; Settings → Save now. If the browser won't store the save (out of space, site data blocked), a warning says so and points to Export, again every 5 minutes while it lasts, and a note says when saving works again (`SaveHealth`); Update now warns before reloading unsaved |
-| New game with confirmation | ✅ | |
+| A second copy, and daily backups | ✅ | Every save goes to localStorage and to IndexedDB (`saveVault.ts`); either one is enough, so a full localStorage doesn't lose progress or show a warning. The day's first save is kept as that day's backup (the 3 newest days), and a town replaced by Restore, Import or Start a new town is kept too (the 3 most recent). Settings → Backups lists them with the level, coins and people, and Restore goes back to one (the town you had is kept in turn) |
+| Starting from the newest save | ✅ | The newer of localStorage's save and IndexedDB's copy opens, so a missing, unreadable or older save in localStorage is covered by the copy (`readSave`). IndexedDB gets 3 seconds to answer; then the game starts without it. A copy the game didn't open is never written over: it's kept in Backups first |
+| The browser asked to keep the storage | ✅ | `navigator.storage.persist()` in Chromium and WebKit browsers, which decide without a prompt; in Firefox, which would ask the player, only from the 🔒 button in Settings → Backups (`keepStorageQuietly`) |
+| New game with confirmation | ✅ | The old town stays in Backups for a while |
 | Everything saved | ✅ | [DATA_MODEL.md](DATA_MODEL.md) |
 | Schema version and migrations | ✅ | `upgradeSave` |
-| Corrupt or incompatible saves | ✅ | Kept as a backup, explained, downloadable |
+| Corrupt or incompatible saves | ✅ | Kept as a backup, explained, downloadable; if IndexedDB has a readable copy, that opens instead, and the message says so |
 | Explain clearing site data | ✅ | Settings and Help |
-| Export / import | ✅ | Settings |
+| Export / import | ✅ | Settings; a file the game can't open is turned down before anything is asked, and the town an import replaces is kept in Backups |
 
 ## 4.15 Accessibility and usability
 

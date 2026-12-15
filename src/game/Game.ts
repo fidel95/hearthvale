@@ -90,6 +90,7 @@ import { PortView } from './PortView'
 import { HarborView } from './HarborView'
 import { ShipView } from './ShipView'
 import { AutoSaver, SaveHealth } from './save'
+import type { SaveCopy, SaveVault } from './saveVault'
 import { PRODUCTS, PRODUCT_IDS } from './products'
 import { LotView } from './LotView'
 import { UTILITY_INFO } from './utilityRules'
@@ -208,7 +209,10 @@ export class Game {
   private graphics: GraphicsChoice | null = null // the Graphics setting last applied
   private drawing: QualityLevel = QUALITY_LEVELS[0] // the quality being drawn at
 
-  constructor(container: HTMLElement) {
+  // vault: the save's copy and backups in IndexedDB (saveVault.ts), and
+  // copy: the copy it held when the page opened (main.ts reads it first), for
+  // when localStorage's save is missing, unreadable or older.
+  constructor(container: HTMLElement, vault: SaveVault | null = null, copy: SaveCopy | null = null) {
     this.container = container
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
@@ -482,7 +486,8 @@ export class Game {
     }
     this.incomeView.marketReady = () => this.state.market.anyDeliverable()
 
-    this.saver = new AutoSaver(() => this.saves.toSave())
+    // Every save goes to localStorage and to the copy in IndexedDB (vault).
+    this.saver = new AutoSaver(() => this.saves.toSave(), vault)
     // If the browser stops letting the game save, say so (SaveHealth decides
     // when), instead of letting the player build a town that won't be there.
     const saveHealth = new SaveHealth()
@@ -491,8 +496,12 @@ export class Game {
       if (news === 'warn') this.hud.toast(SAVE_FAILED_MESSAGE, 'warn', 9000)
       if (news === 'recovered') this.hud.toast('💾 Saving works again: your town is saved.')
     }
-    this.settingsPanel = new SettingsPanel(container, this.settings, this.saver, (message, kind) => this.hud.toast(message, kind), () => this.drawing.name)
-    const { savedAt: leftAt, problem } = this.saves.restoreOrStart()
+    this.settingsPanel = new SettingsPanel(container, this.settings, this.saver, vault, (message, kind) => this.hud.toast(message, kind), () => this.drawing.name)
+    // The newer of localStorage's save and IndexedDB's copy (or a new town).
+    const { savedAt: leftAt, problem } = this.saves.restoreOrStart(copy)
+    // So the vault knows which copies are this town's older saves (fine to
+    // write over) and which it must keep (saveVault.ts).
+    vault?.startedFromSave(leftAt)
     this.state.townEvents.refresh()
     // In development, ?focus=x,z,zoom points the camera at a tile (for browser checks).
     const focus = import.meta.env.DEV ? new URLSearchParams(location.search).get('focus')?.split(',').map(Number) : undefined
@@ -537,8 +546,8 @@ export class Game {
     modal.body.append(el('p', '', 'A new version of Hearthvale is ready. Your town is saved and will be right where you left it.'))
     modal.show(
       '✨ Update ready',
-      button('Update now', () => {
-        if (this.saver.saveNow()) return apply()
+      button('Update now', async () => {
+        if (await this.saver.saveNow()) return apply()
         // The browser wouldn't store the save, and updating reloads the page:
         // anything since the last good save would be lost. Say so, and let the player choose.
         modal.body.replaceChildren(el('p', '', "Hearthvale couldn't save your town just now, so updating could lose your latest progress. You can keep a copy first: Settings → ⬇️ Export."))
