@@ -335,3 +335,89 @@ once the numbers grew (or with Admin tools on), four or five on 320px, and
 off the screen at 320px. **After:** two rows everywhere except that one
 320px case (three).
 
+## Photo mode — `src/game/photo.test.ts`
+
+| Plan item | How it's checked |
+|---|---|
+| Photos sort in the order they were taken | `photoFileName`: `hearthvale-2026-12-14-2105.png`; months, days, hours and minutes padded to two digits |
+| The canvas's picture becomes a real PNG file | `dataUrlToBlob` keeps the type (`image/png`), every byte, and the eight bytes every PNG file starts with |
+| Phones share, computers download | `photoDelivery`: the share sheet only for a coarse pointer that can share files; an older phone, and a computer even if it could share, download |
+| The share sheet is handed the photo | `deliverPhoto` on a stand-in phone: `navigator.share` gets one file with the photo's name and type, and nothing downloads |
+| Closing the share sheet isn't a failure | An `AbortError` comes back as "cancelled": no download and no message |
+| Sharing refused: download instead | Any other error from the share sheet downloads the file |
+| A computer never asks to share | It downloads without calling `navigator.share` |
+
+Showing and hiding the interface is CSS and wiring in `Game`, with no logic
+for Vitest, so it's checked in a real browser.
+
+**In the game** (`vite preview`, Chromium and WebKit, a new town): on a
+1280 × 800 desktop, P started photo mode and hid the top bar, the toolbar,
+the labels and the coach's card; Ctrl+P, Cmd+P and a held-down P left it
+alone. 📷 Take photo downloaded `hearthvale-2026-12-15-0803.png`, a real
+1280 × 800 PNG of the town (1.3–1.5 MB, over 4,000 colors sampled, not a
+blank canvas), and a toast said where it went. Done and Esc put everything
+back, and the Map's 📷 button closed the Map and started photo mode. On a
+390 × 844 touch phone, the Map's 📷 button started it, the photo bar fit at
+390 and 320 px wide (about 248 px), and Take photo handed a stand-in share
+sheet one PNG of the town at twice the screen's size (780 × 1688), with no
+"Saved" toast; Done brought the bars back. No console errors.
+
+## Safer saves — `src/game/saveVault.test.ts`, `src/tests/saferSaves.test.ts`, `src/game/save.test.ts`
+
+IndexedDB and localStorage are played by stand-ins (`memoryCopyStore`,
+`fakeLocalStorage` in `src/tests/helpers.ts`) that can refuse, fill up or
+never answer.
+
+| Plan item | How it's checked |
+|---|---|
+| Every save goes to both places; either is enough | Both take it; localStorage full: IndexedDB has it and the save counts; IndexedDB refusing: localStorage has it; both refusing: the save fails, so the player is warned (`SaveHealth`) |
+| Daily backups | Five days of play, three saves a day, the game reopened each day: the 3 newest days are kept, each holding that day's first save, and nothing is set aside |
+| Saves land in order | A slow first write can't land on top of a quicker second one |
+| The newest save opens | `readSave` for localStorage missing, damaged, older, same time or newer, against no copy, a damaged copy or a good one: the newest readable opens (a tie goes to localStorage). A damaged localStorage save is moved aside, and the message says whether the copy opened |
+| Blocked localStorage | The copy opens, with nothing to warn about |
+| Older saves still open | A version 1 save opens from IndexedDB, and from localStorage over an older version 3 copy |
+| Nothing written over unseen | The town that opened (or anything older) is written over; a newer copy IndexedDB didn't show in time, any copy when a new town started, and a copy from before a visit that never reached IndexedDB (the note) are kept in Backups first |
+| Replacing the town | Import (even a file older than the town), Restore (and restoring the town it replaced), Start a new town: the new town opens next time, and the old one is in Backups. With localStorage full, IndexedDB alone takes the new town and localStorage's old save is taken out |
+| A replacement IndexedDB missed | IndexedDB never answering during an import or a new town: the old town doesn't come back after the reload, and it's kept in Backups on the first save |
+| A failed replacement changes nothing | Neither place takes the new town: the old one still opens. IndexedDB's copy is never deleted when it can't take the new town, because it may be the only copy of the newest save |
+| No save is ever lost | 200 seeded runs of 40 random steps: saves with either place refusing; restarts, with IndexedDB sometimes not answering in time, or out of reach for a whole visit; and replacements (an old file, or a new town) with either place refusing, the player sometimes declining to go on without a backup. After every restart, every saved town is still the town that opened, an ancestor of it, or an ancestor of something stored; when IndexedDB answered, the newest save (or the town that replaced it) opened, never the town replaced. Counters check the rare paths ran hundreds of times |
+| IndexedDB never holds the game up | Missing, refusing, and never answering (fake timers: each call gives up after 3 s), for reading, saving and listing backups |
+| Persistent storage without a prompt | Asked in Chromium and WebKit (by `navigator.vendor`), not in Firefox; not asked again once kept; nothing asked without the API |
+
+To check that these tests would catch a mistake, each safety rule was broken
+on purpose, one at a time: loading a replaced town's copy, setting nothing
+aside, no note when IndexedDB doesn't answer, ignoring the note, no note
+after a replacement, and deleting the copy when a replacement fails. Each
+made at least one test fail. All but the last also made the random runs
+fail; the last needs IndexedDB to refuse to store while still deleting,
+which only its own test sets up.
+
+**In the game** (`vite preview`, a new browser profile each time, service
+workers blocked so storage can be changed from a page where the game isn't
+running), in Chromium and WebKit, at 1280×800 and on a 390×844 touch phone:
+
+- A save lands in both places with the same `savedAt`, and the day's first
+  save is that day's backup; later saves move `latest` on and leave the
+  backup alone.
+- localStorage older than the copy, or missing: the copy opens without a
+  word. Unreadable: the copy opens, the player is told, and the bad save is
+  kept for download. Newer: localStorage's town opens.
+- localStorage full: the save goes to IndexedDB alone, with no "isn't
+  letting Hearthvale save" warning, and the next visit opens that copy with
+  nothing set aside.
+- Restore, Import and Start a new town each ask first (saying the town now
+  will be kept in Backups), reload into the new town, and keep the old one
+  in Backups. A new town stays new after another reload. A file the game
+  can't open gets a warning straight away, with no question.
+- Persistent storage is asked for once, with no prompt (vendor
+  "Google Inc." and "Apple Computer, Inc.").
+- On the phone the backup rows fit the panel, and a backup this version
+  can't open offers ⬇️ Download instead of Restore.
+- IndexedDB never answering: the game starts once the 3-second wait is up
+  (4–7 s in all, on a busy machine), saves to localStorage without a
+  warning, and Settings says the backups couldn't be read just now.
+- Offline play (service workers allowed for this one) still registers,
+  with IndexedDB answering or not. Set up after the wait, as at first, it
+  didn't register at all: the page's `load` event had come and gone.
+- No console errors.
+

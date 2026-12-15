@@ -2,6 +2,7 @@
 import './font.css'
 import './style.css'
 import { Game } from './game/Game'
+import { SaveVault, indexedDbStore, keepStorageQuietly } from './game/saveVault'
 import { clearOfflineCopy, registerServiceWorker } from './serviceWorker'
 
 // If the game can't start, say so (with the error, and ways out) instead of
@@ -33,13 +34,33 @@ let started = false
 window.addEventListener('error', (e) => !started && showCrash(e.error ?? e.message))
 window.addEventListener('unhandledrejection', (e) => !started && showCrash(e.reason))
 
-try {
-  const game = new Game(document.querySelector<HTMLDivElement>('#app')!)
-  game.start()
-  started = true
-  registerServiceWorker((apply) => game.offerUpdate(apply))
-} catch (err) {
-  showCrash(err)
-  // Even a game that can't start should still be able to pick up a fixed version.
-  registerServiceWorker(() => location.reload())
+async function start() {
+  // Offline play is set up first, before anything waits: the service worker
+  // registers when the page's 'load' event comes, and waiting for IndexedDB
+  // below could make it miss that. A new version is offered through the
+  // game once it's running; before that (or if the game couldn't start) it's
+  // simply put to use, so a fixed version can still arrive. (`apply`, not a
+  // plain reload: a waiting version only takes over when told to, so a
+  // reload alone would just load the old one again.)
+  let game: Game | null = null
+  registerServiceWorker((apply) => (game ? game.offerUpdate(apply) : apply()))
+  // The save's copy and backups in IndexedDB (saveVault.ts). Its newest copy
+  // is read before the game starts, so the game can start from it if
+  // localStorage's save is missing, unreadable or older. IndexedDB answers in
+  // a moment; if it doesn't answer at all, the game starts without it.
+  const vault = new SaveVault(indexedDbStore())
+  const copy = await vault.latest()
+  try {
+    const starting = new Game(document.querySelector<HTMLDivElement>('#app')!, vault, copy)
+    starting.start()
+    game = starting
+    started = true
+    // Ask the browser not to clear the town when the device is short of
+    // space, where asking never shows the player a prompt (saveVault.ts).
+    void keepStorageQuietly()
+  } catch (err) {
+    showCrash(err)
+  }
 }
+
+void start()

@@ -1,35 +1,73 @@
-import { clearSave, downloadText, importSave, unreadableBackup, type AutoSaver } from '../game/save'
+import {
+  describeSave,
+  describeWhen,
+  downloadText,
+  importProblem,
+  importSave,
+  keepTown,
+  parseSave,
+  restoreBackup,
+  startNewTown,
+  unreadableBackup,
+  type AutoSaver,
+} from '../game/save'
+import type { Backup, KeptWhy, SaveVault } from '../game/saveVault'
 import { SaveSystem } from '../game/SaveSystem'
 import { GRAPHICS_LABELS, GRAPHICS_NOTES, SETTING_LABELS, TIME_LABELS, TIME_NOTES, type GraphicsChoice, type SettingsStore, type SwitchSetting, type TimeChoice } from '../game/settings'
 import { CREDITS } from './credits'
 import { el } from './dom'
 import { Sheet, button } from './Sheet'
 
+// Why a backup was kept, as the backups list says it (saveVault.ts).
+const KEPT_LABELS: Record<KeptWhy, string> = {
+  'new-town': 'before you started a new town',
+  import: 'before you imported a town',
+  restore: 'before you restored a backup',
+  'set-aside': 'set aside when the game opened',
+}
+
 // The Settings sheet: switches, sound volume, the save (save now, export,
-// import, the unreadable backup), credits and starting over. It only sends
-// choices to the settings store and the saver; Game applies what they mean.
+// import, backups to restore, keeping the storage, the unreadable backup),
+// credits and starting over. It only sends choices to the settings store and
+// the saver; Game applies what they mean.
 export class SettingsPanel {
   private container: HTMLElement
   private settings: SettingsStore
   private saver: AutoSaver
+  // The save's copy and backups in IndexedDB (null: this browser has none).
+  private vault: SaveVault | null
   private toast: (message: string, kind?: 'info' | 'warn') => void
   private sheet: Sheet | null = null
   // What the game is drawing at right now (e.g. 'high'), for the Graphics row.
   private graphicsNow: () => string
   private graphicsNote = el('p', 'muted setting-note', '')
+  // Filled in each time the sheet opens, since they change as you play.
+  private backupList = el('div', 'backup-list')
+  private keepLine = el('div', 'keep-storage')
 
-  constructor(container: HTMLElement, settings: SettingsStore, saver: AutoSaver, toast: (message: string, kind?: 'info' | 'warn') => void, graphicsNow: () => string) {
+  constructor(
+    container: HTMLElement,
+    settings: SettingsStore,
+    saver: AutoSaver,
+    vault: SaveVault | null,
+    toast: (message: string, kind?: 'info' | 'warn') => void,
+    graphicsNow: () => string,
+  ) {
     this.container = container
     this.settings = settings
     this.saver = saver
+    this.vault = vault
     this.toast = toast
     this.graphicsNow = graphicsNow
   }
 
-  // Built the first time it opens, so the backup button reflects the current state.
+  // Built the first time it opens, so the unreadable-save button reflects the
+  // current state. The backups and the storage line are looked up every time.
   open() {
     this.sheet ??= this.build()
     this.showGraphicsNow()
+    void this.showBackups()
+    void this.showKeeping()
     this.sheet.open()
   }
 
@@ -121,7 +159,11 @@ export class SettingsPanel {
     sheet.body.append(adminRow)
 
     // Saving: manual save, export and import.
-    const saveNow = button('💾 Save now', () => this.toast(this.saver.saveNow() ? 'Saved.' : "Couldn't save: the browser isn't allowing it.", 'info'), 'panel-button secondary')
+    const saveNow = button(
+      '💾 Save now',
+      async () => this.toast((await this.saver.saveNow()) ? 'Saved.' : "Couldn't save: the browser isn't allowing it.", 'info'),
+      'panel-button secondary',
+    )
     const exportSave = button('⬇️ Export', () => {
       const day = new Date().toISOString().slice(0, 10)
       downloadText(`hearthvale-${day}.json`, JSON.stringify(this.saver.snapshot(), null, 2))
@@ -132,14 +174,14 @@ export class SettingsPanel {
     file.hidden = true
     file.addEventListener('change', async () => {
       const chosen = file.files?.[0]
+      file.value = '' // so choosing the same file again still counts as a change
       if (!chosen) return
-      if (!confirm('Replace your current town with the imported one?')) return
-      const problem = importSave(await chosen.text(), SaveSystem.canLoad)
-      if (problem) this.toast(problem, 'warn')
-      else {
-        this.saver.disable() // don't overwrite the import on the way out
-        location.reload()
-      }
+      const text = await chosen.text()
+      // A file the game can't open changes nothing, so it needn't ask first.
+      const problem = importProblem(text, SaveSystem.canLoad)
+      if (problem) return this.toast(problem, 'warn')
+      if (!confirm(`Replace your current town with the imported one? ${this.whereTheTownGoes()}`)) return
+      await this.replaceTown('import', () => importSave(text, SaveSystem.canLoad, this.vault))
     })
     const importButton = button('⬆️ Import', () => file.click(), 'panel-button secondary')
     const tools = el('div', 'panel-buttons')
@@ -150,9 +192,12 @@ export class SettingsPanel {
       el(
         'p',
         'muted',
-        'Your town saves itself in this browser, on this device; nothing is sent anywhere. Clearing site data or private browsing deletes it, so export a copy to keep it safe.',
+        'Your town saves itself in this browser, on this device; nothing is sent anywhere. It keeps a second copy too, and a backup from each of the last 3 days you played. Clearing site data or private browsing deletes them all, so export a copy to keep it safe.',
       ),
       tools,
+      el('h3', 'level-subtitle', 'Backups'),
+      this.backupList,
+      this.keepLine,
       ...(backup ? [button('Download the unreadable save that was set aside', () => downloadText('hearthvale-unreadable.json', backup), 'panel-button secondary')] : []),
       el('p', 'muted', CREDITS),
     )
@@ -160,10 +205,103 @@ export class SettingsPanel {
     return sheet
   }
 
-  private newTown() {
-    if (!confirm('Start a new town? Your current town will be deleted.')) return
+  // The backups in IndexedDB, newest first, each with a way back to it.
+  private async showBackups() {
+    if (!this.vault?.available) {
+      this.backupList.replaceChildren(el('p', 'muted setting-note', "This browser can't keep backups, so export a copy now and then."))
+      return
+    }
+    const backups = await this.vault.backups()
+    if (!backups) {
+      this.backupList.replaceChildren(el('p', 'muted setting-note', "The backups couldn't be read just now. Reloading the page usually helps."))
+      return
+    }
+    const rows = backups.map((b) => this.backupRow(b))
+    if (rows.length === 0) rows.push(el('p', 'muted setting-note', 'No backups yet. Each day, the first time your town saves, a backup is kept too.'))
+    this.backupList.replaceChildren(...rows)
+  }
+
+  // One backup: when it was saved, why it was kept (if it wasn't a daily
+  // one), a few words about the town, and Restore. One this version of the
+  // game can't open (from a newer version, or damaged) can be downloaded.
+  private backupRow(backup: Backup): HTMLElement {
+    const save = parseSave(backup.text) // just to describe it; Restore checks it fully
+    const title = describeWhen(backup.savedAt) + (backup.why ? ` · ${KEPT_LABELS[backup.why]}` : '')
+    const words = el('div', 'backup-words')
+    words.append(el('strong', '', title), el('span', 'muted', save ? describeSave(save) : "This version of the game can't open it."))
+    const action = save
+      ? button('Restore', () => this.restore(backup), 'panel-button secondary')
+      : button('⬇️ Download', () => downloadText(`hearthvale-backup-${backup.savedAt}.json`, backup.text), 'panel-button secondary')
+    const row = el('div', 'backup-row')
+    row.append(words, action)
+    return row
+  }
+
+  // Go back to a backup: the town now is kept as a backup itself, then the
+  // page reloads into the restored town.
+  private async restore(backup: Backup) {
+    if (!parseSave(backup.text, SaveSystem.canLoad)) return this.toast("That backup can't be opened by this version of the game.", 'warn')
+    if (!confirm(`Go back to your town as it was on ${describeWhen(backup.savedAt)}? ${this.whereTheTownGoes()}`)) return
+    await this.replaceTown('restore', () => restoreBackup(backup, SaveSystem.canLoad, this.vault))
+  }
+
+  // What happens to the town you have now when it's replaced, for the
+  // question asked first.
+  private whereTheTownGoes(): string {
+    return this.vault?.available
+      ? 'Your town now will be kept in Backups, in case you change your mind.'
+      : 'Your town now will be gone, so export it first if you want to keep it.'
+  }
+
+  // The steps every way of replacing the town takes (an import, a restored
+  // backup, a new town), once the player has said yes:
+  //   1. saving off, so the town now isn't saved again over the new one;
+  //   2. the town now kept in Backups. If the browser won't keep it just
+  //      then, the player is asked whether to go on without a backup;
+  //   3. the change itself (change: an error message, or null if it worked),
+  //      then a reload into the new town. If it didn't work, nothing changed:
+  //      saving goes back on and the player is told why.
+  private async replaceTown(why: KeptWhy, change: () => Promise<string | null>) {
     this.saver.disable()
-    clearSave()
-    location.reload()
+    const kept = await keepTown(this.saver.snapshot(), this.vault, why)
+    if (!kept && this.vault?.available && !confirm("The browser wouldn't keep a backup of your town just now. Go ahead anyway? (To keep a copy yourself, choose Cancel, then ⬇️ Export.)")) {
+      this.saver.enable()
+      return
+    }
+    const problem = await change()
+    if (problem === null) return location.reload()
+    this.saver.enable()
+    this.toast(problem, 'warn')
+  }
+
+  // Whether the browser has agreed to keep the site's storage when the
+  // device runs short of space. If it hasn't, a button asks it to. Pressing
+  // it may show the browser's own question (Firefox does), which is fine
+  // here: the player asked. The game only asks by itself where no question
+  // can appear (keepStorageQuietly in saveVault.ts).
+  private async showKeeping() {
+    const storage = navigator.storage
+    if (!storage || typeof storage.persisted !== 'function' || typeof storage.persist !== 'function') return this.keepLine.replaceChildren()
+    const kept = await storage.persisted().catch(() => false)
+    if (kept) return this.keepLine.replaceChildren(el('p', 'muted setting-note', '🔒 This browser has agreed to keep your town, even when the device is short of space.'))
+    const ask = button('🔒 Ask the browser to keep my town', async () => {
+      const ok = await storage.persist().catch(() => false)
+      if (ok) this.toast('🔒 Your browser will keep your town, even when the device is short of space.')
+      else this.toast('The browser said no for now (browsers decide this themselves). Installing the game usually helps; until then, export a copy now and then.', 'warn')
+      void this.showKeeping()
+    }, 'panel-button secondary')
+    this.keepLine.replaceChildren(el('p', 'muted setting-note', "When a device is short of space, the browser may clear websites' storage, your town included, unless it has agreed to keep it."), ask)
+  }
+
+  // A new town: the town now is kept in Backups, then the page reloads and
+  // starts afresh. It reloads even if the browser refused (storage blocked):
+  // then nothing can be read back anyway, so a new town starts all the same.
+  private async newTown() {
+    const keeping = this.vault?.available ? ' A copy stays in Backups for a while, in case you change your mind.' : ' Export it first if you want to keep it.'
+    if (!confirm(`Start a new town? Your current town will be deleted.${keeping}`)) return
+    await this.replaceTown('new-town', async () => {
+      await startNewTown(this.vault)
+      return null
+    })
   }
 }

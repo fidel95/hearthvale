@@ -122,10 +122,10 @@ describe('Old and damaged saves', () => {
     }
   })
 
-  it('refuses to import a damaged file, keeping the current town', () => {
+  it('refuses to import a damaged file, keeping the current town', async () => {
     storage.setItem('hearthvale.save', 'current town')
-    expect(importSave('{not json', SaveSystem.canLoad)).toMatch(/isn't a Hearthvale save/)
-    expect(importSave(`{"version":${SAVE_VERSION}}`, SaveSystem.canLoad)).toMatch(/damaged/)
+    expect(await importSave('{not json', SaveSystem.canLoad)).toMatch(/isn't a Hearthvale save/)
+    expect(await importSave(`{"version":${SAVE_VERSION}}`, SaveSystem.canLoad)).toMatch(/damaged/)
     expect(storage.getItem('hearthvale.save')).toBe('current town')
   })
 })

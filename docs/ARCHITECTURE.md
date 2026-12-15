@@ -62,7 +62,7 @@ Each responsibility has one home:
 | QuestSystem | `quests.ts` + `src/data/quests.json` | Tracks objectives from events (City, Taxes, Collections, Neighbors, Player) |
 | ProgressionSystem | `progression.ts` (rules), `Player.ts` (state) | XP, levels, energy, level-up rewards paid once |
 | UnlockSystem | `UnlockSystem.ts` | What's available: buildings, crops and features by level |
-| SaveSystem | `SaveSystem.ts` (what's in a save, restore order), `save.ts` (storage, versions, backups, files) | Serializes and restores every system |
+| SaveSystem | `SaveSystem.ts` (what's in a save, restore order), `save.ts` (storage, versions, backups, files), `saveVault.ts` (the copy and backups in IndexedDB) | Serializes and restores every system |
 | EventBus | `events.ts` (`Emitter`) | Each system has a typed channel for its own events (`placed`/`added`, `collected`, `harvested`, …); others subscribe. Typed channels, rather than one global bus, make each system's dependencies visible in its imports |
 | UI panels | `src/ui/` | Show state and send commands. They ask the systems (`placement.check`, `upgradeQuote`, `landQuote`, `production.payout`) rather than working out rules themselves |
 
@@ -164,9 +164,10 @@ loaded.
   kind and rating, used by the build menu and placement alike.
 - `sound.ts` synthesizes every sound with Web Audio oscillators and envelopes;
   Game plays them from events.
-- `readSave` returns the save, nothing, or a problem; an unreadable save is
-  moved to a backup key instead of being discarded. `importSave` checks a file
-  through `upgradeSave` before storing it.
+- `readSave` returns the newer of localStorage's save and IndexedDB's copy,
+  nothing, or a problem; an unreadable save is moved to a backup key instead
+  of being discarded. `importProblem` checks a file through `upgradeSave`
+  before anything is stored (see "Two places, and backups" under Saving).
 - Quests and achievements are JSON (`src/data/quests.json`): "have X" tasks are
   data (`{ "building": "bakery" }`), measured by `quests.measure`.
 
@@ -641,6 +642,41 @@ original, so disposing it would break the same buildings in your town.
 reset each calendar day; `neighborData.ts` holds who the neighbors are and
 what they give and ask for.
 
+## Photo mode
+
+Photo mode (`Game.enterPhotoMode` and `takePhoto`, `ui/PhotoBar.ts`,
+`photo.ts`) leaves only the town on screen so the player can take a picture
+of it. It changes nothing in the game: it only hides and blocks.
+
+- **Hiding.** One class, `photo-mode` on the game's container, hides the top
+  bar, the toolbar, the hints and the coach's card (the `.photo-mode` rules
+  in `style.css`), and Game hides the labels layer (bubbles, signs, the info
+  card). Toasts stay, so the game can still say where a photo went. The photo
+  bar (turn, 📷 Take photo, Done) is the only control left.
+- **Blocking.** `Builder.interceptClick` swallows every tap on the map, and
+  `CameraController.grab` is set aside until photo mode ends, so a drag always
+  pans and never picks up a building. Pinching, twisting and the camera keys
+  still move the view. It can't start during a visit.
+- **Taking the photo.** WebGL empties its drawing buffer once the browser has
+  shown a frame (three.js leaves `preserveDrawingBuffer` off, which is
+  faster), so the canvas can't be read at any old moment: `takePhoto` draws
+  the scene once more and calls `toDataURL` straight after. It goes through
+  `Game.draw`, so the miniature look and the live shade (at Best quality) are
+  in the photo when they're on. If the quality governor had lowered the pixel ratio,
+  it's raised for that one drawing (to the screen's, at most 2), so the photo
+  is sharp. The bars and labels are HTML, not part of the canvas, so they're
+  never in a photo, and the camera flash is added after the picture is read.
+- **Handing it over** (`deliverPhoto`). A phone (a coarse pointer) that can
+  share files gets the share sheet; anything else downloads
+  `hearthvale-YYYY-MM-DD-HHMM.png` (`photoFileName`, the player's own clock).
+  A phone only opens the share sheet while the tap that asked for it is
+  fresh, so the picture is turned into a file at once (`dataUrlToBlob`)
+  rather than with `canvas.toBlob`, which answers later. Closing the sheet
+  isn't a failure; any other refusal downloads the file instead.
+- **Keys.** P starts and ends it, and Esc ends it. P with Ctrl, Cmd or Alt is
+  left to the browser (Ctrl/Cmd+P is Print), and repeats from a held-down key
+  (`e.repeat`) are ignored, so holding P doesn't flick it on and off.
+
 ## Traffic, buses, trains and the army
 
 `TrafficView` is like `PeopleView`: purely for looks, never saved, worked out
@@ -838,14 +874,60 @@ The file's sections and every field are described in [DATA_MODEL.md](DATA_MODEL.
 - **Versioning:** bump `SAVE_VERSION` when the format changes in a way old
   saves can't simply default (like moving every tile), and add a step to
   `upgradeSave` (see "Save versions" above).
-- **Safety:** every `localStorage` call is wrapped in `try/catch`. Private
-  windows and strict browser settings can block storage, and the game still runs
-  without it. But it tells you: each automatic save reports how it went
-  (`AutoSaver.onResult`), and `SaveHealth` turns that into a warning at the
+- **Safety:** every `localStorage` call is wrapped in `try/catch`, and every
+  IndexedDB call has a time limit. Private windows and strict browser settings
+  can block storage, and the game still runs without it. But it tells you:
+  each automatic save reports how it went (`AutoSaver.onResult`; stored in
+  either place counts), and `SaveHealth` turns that into a warning at the
   first failure (repeated every 5 minutes while it lasts, pointing to Settings
   → Export) and a note when saving works again. "Update now" saves first, and
   if that fails it says so and offers "Update anyway" or Later, since the
   update reloads the page.
+
+### Two places, and backups
+
+localStorage is simple and written at once, even while the page closes, but
+it holds only about 5 MB, and a browser short of space may clear it. So every
+save also goes to IndexedDB (`saveVault.ts`), which has far more room and
+keeps backups. The layout is in [DATA_MODEL.md](DATA_MODEL.md#the-copy-and-backups-indexeddb).
+
+- **Saving:** `AutoSaver.saveNow` writes localStorage first (synchronously,
+  so a closing page still gets it), then `SaveVault.write` puts the same text
+  in `latest`. The day's first save is also that day's backup. Writes run one
+  at a time in the order they were asked (`inTurn`), so a slow older save can
+  never land on a newer one.
+- **Starting:** `main.ts` reads `latest` before the game starts, and
+  `readSave` opens the newer of it and localStorage's save (a tie goes to
+  localStorage). Daily backups never open by themselves; Settings restores them.
+  The service worker is set up before that wait, since it registers on the
+  page's `load` event, which a listener added afterwards could miss.
+- **Nothing written over unseen:** before `latest` is first written over in a
+  visit, the vault looks at what it holds (`lookAfterWhatWasThere`). The town
+  the game opened, or anything older, may go; anything else (a copy that
+  didn't answer in time, a damaged one, one from a newer version) is kept in
+  Backups first. A small note in localStorage (`hearthvale.save.unchecked`)
+  carries this across visits when IndexedDB stays out of reach for a whole
+  visit, and `markReplaced` uses it when a replacement couldn't reach IndexedDB.
+- **Replacing the town** (Restore, Import, Start a new town) takes three steps
+  in `SettingsPanel`: check the new town opens, before asking anything; keep
+  the town now in Backups (`keepTown`), or ask whether to go on without a
+  backup; then `replaceTown` (save.ts) writes both places, and the page
+  reloads. If IndexedDB couldn't take the new town, its old copy isn't
+  deleted (it may be the only copy left): the note says not to open it, and
+  it's kept aside on the next visit.
+- **Never stuck:** IndexedDB can be missing, refuse, or (on some phones) never
+  answer. Every call gives up after 3 seconds (`VAULT_WAIT_MS`), so the game
+  starts and saves without it.
+- **Keeping the storage:** `keepStorageQuietly` asks for persistent storage
+  where that never shows a prompt (Chromium and WebKit, told apart by
+  `navigator.vendor`); Firefox would ask the player, so there only the button
+  in Settings asks.
+- **For browser checks:** `localStorage.clear()` no longer starts a new town,
+  since IndexedDB's copy opens: use a new browser context. To change the
+  saves by hand, do it from a page where the game isn't running, such as
+  `/icon.svg`, with the service worker blocked (Playwright's
+  `serviceWorkers: 'block'`), since it answers every page of the site with
+  the game.
 
 ## Layers on screen
 

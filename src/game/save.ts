@@ -22,8 +22,10 @@ import type { TownEventsSave } from './TownEvents'
 import type { ProductId } from './products'
 import type { FinancesSave } from './Finances'
 import { TUTORIAL, type TutorialSave } from './tutorial'
+import type { KeptWhy, SaveCopy, SaveVault } from './saveVault'
 
-// Saving to the browser's localStorage. Everything stays on this device;
+// Saving to the browser's localStorage, the main save, with a copy and
+// backups in IndexedDB (saveVault.ts). Everything stays on this device;
 // nothing is sent anywhere. See docs/DATA_MODEL.md for every field.
 
 const STORAGE_KEY = 'hearthvale.save'
@@ -79,28 +81,55 @@ export function citySave(save: SaveData): CitySave {
 
 const BACKUP_KEY = 'hearthvale.save.unreadable'
 
-// What reading the save found: a town, nothing (a new game), or a save that
-// couldn't be read, kept aside as a backup instead of being thrown away.
-export type ReadResult = { save: SaveData } | { save: null; problem: string | null }
+// What reading the save found: a town, or nothing (a new game). problem is
+// anything the player should be told, like a save that couldn't be read and
+// was kept aside as a backup instead of being thrown away.
+export type ReadResult = { save: SaveData; problem: string | null } | { save: null; problem: string | null }
 
+// A save's text, read and checked: upgraded to this version of the game, and
+// loadable (canLoad). null if it can't be used: damaged, or from a newer game.
+export function parseSave(text: string, canLoad: (save: SaveData) => boolean = () => true): SaveData | null {
+  try {
+    const save = upgradeSave(JSON.parse(text))
+    return save && canLoad(save) ? save : null
+  } catch {
+    return null // not valid JSON, or not a save at all
+  }
+}
+
+// Which town the game starts from: localStorage's save, or the copy in
+// IndexedDB (copy, from SaveVault.latest), whichever is newer and can be
+// read. A tie goes to localStorage. Either can be missing, or unreadable;
+// localStorage's, if unreadable, is moved to a backup key, never thrown away.
 // canLoad: a last check that the game can actually load it (SaveSystem.canLoad),
 // so a save with the right version but missing parts is set aside, not a crash.
-export function readSave(canLoad: (save: SaveData) => boolean = () => true): ReadResult {
+export function readSave(canLoad: (save: SaveData) => boolean = () => true, copy: SaveCopy | null = null): ReadResult {
+  const local = readLocalSave(canLoad)
+  const copied = copy && typeof copy.text === 'string' ? parseSave(copy.text, canLoad) : null
+  if (local.save && !(copied && copied.savedAt > local.save.savedAt)) return { save: local.save, problem: null }
+  if (copied) {
+    // Missing or older in localStorage: nothing to say, the town is simply
+    // there. Unreadable there: say what happened, and where the bad one went.
+    const problem = local.unreadable
+      ? `Your saved town couldn't be read, so Hearthvale opened the copy it keeps in this browser, saved ${describeWhen(copied.savedAt)}. The unreadable save was kept: you can download it from Settings.`
+      : null
+    return { save: copied, problem }
+  }
+  return { save: null, problem: local.problem }
+}
+
+// localStorage's save on its own: the town, or why there isn't one.
+function readLocalSave(canLoad: (save: SaveData) => boolean): { save: SaveData | null; problem: string | null; unreadable: boolean } {
   let raw: string | null = null
   try {
     // localStorage can be missing or blocked (private windows, strict settings).
     raw = localStorage.getItem(STORAGE_KEY)
   } catch {
-    return { save: null, problem: "This browser isn't allowing the game to save (private browsing or strict settings), so progress won't be kept." }
+    return { save: null, unreadable: false, problem: "This browser isn't allowing the game to save (private browsing or strict settings), so progress won't be kept." }
   }
-  if (!raw) return { save: null, problem: null }
-  let save: SaveData | null = null
-  try {
-    save = upgradeSave(JSON.parse(raw))
-  } catch {
-    // Not valid JSON: handled below.
-  }
-  if (save && canLoad(save)) return { save }
+  if (!raw) return { save: null, unreadable: false, problem: null }
+  const save = parseSave(raw, canLoad)
+  if (save) return { save, unreadable: false, problem: null }
   // Corrupt, or from a newer version of the game: keep it, so nothing is lost for good.
   try {
     localStorage.setItem(BACKUP_KEY, raw)
@@ -108,7 +137,18 @@ export function readSave(canLoad: (save: SaveData) => boolean = () => true): Rea
   } catch {
     // Nowhere to keep it; the problem message still explains.
   }
-  return { save: null, problem: "Your saved town couldn't be read, so a new town was started. The unreadable save was kept: you can download it from Settings." }
+  return { save: null, unreadable: true, problem: "Your saved town couldn't be read, so a new town was started. The unreadable save was kept: you can download it from Settings." }
+}
+
+// When a save was made, the way Settings and messages say it: "Tue, 15 Dec, 8:02 am"
+// (in the player's own language and time zone).
+export function describeWhen(savedAt: number): string {
+  return new Date(savedAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+}
+
+// A save in a few words, to tell backups apart: "Level 12 · 🪙 45,210 · 👥 230".
+export function describeSave(save: SaveData): string {
+  return `Level ${levelForXp(save.player.xp)} · 🪙 ${save.resources.coins.toLocaleString()} · 👥 ${(save.population?.current ?? 0).toLocaleString()}`
 }
 
 // The unreadable save kept by readSave, if there is one.
@@ -120,22 +160,93 @@ export function unreadableBackup(): string | null {
   }
 }
 
-// Check a save file someone is importing, and store it as the current save.
-// Returns an error message, or null on success.
-export function importSave(text: string, canLoad: (save: SaveData) => boolean = () => true): string | null {
+// Replacing the town (Settings: Import, Restore, Start a new town) takes
+// three steps, and SettingsPanel runs them in this order:
+//   1. check the new town can be opened (importProblem, parseSave);
+//   2. keep the town you have now in Backups (keepTown), or ask the player
+//      whether to go on without a backup;
+//   3. replace it (importSave, restoreBackup, startNewTown), then reload.
+
+// What's wrong with a save file someone wants to import, or null if the game
+// can open it.
+export function importProblem(text: string, canLoad: (save: SaveData) => boolean = () => true): string | null {
   let save: SaveData | null = null
   try {
     save = upgradeSave(JSON.parse(text))
   } catch {
     return "That file isn't a Hearthvale save."
   }
-  if (!save || !canLoad(save)) return 'That save is from a newer version of the game, or is damaged.'
+  return save && canLoad(save) ? null : 'That save is from a newer version of the game, or is damaged.'
+}
+
+// Keep the town you have now (current: AutoSaver.snapshot) in IndexedDB's
+// backups before it's replaced, so a change of mind can be undone. Resolves
+// false if it couldn't be kept (no IndexedDB, or it refused).
+export function keepTown(current: SaveData, vault: SaveVault | null, why: KeptWhy): Promise<boolean> {
+  return vault ? vault.keep({ savedAt: current.savedAt, text: JSON.stringify(current) }, why) : Promise.resolve(false)
+}
+
+// Make an imported save file the current town, in both places. Returns an
+// error message, or null on success (then reload the page).
+export async function importSave(text: string, canLoad: (save: SaveData) => boolean = () => true, vault: SaveVault | null = null): Promise<string | null> {
+  const problem = importProblem(text, canLoad)
+  if (problem) return problem
+  const save = upgradeSave(JSON.parse(text))! // checked just above
+  const stored = await replaceTown({ savedAt: save.savedAt, text: JSON.stringify(save) }, vault)
+  return stored ? null : "The browser wouldn't store the save."
+}
+
+// Make a backup the current town again (Settings → Restore), in both places.
+// Returns an error message, or null on success (then reload the page).
+export async function restoreBackup(backup: SaveCopy, canLoad: (save: SaveData) => boolean, vault: SaveVault | null): Promise<string | null> {
+  const save = parseSave(backup.text, canLoad)
+  if (!save) return "That backup can't be opened by this version of the game."
+  const stored = await replaceTown({ savedAt: save.savedAt, text: backup.text }, vault)
+  return stored ? null : "The browser wouldn't store it, so your town is unchanged."
+}
+
+// Start a new town (Settings → Start a new town): the saved town goes from
+// both places. Resolves true on success (then reload the page).
+export function startNewTown(vault: SaveVault | null): Promise<boolean> {
+  return replaceTown(null, vault)
+}
+
+// Put another town (next) in place of the current one, in localStorage and in
+// IndexedDB's copy, or no town at all (next null: a new town starts on the
+// next load).
+//
+// When the game starts again it loads the newer of the two places, so the
+// old town mustn't be left where it could win. Resolves false if neither
+// place would take the new town; then the old town is still the one that
+// loads, so nothing is lost.
+//
+// Turn the AutoSaver off before calling this (and back on if it fails), so a
+// save of the old town can't land in between.
+export async function replaceTown(next: SaveCopy | null, vault: SaveVault | null): Promise<boolean> {
+  let stored = false
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(save))
+    if (next) localStorage.setItem(STORAGE_KEY, next.text)
+    else localStorage.removeItem(STORAGE_KEY)
+    stored = true
   } catch {
-    return "The browser wouldn't store the save."
+    // Out of space, or blocked: IndexedDB may still take it.
   }
-  return null
+  const copied = vault ? await vault.replaceLatest(next) : false
+  // localStorage has the new town, but IndexedDB still has the old one: a
+  // note tells the next visit not to load it, but to keep it aside. (It
+  // isn't deleted: it may be the only copy of the old town left.)
+  if (stored && !copied) vault?.markReplaced()
+  if (!stored && copied) {
+    // IndexedDB has the new town, but localStorage still has the old one,
+    // which could be newer and win. Take it out (removing frees space, so
+    // this works even when the device is full).
+    try {
+      localStorage.removeItem(STORAGE_KEY)
+    } catch {
+      // Blocked entirely: then the game can't read it on the next load either.
+    }
+  }
+  return stored || copied
 }
 
 // Offer text as a file to download (export a save, keep a backup).
@@ -209,27 +320,23 @@ function upgradeV2(d: Record<string, unknown>): { version: number } & Record<str
   }
 }
 
-export function clearSave() {
-  try {
-    localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // nothing to clear
-  }
-}
-
 // Saves a moment after things change (so a burst of changes is one write),
-// and immediately when the page is hidden or closed.
+// and immediately when the page is hidden or closed. Each save goes to
+// localStorage at once and to the copy in IndexedDB (vault) a moment later.
 export class AutoSaver {
-  // Hears how each automatic save went (true: stored), so the game can tell
-  // you when the browser stops letting it save (SaveHealth decides when).
-  // "Save now" in Settings reports its own result instead.
+  // Hears how each automatic save went (true: stored somewhere), so the game
+  // can tell you when the browser stops letting it save (SaveHealth decides
+  // when). "Save now" in Settings reports its own result instead.
   onResult?: (ok: boolean) => void
   private collect: () => Omit<SaveData, 'version' | 'savedAt'>
+  private vault: SaveVault | null
   private timer: number | undefined
   private enabled = true
 
-  constructor(collect: () => Omit<SaveData, 'version' | 'savedAt'>) {
+  // vault: where the copy goes (null: localStorage only, as in some tests).
+  constructor(collect: () => Omit<SaveData, 'version' | 'savedAt'>, vault: SaveVault | null = null) {
     this.collect = collect
+    this.vault = vault
     // 'pagehide' fires on close and on mobile app-switching more reliably than 'beforeunload'.
     window.addEventListener('pagehide', () => this.autoSave())
     document.addEventListener('visibilitychange', () => {
@@ -246,20 +353,27 @@ export class AutoSaver {
   // saving was turned off on purpose, for a new town: then there's no news).
   private autoSave() {
     if (!this.enabled) return
-    this.onResult?.(this.saveNow())
+    void this.saveNow().then((ok) => this.onResult?.(ok))
   }
 
-  // Returns false if the browser wouldn't store it.
-  saveNow(): boolean {
+  // Save now, in both places. localStorage is written straight away, before
+  // anything waits, so even a closing page gets it; the IndexedDB copy
+  // follows. Resolves true if at least one of them kept it: the game starts
+  // from whichever is newer, so either is enough.
+  async saveNow(): Promise<boolean> {
     window.clearTimeout(this.timer)
     if (!this.enabled) return false
+    const save = this.snapshot()
+    const text = JSON.stringify(save)
+    let stored = false
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.snapshot()))
-      return true
+      localStorage.setItem(STORAGE_KEY, text)
+      stored = true
     } catch (err) {
-      console.warn("Couldn't save the game", err)
-      return false
+      console.warn("Couldn't save the game in localStorage", err)
     }
+    const copied = this.vault ? await this.vault.write({ savedAt: save.savedAt, text }) : false
+    return stored || copied
   }
 
   // The save as it would be written now (also used to export it).
@@ -267,10 +381,18 @@ export class AutoSaver {
     return { version: SAVE_VERSION, savedAt: Date.now(), ...this.collect() }
   }
 
-  // Used when starting a new town, so the old town isn't saved again on the way out.
+  // Used while replacing the town (a new town, an import, a restored
+  // backup), so the old town isn't saved again on the way out.
   disable() {
     this.enabled = false
     window.clearTimeout(this.timer)
+  }
+
+  // Saving on again, after a replacement that didn't work out. Saves soon,
+  // in case anything changed while it was off.
+  enable() {
+    this.enabled = true
+    this.requestSave()
   }
 }
 

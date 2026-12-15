@@ -1,10 +1,11 @@
 import { GameState } from './GameState'
 import { citySave, readSave, type SaveData } from './save'
+import type { SaveCopy } from './saveVault'
 
 // Turns the whole game state into a save and back. save.ts handles storage
-// (the browser's localStorage, versions and upgrades, backups, files); this
-// knows which system owns which part of the save, and the order to restore
-// them in.
+// (the browser's localStorage and the copy in IndexedDB, versions and
+// upgrades, backups, files); this knows which system owns which part of the
+// save, and the order to restore them in.
 
 export type SaveContents = Omit<SaveData, 'version' | 'savedAt'>
 
@@ -89,13 +90,15 @@ export class SaveSystem {
     s.wilds.load(save.wilds)
   }
 
-  // Load the town saved in this browser, or start a new one. Returns when it
-  // was saved (null for a new town) and anything the player should be told.
-  restoreOrStart(): { savedAt: number | null; problem: string | null } {
-    const result = readSave(SaveSystem.canLoad)
+  // Load the town saved in this browser, or start a new one. copy: the save's
+  // copy in IndexedDB (SaveVault.latest), loaded instead if localStorage's
+  // save is missing, unreadable or older. Returns when the loaded town was
+  // saved (null for a new town) and anything the player should be told.
+  restoreOrStart(copy: SaveCopy | null = null): { savedAt: number | null; problem: string | null } {
+    const result = readSave(SaveSystem.canLoad, copy)
     if (result.save) {
       this.load(result.save)
-      return { savedAt: result.save.savedAt, problem: null }
+      return { savedAt: result.save.savedAt, problem: result.problem }
     }
     this.state.seedNewTown()
     return { savedAt: null, problem: result.problem }

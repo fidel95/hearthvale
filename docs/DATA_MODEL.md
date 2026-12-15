@@ -77,7 +77,8 @@ inventory items are `{ count, cost }` stacks.
 ## The save file (version 3)
 
 One JSON document in `localStorage` under `hearthvale.save`
-(`SaveData` in save.ts):
+(`SaveData` in save.ts), with the same text copied to IndexedDB
+([below](#the-copy-and-backups-indexeddb)):
 
 ```jsonc
 {
@@ -153,6 +154,38 @@ Fields added since without changing the version (`rotation`,
 
 Neighbors' towns aren't saved at all: they're generated from each neighbor's
 seed and level whenever you visit.
+
+## The copy and backups (IndexedDB)
+
+Every save is copied to IndexedDB (`saveVault.ts`): the database
+`hearthvale` (version 1) has one object store, `saves`, whose records are
+looked up by these keys:
+
+| Key | What it holds |
+|---|---|
+| `latest` | A copy of the newest save; every save writes it |
+| `day:2026-12-15` | That day's backup: the first save of the day, by the device's calendar. The 3 newest days are kept |
+| `kept:1797336000000` | A town replaced (by Restore, Import or Start a new town) or set aside (a copy the game found when it opened but didn't load), under the time that happened. The 3 most recent are kept |
+
+Each record is the save's text exactly as localStorage holds it, with its
+time beside it, so a damaged text still has a date:
+
+```jsonc
+{
+  "savedAt": 1797336000000, // the save's savedAt
+  "text": "{\"version\":3,\"savedAt\":1797336000000,…}", // the save file
+  "why": "import"           // kept records only: "new-town", "import", "restore" or "set-aside"
+}
+```
+
+Also in localStorage, beside the save:
+
+| Key | What it holds |
+|---|---|
+| `hearthvale.save.unreadable` | A save that couldn't be read, kept for Settings to download |
+| `hearthvale.save.unchecked` | A number, only while a visit couldn't reach IndexedDB: copies in `latest` saved after it aren't this town's, so they're kept aside before being written over. `-1` after a replacement IndexedDB missed: the copy there is the old town and won't open. Cleared once `latest` is written |
+
+The save file's own fields didn't change, so no new version.
 
 ## Adding a building
 

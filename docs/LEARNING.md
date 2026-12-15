@@ -1152,7 +1152,7 @@ town turned up bugs no test was looking for.
   the bar at two, and a script now measures it, so the next button added
   can't quietly undo that.
 
-### Try it
+**Try it:**
 
 1. Turn the view (Q) and press 🏠. Which part of `fitView` makes the turned
    view fit as well as the usual one?
@@ -1161,6 +1161,103 @@ town turned up bugs no test was looking for.
 3. Add a seventh round button to the top bar and run
    `scripts/topbar-check.mjs`. At which width does it fail first, and what
    would you change in `style.css`?
+
+---
+
+## Photo mode: a picture of your town
+
+**Files:** `src/game/photo.ts`, `src/ui/PhotoBar.ts`, `src/game/Game.ts` (`enterPhotoMode`, `takePhoto`), `src/style.css` (`.photo-mode`)
+
+- **A canvas forgets its picture.** To be fast, WebGL empties what it drew as
+  soon as the browser has shown it, so reading the canvas a moment later
+  gives you a blank picture. The fix isn't to keep every frame (that costs
+  speed all the time) but to draw once more and read it straight away, in
+  the same step.
+- **Hide with one switch.** Photo mode adds one class, `photo-mode`, to the
+  game's container, and a few CSS rules hide the bars and the coach. Taking
+  the class away brings everything back exactly as it was, with no list of
+  hidden things to remember.
+- **Block the action, keep the camera.** Taps are swallowed before they can
+  collect or select (`interceptClick`), and the "drag a building" hook is put
+  aside while panning, zooming and turning still work. Turning off only what
+  could go wrong beats turning off input altogether.
+- **Some things only work right after a tap.** Browsers open the share sheet
+  only while a tap is fresh, so the photo can't wait for anything slow
+  first. That's why it's turned into a file at once (`dataUrlToBlob`)
+  instead of with `canvas.toBlob`, which hands it back later.
+- **Choose by the device, not just by what the browser can do.** Some
+  computers can share files too, but people expect a photo to land in their
+  Downloads there, and a share sheet on a phone. `photoDelivery` decides
+  from the pointer (a finger or a mouse) as well as from what's possible.
+- **Don't take the browser's keys.** Ctrl+P (Cmd+P on a Mac) is Print, so P
+  with a modifier is left alone. And a held-down key repeats: without
+  checking `e.repeat`, holding P would switch photo mode on and off again
+  and again.
+
+**Try it:**
+
+1. Take a photo with the miniature look switched on (Settings). Is it in the
+   photo? Find the line in `takePhoto` that decides that.
+2. Put the town's name in a corner of every photo: draw the picture onto a
+   2D canvas, add the text with `fillText`, and save that canvas instead.
+   Why can't you simply put an HTML label on screen and have it show up?
+3. Let Space take the photo while photo mode is on. What stops a held-down
+   Space from taking thirty photos in a row?
+
+---
+
+## Safer saves: two copies and backups
+
+**Files:** `src/game/saveVault.ts`, `src/game/save.ts` (`readSave`, `replaceTown`, `AutoSaver`), `src/ui/SettingsPanel.ts` (Backups), `src/main.ts`
+
+- **Two places beat one.** localStorage is quick and *synchronous* (the save
+  is written before the next line runs, so even a closing page gets it), but
+  it's small. IndexedDB is roomy but *asynchronous*: it answers later,
+  through a Promise. Saving to both, and counting a save as safe if either
+  one took it, gets you the strengths of each.
+- **"Later" can mean "never".** On a few phones IndexedDB doesn't answer at
+  all. So every call races a timer (`withinTime`): whichever finishes first
+  wins, and the game never waits more than 3 seconds. Anything that can hang
+  needs a way out.
+- **Listen before you wait.** `main.ts` now waits a moment for IndexedDB
+  before starting the game. The service worker (offline play) registers on
+  the page's `load` event, and an event that has already happened doesn't
+  fire again for a listener added later. Set up after the wait, it could
+  miss `load` and never register, so it's set up first.
+- **When order matters, take turns.** Two saves sent at once could reach
+  IndexedDB in the wrong order, the older one landing last. `inTurn` chains
+  each change onto the one before it (a queue made of Promises), so they
+  land in the order they were made.
+- **Choose by time, never throw anything away.** At startup `readSave`
+  compares the two saves' `savedAt` and opens the newer. A damaged one never
+  wins, and it isn't deleted either: it's moved aside for Settings to
+  download.
+- **Look before you overwrite.** This rule is what makes "no save is ever
+  lost" true. Before the copy is first written over, the vault checks what
+  it holds, and anything that isn't this town's own older save is kept in
+  Backups first. When it can't check (IndexedDB out of reach), a small note
+  in localStorage makes the next visit check instead.
+- **Test the promise, not just the parts.** `saferSaves.test.ts` plays 200
+  random games where storage fails at random, and after every restart checks
+  that every town ever saved can still be found. To see whether a test is
+  worth having, break the code on purpose: each safety rule here, broken,
+  makes at least one test fail.
+- **Ask without nagging.** `navigator.storage.persist()` asks the browser to
+  keep the site's data when space runs short. Chrome and Safari decide by
+  themselves; Firefox asks the player. So the game asks by itself only where
+  no question can pop up, and elsewhere only when the player presses 🔒.
+
+**Try it:**
+
+1. Open the game, then your browser's developer tools → Application (Storage
+   in Safari) → IndexedDB → hearthvale → saves. Watch `latest` change as you
+   play. Now delete `hearthvale.save` from Local Storage and reload: which
+   town opens, and which line of `readSave` decided it?
+2. Change `BACKUP_DAYS` to 7 in `saveVault.ts` and run `npm test`. Which test
+   fails, and what does its message tell you?
+3. In `lookAfterWhatWasThere`, comment out the line that calls `putKept`,
+   and run `npx vitest run src/tests/saferSaves.test.ts`. Read the first
+   failure: which town was lost, at which seed and step? Put the line back.
 
 ## Ideas for later
 
