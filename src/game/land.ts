@@ -12,11 +12,14 @@ export const START_LOTS: Lot[] = [
   { x: 3, z: 3 },
 ]
 
-// What a new town starts with: a cottage, a farm plot with strawberries
-// already 40 seconds in (so the first harvest comes quickly), and some trees.
-// Tiles 20–39 are the starting land in the middle of the world.
-export const STARTING_TOWN: { typeId: string; tile: Tile; crop?: { cropId: string; secondsIn: number } }[] = [
-  { typeId: 'cottage', tile: { x: 29, z: 29 } },
+// What a new town starts with: a cottage whose first rent is already waiting
+// (the tutorial's first task is "Tap the 🪙 over your Cottage", so the coin
+// has to be there), a farm plot with strawberries already 40 seconds in (so
+// the first harvest comes quickly, 20 seconds later), and some trees.
+// Tiles 20–39 are the starting land (north-west of the world's middle since
+// the world grew to 8 lots a side).
+export const STARTING_TOWN: { typeId: string; tile: Tile; crop?: { cropId: string; secondsIn: number }; rentReady?: boolean }[] = [
+  { typeId: 'cottage', tile: { x: 29, z: 29 }, rentReady: true },
   { typeId: 'farm-plot', tile: { x: 32, z: 29 }, crop: { cropId: 'strawberries', secondsIn: 40 } },
   { typeId: 'oak-tree', tile: { x: 28, z: 32 } },
   { typeId: 'oak-tree', tile: { x: 31, z: 32 } },

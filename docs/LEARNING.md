@@ -981,7 +981,7 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 
 ## Playing it like a newcomer
 
-**Files:** `src/game/grid.ts` (`middleOfLots`), `src/game/Visit.ts`, `src/game/Game.ts`
+**Files:** `src/game/grid.ts` (`middleOfLots`), `src/game/Visit.ts`, `src/game/Game.ts`, `src/game/tutorial.ts`, `src/game/land.ts`
 
 Every test passed, yet playing the game from a fresh start and from a big
 town turned up bugs no test was looking for.
@@ -996,11 +996,30 @@ town turned up bugs no test was looking for.
   already did, and a test checks every neighbor's town sits there.
 - **A button should do what its label says.** During a visit, 🏠 "Back to my
   town" only slid the view over the neighbor's town. Now it goes home.
+- **Timers and instructions have to agree.** The tutorial's second step says
+  "Tap the 🪙 over your Cottage", but a new Cottage's first rent took 30
+  seconds, while the starting strawberries ripened in 20. So a new player
+  was asked for a coin that wasn't there, and saw a 🍓 instead. The fix was
+  in the data, not the tutorial: the starting Cottage's first rent is ready
+  at once (`rentReady` in `land.ts`).
+- **Let people do things in their own order.** Tapping 🍓 first left the
+  coach asking for a harvest that had already happened. A step only listened
+  for its event while it was the current one; now the tutorial also notes
+  later steps done early (`early`) and skips them when it gets there. The
+  list is saved, so it's a change to the save, made safely: the field is
+  optional, older saves without it load (a test proves it), and a damaged
+  value is ignored rather than trusted.
+- **Make the tap area bigger than the words.** "Skip tutorial" was 17 px
+  tall, hard to hit with a finger. Padding grows the area you can tap, and a
+  negative margin of nearly the same size gives the space back, so nothing
+  else on the card moves.
 
 **Try it:**
 
 1. Search the code for other `0, 0, 0` points. Which of them mean "the middle
    of the town" and which really mean "the middle of the world"?
+2. Make the starting strawberries ripen 40 seconds in instead of 20. Which
+   test tells you the coach's promise ("almost ripe") is still kept?
 
 ---
 

@@ -12,7 +12,7 @@ Every item in the design spec, with its status and where it lives.
 | 3. Resource trade-offs | Coins vs. materials vs. energy vs. land; quick vs. slow crops; power plant vs. solar; stocking shops vs. selling at market; decorations vs. community buildings |
 | 4. Low-friction offline play | No server or account; a service worker keeps every file, so after the first visit the game opens and plays with no connection, and it installs like an app |
 | 5. Recoverable progress | Autosave on every change and when the page is hidden; versioned saves with upgrades; unreadable saves kept as a backup; export and import |
-| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 540 tests, including the full test plan ([TESTING.md](TESTING.md)) |
+| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 545 tests, including the full test plan ([TESTING.md](TESTING.md)) |
 
 ## 4.1 City map and camera
 
@@ -174,7 +174,7 @@ with rewards; counts never go below 0; saved.
 |---|---|---|
 | Camera, selection, building, collecting, crops, quests, land | ✅ | `tutorial.ts` |
 | Review or dismiss | ✅ | Skip; Help (❓) has every topic; replay from Help |
-| Never blocks a different valid choice | ✅ | Steps already done another way are skipped |
+| Never blocks a different valid choice | ✅ | Steps already done another way, or before the coach asked (remembered through a save), are skipped; the first rent is waiting when the coach asks for it |
 
 ## 4.14 Offline save and resume
 

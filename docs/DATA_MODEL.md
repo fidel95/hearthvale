@@ -111,7 +111,7 @@ One JSON document in `localStorage` under `hearthvale.save`
   "taxes": { "ledger": { … }, "inventory": { … }, "assets": [ … ], … },
   "calendar": { "playedMs": 812345 },
   "settings": { "showGrid": true, "showPeople": true, "confirmPurchases": true, "reduceMotion": false },
-  "tutorial": { "step": 6, "skipped": false },
+  "tutorial": { "step": 2, "skipped": false, "early": ["harvest"] }, // early: steps done before the coach asked (optional: added with it)
   "safetyNet": { "lastGrantAt": null },
   "neighbors": [["rosa", { "friendship": 12, "day": "2026-10-29", "helped": ["25,25"], "giftClaimed": true, "requestDone": false,
     "franchise": { "typeId": "deli", "openedDay": "2026-10-28", "collectedDay": "2026-10-29" } }]], // franchise: optional, added with franchises

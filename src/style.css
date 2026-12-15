@@ -1704,6 +1704,11 @@ button {
   color: #cbbfa9;
   font-size: 12px;
   cursor: pointer;
+  /* The words are small, but a finger isn't: padding makes the tappable area
+     about 40px tall. The negative margin takes back all but a button's usual
+     1px × 6px of padding, so the card's layout stays exactly as it was. */
+  padding: 12px 10px;
+  margin: -11px -4px;
 }
 
 .coach .panel-button {

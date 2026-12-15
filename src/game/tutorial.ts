@@ -68,12 +68,19 @@ export const TUTORIAL: TutorialStep[] = [
 export interface TutorialSave {
   step: number // index into TUTORIAL; TUTORIAL.length when finished
   skipped: boolean
+  // Ids of steps the player did before the coach asked (say, harvesting
+  // while the coach was still asking for the rent). Saves from before this
+  // was added don't have it, which means none.
+  early?: string[]
 }
 
 export class Tutorial {
   step = 0
   skipped = false
   private events = new Emitter<void>()
+  // Later steps already done, out of order: skipped when the coach gets to them,
+  // so it never asks for something you've done ("harvest" with the plot already empty).
+  private early = new Set<string>()
 
   private city: City
 
@@ -81,6 +88,7 @@ export class Tutorial {
     this.city = city
     city.onChange((e) => {
       if (this.current?.doneWhen?.(e)) this.advance()
+      else this.noteEarly((step) => step.doneWhen?.(e) === true)
     })
   }
 
@@ -95,6 +103,17 @@ export class Tutorial {
   // For steps the UI completes (opening a screen, pressing "Got it").
   complete(id: string) {
     if (this.current?.id === id) this.advance()
+    // Opening Quests before the coach asks counts too. ("Got it" steps can't
+    // be done early: their button only shows while they're the current step.)
+    else this.noteEarly((step) => step.id === id && !step.info)
+  }
+
+  // Remember any later step that `matches` (it was just done, ahead of time).
+  private noteEarly(matches: (step: TutorialStep) => boolean) {
+    if (!this.current) return // skipped or finished: nothing to remember
+    for (let i = this.step + 1; i < TUTORIAL.length; i++) {
+      if (matches(TUTORIAL[i])) this.early.add(TUTORIAL[i].id)
+    }
   }
 
   skip() {
@@ -103,18 +122,21 @@ export class Tutorial {
   }
 
   toSave(): TutorialSave {
-    return { step: this.step, skipped: this.skipped }
+    // `early` is only written when there's something in it, so most saves look just as before.
+    return { step: this.step, skipped: this.skipped, ...(this.early.size > 0 ? { early: [...this.early] } : {}) }
   }
 
   load(save: TutorialSave) {
     this.step = save.step
     this.skipped = save.skipped
+    // Older saves have no `early`; anything that isn't a list of names is ignored rather than trusted.
+    this.early = new Set(Array.isArray(save.early) ? save.early.filter((id) => typeof id === 'string') : [])
     this.emit()
   }
 
   private advance() {
     this.step++
-    while (this.current?.alreadyDone?.(this.city)) this.step++
+    while (this.current && (this.early.has(this.current.id) || this.current.alreadyDone?.(this.city))) this.step++
     this.emit()
   }
 

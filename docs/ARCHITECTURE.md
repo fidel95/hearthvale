@@ -70,6 +70,12 @@ The other systems follow the same pattern: `Services` (utilities, location
 bonuses, the rating), `Taxes`, `Docks`, `Inventory`, `Collections`,
 `Neighbors`, `Tutorial`, `GameClock`.
 
+`Tutorial` listens to City events (and the UI reports screens opened): the
+current step moves on when its event comes. An event for a *later* step is
+remembered (`early`, saved with the tutorial) and that step is skipped when
+the coach gets to it, so doing things in your own order never leaves the
+coach asking for something already done.
+
 ## Screens and windows
 
 The HUD (`ui/Hud.ts`) is a top bar of stat chips, each also a button, and a

@@ -96,7 +96,9 @@ export class GameState {
   // A brand-new town: the starting buildings, crops and materials (land.ts, construction.ts).
   seedNewTown(now = Date.now()) {
     for (const start of STARTING_TOWN) {
-      const b = this.city.place(BUILDINGS_BY_ID.get(start.typeId)!, start.tile, { free: true })!
+      const b = this.city.place(BUILDINGS_BY_ID.get(start.typeId)!, start.tile, { free: true, now })!
+      // Its first rent is ready now, instead of one rent period from now.
+      if (start.rentReady) b.readyAt = now
       if (start.crop) this.city.production.plant(b.id, CROPS_BY_ID.get(start.crop.cropId)!, { now: now - start.crop.secondsIn * 1000, free: true })
     }
     for (const id of MATERIAL_IDS) this.inventory.add(id, STARTING_MATERIALS[id] ?? 0)
