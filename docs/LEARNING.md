@@ -1078,6 +1078,43 @@ town turned up bugs no test was looking for.
 
 ---
 
+## Phone screens: the whole town at a glance
+
+**Files:** `src/game/viewFit.ts`, `src/game/CameraController.ts`, `src/style.css`, `scripts/topbar-check.mjs`
+
+- **Fit the thing, not the screen.** "Zoom out until the town fits" is a
+  small sum: put the town's corners through the camera's right and up
+  directions, see how wide and tall it comes out, and divide the free space
+  by that. With an orthographic camera there's no perspective, so it's exact.
+- **The free area isn't the whole screen.** The top bar on a phone can be
+  twice as tall as the bar at the bottom, so the town's middle goes in the
+  middle of what's left, not the middle of the screen. Measuring the bars
+  (rather than guessing their size) keeps it right at any interface size.
+- **A limit made for one shape of screen.** The farthest zoom was chosen on
+  a wide screen; on a phone held upright the same zoom showed less than half
+  as much across. Scaling the limit by the screen's shape gives every screen
+  the same view all the way out.
+- **Who moved the view?** The tutorial waits for the player to look around.
+  The game's own zooms (🏠, arriving at a neighbor's) go round the `onMove`
+  signal, so they can't tick that step off for the player.
+- **When the docs and the code disagree, look at the screen.** FEATURES said
+  "one-row top bar" and a comment in `style.css` said "two rows", both
+  written the same day. On a real 360px phone it was three rows, and five at
+  320px: buttons had been added to the right side over the weeks, and each
+  one squeezed the counters. Putting the buttons in two rows of three keeps
+  the bar at two, and a script now measures it, so the next button added
+  can't quietly undo that.
+
+### Try it
+
+1. Turn the view (Q) and press 🏠. Which part of `fitView` makes the turned
+   view fit as well as the usual one?
+2. Lower `TOWN_HEIGHT` to 0 and press 🏠 in a town with a tall building near
+   the back. What gets cut off, and which test would you add to catch it?
+3. Add a seventh round button to the top bar and run
+   `scripts/topbar-check.mjs`. At which width does it fail first, and what
+   would you change in `style.css`?
+
 ## Ideas for later
 
 - Seasons and weather that change what crops grow best

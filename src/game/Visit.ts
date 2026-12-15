@@ -5,6 +5,7 @@ import { City, sizeOf, type PlacedBuilding } from './City'
 import { CityView } from './CityView'
 import { CROPS_BY_ID, cropState } from './crops'
 import { footprintCenter, middleOfLots, worldToTile } from './grid'
+import { townBox, type GroundBox } from './viewFit'
 import { LandView } from './LandView'
 import { TownLights } from './lighting'
 import type { Look } from './timeOfDay'
@@ -82,9 +83,14 @@ export class Visit {
     }
   }
 
-  // The middle of their land (grid.ts), where the camera looks when you arrive.
+  // The middle of their land (grid.ts), for a town with nothing built.
   middle(): THREE.Vector3 {
     return middleOfLots([...this.city.ownedLots()].map(({ lot }) => lot))
+  }
+
+  // The box round their buildings (viewFit.ts): the camera fits it when you arrive.
+  townBox(): GroundBox | null {
+    return townBox(this.city.all())
   }
 
   // What a building needs help with right now, if anything.
