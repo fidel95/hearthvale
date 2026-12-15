@@ -8,6 +8,7 @@ import { TipCard } from '../ui/TipCard'
 import { CropPicker } from '../ui/CropPicker'
 import { InventoryPanel } from '../ui/InventoryPanel'
 import { MapPanel } from '../ui/MapPanel'
+import { PhotoBar } from '../ui/PhotoBar'
 import { neighborsList } from '../ui/NeighborsList'
 import { FranchisePanel } from '../ui/FranchisePanel'
 import { AdminPanel } from '../ui/AdminPanel'
@@ -93,6 +94,7 @@ import { PRODUCTS, PRODUCT_IDS } from './products'
 import { LotView } from './LotView'
 import { UTILITY_INFO } from './utilityRules'
 import { barInsets, townBox, type GroundBox } from './viewFit'
+import { dataUrlToBlob, deliverPhoto, photoFileName } from './photo'
 
 // Admin "max level": the level where the last content unlocks.
 const MAX_CONTENT_LEVEL = Math.max(...BUILDING_TYPES.map((t) => t.unlockLevel), ...CROP_TYPES.map((c) => c.unlockLevel), ...Object.values(FEATURE_LEVELS))
@@ -155,6 +157,10 @@ export class Game {
   private taxes = this.state.taxes
   private visit: Visit | null = null
   private homeView: { target: THREE.Vector3; zoom: number } | null = null // the view before a visit
+  // Photo mode (enterPhotoMode): on, its bar, and what a drag did before it (moved buildings).
+  private photoMode = false
+  private photoBar!: PhotoBar
+  private grabOutsidePhotoMode: CameraController['grab']
 
   // Views and UI that react to the state.
   private cityView: CityView
@@ -343,6 +349,7 @@ export class Game {
             if (takings) this.hud.toast(`🏪 Your ${this.neighbors.franchise(n)!.name} in ${n.town} took 🪙 ${takings.toLocaleString()} today.`)
           },
         }),
+      () => this.enterPhotoMode(builder),
     )
     this.neighbors.onChange(() => mapPanel.refresh())
     this.hud = new Hud(container, builder, this.city, this.player, this.services, {
@@ -514,6 +521,7 @@ export class Game {
     }
     this.setUpSafetyNet(container)
     this.setUpWelcomeBack(container, builder, leftAt)
+    this.setUpPhotoMode(container, builder)
     this.setUpDaily(container, builder)
     // Save shortly after anything changes.
     this.saves.watch(() => this.saver.requestSave())
@@ -818,6 +826,7 @@ export class Game {
       return nearest ? (this.city.get(nearest.id) ?? null) : null
     }
     builder.interceptClick = (x, y) => {
+      if (this.photoMode) return true // framing a photo: taps don't collect or select
       if (Sheet.closeCurrent()) return true
       if (!this.visit) return false
       this.visit.click(x, y)
@@ -1118,6 +1127,79 @@ export class Game {
     this.labelRenderer.domElement.hidden = false
     if (this.homeView) this.controls.restore(this.homeView) // where you were, at the zoom you had
     this.hud.setVisit(null)
+  }
+
+  // Photo mode: the town alone on screen, to take a picture of it. The bars,
+  // bubbles and labels go (the .photo-mode rules in style.css, and the labels
+  // layer here); dragging, pinching and turning still move the view, but taps
+  // on the map do nothing and a drag never picks up a building, so framing a
+  // shot can't collect or move anything by accident. The Map's 📷 button or
+  // the P key starts it; Done, Esc or P again ends it. Not during a visit.
+  private setUpPhotoMode(container: HTMLElement, builder: Builder) {
+    this.photoBar = new PhotoBar(container, {
+      onTurn: () => this.controls.rotate(1),
+      onShoot: () => this.takePhoto(),
+      onDone: () => this.exitPhotoMode(),
+    })
+    window.addEventListener('keydown', (e) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      // Ctrl+P / Cmd+P is the browser's Print, not photo mode. And a held-down
+      // key repeats: without this, holding P would flick photo mode on and off.
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      if (e.key === 'Escape' && this.photoMode) this.exitPhotoMode()
+      else if (e.key === 'p' || e.key === 'P') {
+        if (this.photoMode) this.exitPhotoMode()
+        else this.enterPhotoMode(builder)
+      }
+    })
+  }
+
+  private enterPhotoMode(builder: Builder) {
+    if (this.photoMode || this.visit) return
+    this.photoMode = true
+    Sheet.closeCurrent()
+    builder.setMode({ kind: 'select' }) // no building half-placed in the shot
+    builder.select(null)
+    this.grabOutsidePhotoMode = this.controls.grab
+    this.controls.grab = undefined // a drag always pans
+    this.container.classList.add('photo-mode')
+    this.labelRenderer.domElement.hidden = true
+    this.photoBar.show()
+  }
+
+  private exitPhotoMode() {
+    if (!this.photoMode) return
+    this.photoMode = false
+    this.controls.grab = this.grabOutsidePhotoMode
+    this.container.classList.remove('photo-mode')
+    this.labelRenderer.domElement.hidden = false
+    this.photoBar.hide()
+  }
+
+  // Take the photo. The town is drawn once more (at the screen's full
+  // sharpness, if the quality governor had lowered it) and the picture read
+  // straight back: a canvas's picture is wiped once the browser has shown it,
+  // so it has to be read in the same moment it's drawn. Then it goes to the
+  // share sheet on a phone, or Downloads on a computer (photo.ts).
+  private takePhoto() {
+    const ratio = this.renderer.getPixelRatio()
+    const sharp = Math.max(ratio, Math.min(window.devicePixelRatio, 2))
+    if (sharp !== ratio) {
+      this.renderer.setPixelRatio(sharp)
+      this.resize()
+    }
+    this.draw(this.scene, this.camera)
+    const picture = this.renderer.domElement.toDataURL('image/png')
+    if (sharp !== ratio) {
+      this.renderer.setPixelRatio(ratio)
+      this.resize()
+      this.draw(this.scene, this.camera) // so the screen isn't blank until the next frame
+    }
+    const name = photoFileName(new Date())
+    this.photoBar.flash(this.settings.values.reduceMotion)
+    void deliverPhoto(dataUrlToBlob(picture), name).then((how) => {
+      if (how === 'downloaded') this.hud.toast(`📷 Saved ${name} to your downloads.`)
+    })
   }
 
   // The safety net (safetyNet.ts): if the town has nothing that earns and

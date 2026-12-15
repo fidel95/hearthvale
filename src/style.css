@@ -1772,6 +1772,69 @@ button {
   font-size: 13px;
 }
 
+/* ---- Photo mode ----
+   Only the town on screen: the top bar, toolbar, quest bubbles, hints and the
+   coach's card go (toasts stay, to say a photo was saved), and Game hides the
+   map's labels. What's left is the town and the photo bar. */
+.photo-mode .hud > :not(.hud-top),
+.photo-mode .hint,
+.photo-mode .coach {
+  display: none !important;
+}
+
+.photo-bar {
+  pointer-events: auto;
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  z-index: 3; /* over the map and its labels, under sheets */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+}
+
+.photo-bar .panel-button {
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* The turn button is just its icon. */
+.photo-bar .photo-turn {
+  display: flex;
+  padding: 10px 12px;
+}
+
+/* A camera's flash as the photo is taken: white, fading fast. (Not with
+   Reduce motion: PhotoBar.flash doesn't add it then.) */
+.photo-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #fff;
+  pointer-events: none;
+  animation: photo-flash 0.4s ease-out forwards;
+}
+
+@keyframes photo-flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* The map's way into photo mode, under its description. */
+.map-photo {
+  margin: 0 0 10px;
+}
+
 /* While visiting: who, how many helps are left, and the way home. */
 .visit-bar {
   pointer-events: auto;

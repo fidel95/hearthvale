@@ -43,7 +43,8 @@ export class MapPanel {
   private tabs = el('div', 'catalog-tabs')
   private renderNeighbors: () => HTMLElement
 
-  // renderNeighbors draws the Neighbors tab (NeighborsList.ts).
+  // renderNeighbors draws the Neighbors tab (NeighborsList.ts); onPhoto
+  // starts photo mode (Game), from a button under the map's description.
   constructor(
     container: HTMLElement,
     city: City,
@@ -51,6 +52,7 @@ export class MapPanel {
     onJump: (tile: Tile) => void,
     onLot: (lot: Lot) => void,
     renderNeighbors: () => HTMLElement,
+    onPhoto: () => void,
   ) {
     this.city = city
     this.getCenter = getCenter
@@ -74,7 +76,13 @@ export class MapPanel {
       item.style.setProperty('--swatch', color)
       legend.append(item)
     }
-    this.worldTab.append(el('p', 'muted', 'Tap anywhere to go there. Tap a lot for sale to buy it.'), this.canvas, legend)
+    // Photo mode lives here rather than in the top bar, which is full on a phone.
+    const photo = el('button', 'panel-button secondary map-photo', '📷 Photo mode: hide the buttons and take a picture')
+    photo.addEventListener('click', () => {
+      this.close()
+      onPhoto()
+    })
+    this.worldTab.append(el('p', 'muted', 'Tap anywhere to go there. Tap a lot for sale to buy it.'), photo, this.canvas, legend)
     for (const [label, show] of [
       ['🗺️ Your world', () => this.show('world')],
       ['👋 Neighbors', () => this.show('neighbors')],

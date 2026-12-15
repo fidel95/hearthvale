@@ -5,7 +5,7 @@ import { Sheet } from './Sheet'
 // bar, so the tutorial's tips can be looked up again any time.
 
 const TOPICS: [string, string][] = [
-  ['🖱️ Moving around', 'Drag to pan, scroll or pinch to zoom. Arrow keys or WASD pan, + and − zoom. 🔄 turns the view (or Q and E, or twist two fingers). 🎯 brings you back to your town.'],
+  ['🖱️ Moving around', 'Drag to pan, scroll or pinch to zoom. Arrow keys or WASD pan, + and − zoom. 🔄 turns the view (or Q and E, or twist two fingers). 🏠 shows your whole town. 📷 Photo mode, in the Map (or the P key), hides the buttons so you can take a picture of your town.'],
   ['🪙 Collecting', 'A bubble over a building means something is ready: tap it (or the building) to collect rent, harvest, restock or unload. Collecting uses ⚡ energy, which refills by 1 a minute.'],
   ['🔨 Building', 'Tap an empty tile and 🔨 Build here, or tap Build, pick a card and tap Place. The building appears on the nearest free spot, standing on its tiles: green tiles are free, red ones are in the way, and "✓ Fits here" means it fits. Drag it (or tap a spot) to move it, ⟳ (or R) to turn it, then ✓ to buy it; the next one is ready beside it. ✕ stops building. Nothing is paid until you tap ✓.'],
   ['✋ Moving buildings', 'Press and hold a building until it lifts, then drag it and let go. Or tap it once to select it, then drag it. The outline turns green where it fits; drag near the edge of the screen to go further. If it doesn\'t fit where you let go, it stays where it was. Moving is free.'],
