@@ -188,6 +188,17 @@ the run-to-run noise of a whole town (±10). In the production build they
 download as their own 6 KB file with the kit models, with no console errors
 (only the known missing favicon).
 
+## Credits — `src/data/credits.test.ts`
+
+| Plan item | How it's checked |
+|---|---|
+| Every model pack carries its license | Each folder under `public/models` that holds models has a `License.txt` (except `hearthvale/`, our own models) |
+| Every CC BY model is credited | Each model a `License.txt` lists as CC BY is named with a link in the README's Credits, and by name in the credits at the bottom of Settings (`src/ui/credits.ts`) |
+| The check can't pass by checking nothing | It must find the four CC BY models we know of (Jet, Chicken, Bulldozer, Dump truck); a pack that is CC BY as a whole, like Polyfork, must be listed in the test with the name its credit needs |
+
+Tried by hand: renaming a credit, or moving a `License.txt` away, makes the
+test fail and name what's missing.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

@@ -183,7 +183,11 @@ the right on a wide screen) so the town stays in view.
 
 ## Credits
 
-3D models by [Kenney](https://kenney.nl) (CC0): City Kits, Car Kit, Nature Kit, Mini Forest, Mini Characters and more, plus part of [Polyfork](https://polyfork.dev)'s Construction Site kit (CC BY 4.0). Each pack's license is in its folder under `public/models/`.
+3D models by [Kenney](https://kenney.nl) (CC0): City Kits, Car Kit, Train Kit, Watercraft Kit, Nature Kit, Mini Forest, Mini Characters and the street lamps of the [Modular Road Kit](https://poly.pizza/m/YClppstaHV), plus part of [Polyfork](https://polyfork.dev)'s Construction Site kit (CC BY 4.0). Also CC0: the [Farm Animals Pack](https://quaternius.com/packs/farmanimal.html) by Quaternius, and the [LowPoly House Construction Site](https://opengameart.org/content/3d-house-construction-site-lowpoly-cc0) by Majadroid (palette by Imphenzia).
+
+Four models are [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), which means their makers must be named: [Jet](https://poly.pizza/m/bgUY8zN2Bq9) by Poly by Google (the planes; texture reduced to 512 px), [Chicken](https://poly.pizza/m/1YE8U35HXsI) by jeremy (the chickens), and [Bulldozer](https://poly.pizza/m/ddxtaegI3HQ) by Poly by Google and [Dump truck](https://poly.pizza/m/1BpGYg14QGD) by jeremy (construction sites, the Coal Mine and the Landfill).
+
+The font is [Fredoka](https://fonts.google.com/specimen/Fredoka) (SIL Open Font License). Each model pack's license is in its folder under `public/models/`.
 
 Hearthvale's own models (in `public/models/hearthvale/`) are made in Blender by the scripts in `assets-src/blender/`: `hv.py` is a small modelling kit in the Kenney style (one shared palette texture that starts with Kenney's City Kit colors, chunky shapes with soft bevels, dark trim, framed windows), and each file in `models/` builds one building with it. Rebuild them with `npm run models` (or `npm run models -- town-hall school`), which needs [Blender](https://www.blender.org) 4.x; `npm run models -- --preview out.png town-hall` also renders a picture of them. So far: Town Hall, Fire Station, Police Station, Hospital, School and Library, and the nine theme-park rides and the Oil Refinery. For buildings with moving parts the model is the fixed body, drawn at its true size (`modelLive`), and the moving parts (a wheel, a ship, cars, a tanker) are small models of their own (`ride.part.glb`) that the game's code moves, with simple shapes as a fallback.
 

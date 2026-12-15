@@ -1,0 +1,6 @@
+Aircraft models
+
+jet.glb
+  "Jet" by Poly by Google, https://poly.pizza/m/bgUY8zN2Bq9
+  License: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Changes: texture reduced to 512 px; no change to the shape.

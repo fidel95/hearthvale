@@ -959,7 +959,7 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 
 ## The audit
 
-**Files:** `src/tests/simulation.test.ts`, `src/tests/audit.test.ts`, `scripts/leak-check.mjs`
+**Files:** `src/tests/simulation.test.ts`, `src/tests/audit.test.ts`, `scripts/leak-check.mjs`, `src/data/credits.test.ts`
 
 - **Random play finds what examples miss.** Thousands of seeded random actions
   with invariants checked after each found a save-order bug no hand-written
@@ -972,6 +972,12 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 - **Leaks are measured, not guessed.** Watching renderer.info's geometry count
   while repeating actions showed exactly which effects leaked: a count that
   climbs while the game sits idle is the giveaway.
+- **Credits are part of the license.** A CC0 model can be used with no
+  strings attached; a CC BY one only if its maker is named. A README rewrite
+  once dropped four of those names and nobody noticed for six weeks, so
+  `credits.test.ts` now reads every pack's `License.txt` and fails if a CC BY
+  model isn't credited in the README and in Settings. A rule nobody remembers
+  belongs in a test.
 
 ---
 

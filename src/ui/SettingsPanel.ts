@@ -1,6 +1,7 @@
 import { clearSave, downloadText, importSave, unreadableBackup, type AutoSaver } from '../game/save'
 import { SaveSystem } from '../game/SaveSystem'
 import { GRAPHICS_LABELS, GRAPHICS_NOTES, SETTING_LABELS, TIME_LABELS, TIME_NOTES, type GraphicsChoice, type SettingsStore, type SwitchSetting, type TimeChoice } from '../game/settings'
+import { CREDITS } from './credits'
 import { el } from './dom'
 import { Sheet, button } from './Sheet'
 
@@ -153,7 +154,7 @@ export class SettingsPanel {
       ),
       tools,
       ...(backup ? [button('Download the unreadable save that was set aside', () => downloadText('hearthvale-unreadable.json', backup), 'panel-button secondary')] : []),
-      el('p', 'muted', 'Models by Kenney (kenney.nl), CC0: the City Kits, Car Kit, Nature Kit, Mini Forest and Mini Characters, and the Polyfork construction kit (CC BY 4.0), among others. Sounds are made by the game. Built with three.js.'),
+      el('p', 'muted', CREDITS),
     )
     sheet.setButtons(button('Start a new town', () => this.newTown(), 'panel-button danger'))
     return sheet
