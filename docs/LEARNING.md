@@ -981,7 +981,7 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 
 ## Playing it like a newcomer
 
-**Files:** `src/game/grid.ts` (`middleOfLots`), `src/game/Visit.ts`, `src/game/Game.ts`, `src/game/tutorial.ts`, `src/game/land.ts`
+**Files:** `src/game/grid.ts` (`middleOfLots`), `src/game/Visit.ts`, `src/game/Game.ts`, `src/game/tutorial.ts`, `src/game/land.ts`, `src/game/save.ts` (`SaveHealth`), `src/style.css` (`.coach-skip`, `.reduce-motion .toast`)
 
 Every test passed, yet playing the game from a fresh start and from a big
 town turned up bugs no test was looking for.
@@ -1013,6 +1013,18 @@ town turned up bugs no test was looking for.
   tall, hard to hit with a finger. Padding grows the area you can tap, and a
   negative margin of nearly the same size gives the space back, so nothing
   else on the card moves.
+- **An error nobody sees is a silent data loss.** When the browser refused
+  to store the save (a full device, blocked site data), the game wrote a
+  `console.warn` and carried on, so the player built a town that wouldn't
+  be there next time. Catching an error isn't the end of handling it: the
+  person it affects has to hear about it, once, in words that say what to do
+  (`SaveHealth` warns, reminds every few minutes, and says when it's fixed).
+- **Test your accessibility setting with real messages.** Reduce motion cuts
+  every animation to 0.01 ms. A toast fades in and then out, and its
+  animation keeps the last frame (`forwards`), which is transparent, so with
+  Reduce motion every toast was invisible. A setting meant to make the game
+  easier to use was hiding its messages. Things that carry information
+  should never depend on an animation to be seen.
 
 **Try it:**
 
@@ -1020,6 +1032,9 @@ town turned up bugs no test was looking for.
    of the town" and which really mean "the middle of the world"?
 2. Make the starting strawberries ripen 40 seconds in instead of 20. Which
    test tells you the coach's promise ("almost ripe") is still kept?
+3. Make the game warn about a failed save only after two failures in a row
+   (one could be a hiccup). Which `SaveHealth` test needs a new line, and
+   is it worth the risk?
 
 ---
 

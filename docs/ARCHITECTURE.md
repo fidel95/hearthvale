@@ -590,7 +590,10 @@ a batch, so an idle one goes quiet), from the six stacks nearest the middle
 of the view, since every puff is a draw call. The scenery's trees sway.
 `CameraController` keeps a pan's speed and glides to a stop. The easing
 curves are pure functions in `motion.ts`. Reduce motion turns all of it off
-(the counters then change at once).
+(the counters then change at once). It does that by cutting every CSS
+animation to 0.01 ms, so anything that fades *out* must not rely on its
+animation to be seen: toasts opt out (`.reduce-motion .toast`) and simply show,
+still, until their timer removes them.
 
 A few code-built buildings have moving parts of their own (`liveParts.ts`):
 the Clock Tower's hands show the hour the sky shows (the real time, or the
@@ -731,7 +734,12 @@ The file's sections and every field are described in [DATA_MODEL.md](DATA_MODEL.
   `upgradeSave` (see "Save versions" above).
 - **Safety:** every `localStorage` call is wrapped in `try/catch`. Private
   windows and strict browser settings can block storage, and the game still runs
-  without it.
+  without it. But it tells you: each automatic save reports how it went
+  (`AutoSaver.onResult`), and `SaveHealth` turns that into a warning at the
+  first failure (repeated every 5 minutes while it lasts, pointing to Settings
+  → Export) and a note when saving works again. "Update now" saves first, and
+  if that fails it says so and offers "Update anyway" or Later, since the
+  update reloads the page.
 
 ## Layers on screen
 

@@ -220,6 +220,10 @@ export function clearSave() {
 // Saves a moment after things change (so a burst of changes is one write),
 // and immediately when the page is hidden or closed.
 export class AutoSaver {
+  // Hears how each automatic save went (true: stored), so the game can tell
+  // you when the browser stops letting it save (SaveHealth decides when).
+  // "Save now" in Settings reports its own result instead.
+  onResult?: (ok: boolean) => void
   private collect: () => Omit<SaveData, 'version' | 'savedAt'>
   private timer: number | undefined
   private enabled = true
@@ -227,15 +231,22 @@ export class AutoSaver {
   constructor(collect: () => Omit<SaveData, 'version' | 'savedAt'>) {
     this.collect = collect
     // 'pagehide' fires on close and on mobile app-switching more reliably than 'beforeunload'.
-    window.addEventListener('pagehide', () => this.saveNow())
+    window.addEventListener('pagehide', () => this.autoSave())
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') this.saveNow()
+      if (document.visibilityState === 'hidden') this.autoSave()
     })
   }
 
   requestSave() {
     window.clearTimeout(this.timer)
-    this.timer = window.setTimeout(() => this.saveNow(), AUTOSAVE_DELAY_MS)
+    this.timer = window.setTimeout(() => this.autoSave(), AUTOSAVE_DELAY_MS)
+  }
+
+  // A save nobody pressed a button for. Its result goes to onResult (unless
+  // saving was turned off on purpose, for a new town: then there's no news).
+  private autoSave() {
+    if (!this.enabled) return
+    this.onResult?.(this.saveNow())
   }
 
   // Returns false if the browser wouldn't store it.
@@ -260,5 +271,33 @@ export class AutoSaver {
   disable() {
     this.enabled = false
     window.clearTimeout(this.timer)
+  }
+}
+
+// How often to remind you while saving keeps failing.
+export const SAVE_WARNING_EVERY_MS = 5 * 60_000
+
+// Decides when to tell you about saving, from how each automatic save went.
+// The browser can refuse to store the save: the device is out of space, or
+// site data is blocked. Saving then fails quietly, and a player who isn't
+// told keeps building a town that will be gone on the next visit. So: warn
+// at the first failure, remind every few minutes while it keeps failing, and
+// say so once when it works again. Successes in between say nothing.
+export class SaveHealth {
+  private failing = false
+  private warnedAt = -Infinity
+
+  // What to tell the player after a save: 'warn', 'recovered', or null for nothing.
+  report(ok: boolean, now: number): 'warn' | 'recovered' | null {
+    if (ok) {
+      const wasFailing = this.failing
+      this.failing = false
+      this.warnedAt = -Infinity // so a new failure later warns straight away
+      return wasFailing ? 'recovered' : null
+    }
+    this.failing = true
+    if (now - this.warnedAt < SAVE_WARNING_EVERY_MS) return null
+    this.warnedAt = now
+    return 'warn'
   }
 }

@@ -380,6 +380,14 @@ button {
   border-left-color: var(--bad);
 }
 
+/* With Reduce motion, every animation is cut to 0.01ms (below), and a cut
+   fade-out holds its last frame: fully transparent, so toasts were invisible.
+   A toast is a message, not decoration: it just shows, still, until Hud.toast's
+   timer removes it. */
+.reduce-motion .toast {
+  animation: none !important;
+}
+
 @keyframes toast {
   0% {
     opacity: 0;

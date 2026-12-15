@@ -199,7 +199,7 @@ download as their own 6 KB file with the kit models, with no console errors
 Tried by hand: renaming a credit, or moving a `License.txt` away, makes the
 test fail and name what's missing.
 
-## Found by playing — `src/game/neighbors.test.ts`, `src/game/tutorial.test.ts`
+## Found by playing — `src/game/neighbors.test.ts`, `src/game/tutorial.test.ts`, `src/game/save.test.ts`
 
 Bugs found by playing the game in a browser (a fresh town and a big test
 town, on a desktop and a 390 × 844 phone screen), each pinned by a test:
@@ -209,6 +209,8 @@ town, on a desktop and a 390 × 844 phone screen), each pinned by a test:
 | A neighbor's town opened off-center, pushed up under the top bar with its 🤝 bubbles off the screen (the camera looked at the world's middle, not the town's, since the world grew) | neighbor towns "are in the middle of the view when you arrive": every neighbor at levels 1, 7 and 20 has its town centered within 2 tiles of `middleOfLots` of its land, which is (−10, −10), not (0, 0) |
 | The tutorial's second step, "Tap the 🪙 over your Cottage", came 28 s before there was a 🪙 (the strawberries ripened first, at 18 s) | "starts a new town with the first rent waiting": the Cottage is ready the moment the town starts; the strawberries ripen 20 s later |
 | Tapping 🍓 before 🪙 left the coach saying "Your strawberries are almost ripe" over an empty plot until a whole new crop grew | "skips a step you did before the coach asked for it"; "also counts a screen opened early, but not a 'Got it' step"; "remembers steps done early through a save, and loads saves from before it did" (a save without the new `early` list, and a damaged one); "loads a whole save written before steps done early were remembered" (through `SaveSystem.canLoad` and `load`) |
+| When the browser refused to store the save, autosaves failed with only a console message: the player kept building a town that wouldn't be there next time | "warns at the first failure, reminds every few minutes, and says when saving works again" (`SaveHealth`); "hears how every automatic save went, but not 'Save now', or saves turned off for a new town" (`AutoSaver` with a stand-in page, document and storage that fills up, on fake timers) |
+| With Reduce motion on, toasts were invisible (opacity 0): the cut-short fade-out held its last, transparent frame | Checked in the browser (CSS): a toast's opacity half a second in was 0 with Reduce motion before the fix, 1 after |
 
 **In the game:** visiting Rosa now opens with her crossroads in the middle of
 the screen and every 🤝 bubble in view (before: the bubbles sat 26–81 px above
@@ -221,6 +223,13 @@ and still does after a reload (the save holds `early: ["harvest"]`). 🪙 first,
 then 🍓: the usual order, unchanged. "Skip tutorial" now takes taps 39 px tall
 instead of 17 (85 × 39, was 77 × 17), with the card's layout identical to the
 pixel on a desktop and a phone.
+
+Saving refused (every `localStorage.setItem` made to throw a quota error), on
+a desktop and on a phone with Reduce motion: the warning showed a second
+after the next change, fully visible, and didn't repeat a moment later;
+"Update now" said "⚠️ Not saved" and offered Update anyway (which applied)
+or Later; once storage worked again the next autosave said "Saving works
+again", and Update now applied straight away.
 
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 

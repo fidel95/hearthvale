@@ -88,7 +88,7 @@ import { WILDS } from './wilds'
 import { PortView } from './PortView'
 import { HarborView } from './HarborView'
 import { ShipView } from './ShipView'
-import { AutoSaver } from './save'
+import { AutoSaver, SaveHealth } from './save'
 import { PRODUCTS, PRODUCT_IDS } from './products'
 import { LotView } from './LotView'
 import { UTILITY_INFO } from './utilityRules'
@@ -108,6 +108,10 @@ const PACE = 0.65
 
 // How many world units of the map fit vertically on screen at zoom 1.
 const VIEW_SIZE = 24
+
+// Shown when the browser won't store the save (out of space, or site data
+// blocked), and every few minutes while that lasts (SaveHealth in save.ts).
+const SAVE_FAILED_MESSAGE = "⚠️ Your browser isn't letting Hearthvale save, so new progress could be lost. Free up some space on this device, or keep a copy: Settings → ⬇️ Export."
 
 // Creates every piece of the game, wires them together and runs the frame loop.
 // The pieces don't know about each other beyond what's passed in here, so this
@@ -471,6 +475,14 @@ export class Game {
     this.incomeView.marketReady = () => this.state.market.anyDeliverable()
 
     this.saver = new AutoSaver(() => this.saves.toSave())
+    // If the browser stops letting the game save, say so (SaveHealth decides
+    // when), instead of letting the player build a town that won't be there.
+    const saveHealth = new SaveHealth()
+    this.saver.onResult = (ok) => {
+      const news = saveHealth.report(ok, Date.now())
+      if (news === 'warn') this.hud.toast(SAVE_FAILED_MESSAGE, 'warn', 9000)
+      if (news === 'recovered') this.hud.toast('💾 Saving works again: your town is saved.')
+    }
     this.settingsPanel = new SettingsPanel(container, this.settings, this.saver, (message, kind) => this.hud.toast(message, kind), () => this.drawing.name)
     const { savedAt: leftAt, problem } = this.saves.restoreOrStart()
     this.state.townEvents.refresh()
@@ -517,8 +529,11 @@ export class Game {
     modal.show(
       '✨ Update ready',
       button('Update now', () => {
-        this.saver.saveNow()
-        apply()
+        if (this.saver.saveNow()) return apply()
+        // The browser wouldn't store the save, and updating reloads the page:
+        // anything since the last good save would be lost. Say so, and let the player choose.
+        modal.body.replaceChildren(el('p', '', "Hearthvale couldn't save your town just now, so updating could lose your latest progress. You can keep a copy first: Settings → ⬇️ Export."))
+        modal.show('⚠️ Not saved', button('Update anyway', apply), button('Later', () => modal.close(), 'panel-button secondary'))
       }),
       button('Later', () => modal.close(), 'panel-button secondary'),
     )

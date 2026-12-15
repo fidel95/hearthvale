@@ -380,10 +380,13 @@ export class Hud {
     this.adminButton.hidden = !visible && !import.meta.env.DEV
   }
 
-  // A message that shows for a few seconds under the top bar.
-  toast(message: string, tone: 'info' | 'warn' = 'info') {
+  // A message that shows for a few seconds under the top bar (longer ones can
+  // ask for more time to be read: ms).
+  toast(message: string, tone: 'info' | 'warn' = 'info', ms = 3500) {
     const toast = el('div', `toast toast-${tone}`, message)
+    // The fade in and out (style.css) is timed in % of the animation, so it stretches to fit.
+    toast.style.animationDuration = `${ms}ms`
     this.toasts.append(toast)
-    window.setTimeout(() => toast.remove(), 3500)
+    window.setTimeout(() => toast.remove(), ms)
   }
 }

@@ -11,8 +11,8 @@ Every item in the design spec, with its status and where it lives.
 | 2. Meaningful progression | One new mechanic per level, quests that introduce each one, achievements, unlock previews (Quests → Progress), landmarks as long goals ([BALANCE.md](BALANCE.md)) |
 | 3. Resource trade-offs | Coins vs. materials vs. energy vs. land; quick vs. slow crops; power plant vs. solar; stocking shops vs. selling at market; decorations vs. community buildings |
 | 4. Low-friction offline play | No server or account; a service worker keeps every file, so after the first visit the game opens and plays with no connection, and it installs like an app |
-| 5. Recoverable progress | Autosave on every change and when the page is hidden; versioned saves with upgrades; unreadable saves kept as a backup; export and import |
-| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 545 tests, including the full test plan ([TESTING.md](TESTING.md)) |
+| 5. Recoverable progress | Autosave on every change and when the page is hidden, with a warning if the browser won't store it; versioned saves with upgrades; unreadable saves kept as a backup; export and import |
+| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 547 tests, including the full test plan ([TESTING.md](TESTING.md)) |
 
 ## 4.1 City map and camera
 
@@ -165,7 +165,7 @@ with rewards; counts never go below 0; saved.
 | Original sounds and music | ✅ | Synthesized by the game (`sound.ts`), so nothing to license |
 | Click, place, collect, level-up, error | ✅ | Plus harvest and ship |
 | Volume and mute | ✅ | Settings (0 mutes) |
-| Reduced motion | ✅ | Settings → Reduce motion |
+| Reduced motion | ✅ | Settings → Reduce motion; messages (toasts) still show, without sliding or fading |
 | Playable muted | ✅ | Sound never carries information that isn't also shown |
 
 ## 4.13 Tutorial and help
@@ -180,7 +180,7 @@ with rewards; counts never go below 0; saved.
 
 | Feature | | Where |
 |---|---|---|
-| Autosave after changes; manual save | ✅ | `AutoSaver`; Settings → Save now |
+| Autosave after changes; manual save | ✅ | `AutoSaver`; Settings → Save now. If the browser won't store the save (out of space, site data blocked), a warning says so and points to Export, again every 5 minutes while it lasts, and a note says when saving works again (`SaveHealth`); Update now warns before reloading unsaved |
 | New game with confirmation | ✅ | |
 | Everything saved | ✅ | [DATA_MODEL.md](DATA_MODEL.md) |
 | Schema version and migrations | ✅ | `upgradeSave` |
