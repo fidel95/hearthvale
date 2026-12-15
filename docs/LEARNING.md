@@ -962,7 +962,8 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 ## Assets and download size
 
 **Files:** `assets-src/spare-models/`, `src/game/farmModels.ts`, `src/game/TractorView.ts`,
-`scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`
+`scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`,
+`src/game/shopFronts.ts`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -1007,6 +1008,26 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   honest. The same test found a quiet gap: Vitest hands tests empty text for
   `.css` files unless told otherwise, so an older test that "checked the
   styles" had been checking nothing.
+- **Check which way a model faces before you dress it.** Kenney built the
+  shops with their doors and shop windows on the far side, so in town every
+  shop showed the camera its back. Half a turn in `fitToFootprint` fixes all
+  ten for free: a half turn keeps width and depth, so each still fits its lot.
+- **A picture, not words.** The shop signs show what each shop sells (a
+  croissant from five squashed balls, a cup on a saucer, a cart) instead of
+  its name: no font to load, any language, readable when it's tiny. And the
+  product is on both faces, because a shop can be built facing any way and
+  the camera turns.
+- **Many shapes, one draw.** A shop front is 24 to 50 boxes, balls and
+  cylinders. Drawn one by one, each would be a draw call (two with its
+  shadow). The Kit merges them all into one mesh colored per corner, so the
+  whole front costs one call. Where nobody looks closely (a product on a
+  roof), fewer slices round each ball (`ROUND`) roughly halve the triangles.
+- **Numbers measured on a model need a test that measures again.** Each
+  awning starts at a different depth on each building (ledges, bands, a
+  canopy of the model's own). The numbers in `SHOP_FRONTS` came from casting
+  rays at the real model files, and `shopFronts.test.ts` casts the same rays:
+  if a model or a number changes, the test says which awning came away from
+  its wall.
 
 **Try it:**
 
@@ -1041,6 +1062,20 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
    though only the school was rebuilt? (Search `assets-src/blender/models/`
    for `roofred`.) Undo it with
    `git checkout assets-src/blender/hv.py public/models/hearthvale/`.
+8. Repaint a shop: in `shopFronts.ts`, give the bakery
+   `stripes: ['sunny', 'white']` and `frame: 'sunny'`, and open the game.
+   (`Paint` takes a name from the Kit's `PALETTE` or a `'#rrggbb'` color.)
+   Why does the bakery's model itself keep its colors?
+9. Pull an awning off its wall: change the deli's `wall` from `0.61` to
+   `0.7` and run `npx vitest run src/game/shopFronts.test.ts`. What does the
+   message say, and what would the awning look like in the game? Undo it.
+10. Draw a product of your own: add `'cake'` to `Product` and to `PRODUCTS`
+    (a few `kit.cyl` layers and a `kit.ball` cherry on top) and give it to
+    the café. Which test makes sure it fits on the board?
+11. See the half turn: in `fitToFootprint` (models.ts), put `//` before the
+    line that sets `wrapper.rotation.y = Math.PI`, then run the shop front
+    tests and look at the shops in the game. Which tests fail, and why
+    those? Take the `//` out again.
 
 ---
 

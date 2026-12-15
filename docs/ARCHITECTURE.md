@@ -402,6 +402,19 @@ night flash by. Settings can hold it at day, golden hour or night instead.
   per building, scales it to fit the footprint (capping height so trees stay
   tree-sized) and sits it on the ground. Until it loads, or if it fails, a
   placeholder shape built from boxes and cones is used.
+- **Shop fronts:** Kenney's shop models have their doors and shop windows on
+  the far side (−z), so `fitToFootprint` turns the ten shops half round (a
+  half turn keeps width and depth, so each still fits its lot). Then
+  `shopFronts.ts` adds striped awnings over the ground floor and a sign on
+  the roof's front edge showing what the shop sells, on both faces (a shop
+  can face any way, so the back is often the side in view). The awnings and
+  the sign are Kit shapes, built once per kind of shop (`loadShopFront`) and
+  merged into one mesh, so a shop costs one more draw call (two with its
+  shadow). `SHOP_FRONTS` holds where each part goes, measured on each model
+  (how deep its walls are, where its roof's edge is), and the tests cast
+  rays at the real model files to keep those numbers true. `shopFronts.ts`
+  imports the Kit's types only and loads the Kit itself with `import()`, so
+  the Kit stays in its own file, downloaded when first needed.
 - **Labels:** bubbles, pop-ups and the info card are HTML elements placed by
   `CSS2DRenderer`, which converts a 3D point to screen pixels every frame. Two
   gotchas found the hard way, both commented in `style.css`:
@@ -895,7 +908,9 @@ A tool for making the game, served only by the development server
 - **A new building:** add an entry to `BUILDING_TYPES` in `buildings.ts`, with
   an optional `model: suburban('…')` from `public/models/suburban/`. The
   catalog, placement, income, property tax and depreciation all pick it up
-  automatically.
+  automatically. A new shop on one of Kenney's commercial models needs its
+  front in `SHOP_FRONTS` (`shopFronts.ts`) too: `shopFronts.test.ts` fails
+  until it has one, and checks its awnings and sign against the model.
 - **A new crop:** add an entry to `CROP_TYPES` in `crops.ts` with its timings,
   prices and `look` (one of the plant shapes in `createCropObject`). The
   picker, bubbles, growth stages and taxes pick it up. `crops.test.ts` checks

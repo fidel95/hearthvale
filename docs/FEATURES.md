@@ -42,6 +42,7 @@ Every item in the design spec, with its status and where it lives.
 | Businesses: sales cycle, stock, state | ✅ | 6 shops; shelves, Restock, timers, 📦 when out of stock |
 | Businesses: road access | ✅ | `requiresRoad`; 🚧 when cut off |
 | Businesses: nearby population | ✅ | Each shop needs residents within 8 tiles for full sales; fewer still sells, down to 60% (`demand.ts`); shown when placing and in details |
+| Businesses: shop fronts | ✅ | The 10 shops face the camera (Kenney built their doors on the far side), with striped awnings in their own color and a roof sign showing what they sell on both faces: a croissant, a coffee cup, a jar of jam, a flower, a T-shirt, a crate of apples, a plate, an armchair, a cart, shopping bags. Kit shapes, one mesh per shop, so one draw call more (two with its shadow) (`shopFronts.ts`) |
 | Farms: crop choice, cost, time, reward, states | ✅ | 6 crops; empty → growing → ripe → withered (`crops.ts`) |
 | Harvest grants goods, coins, XP, quests | ✅ | |
 | Crop seasons | ✅ | Each crop has a best season on the calendar: +25% harvest then, never blocked otherwise (`seasons.ts`) |

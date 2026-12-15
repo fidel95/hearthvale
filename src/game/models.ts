@@ -4,6 +4,7 @@ import type { BuildingType } from './buildings'
 import { isSharedGeometry, loadModel, markShared, modelCopy } from './modelLoading'
 import type { CropState, CropType } from './crops'
 import { lightWindows, paletteOf } from './windowGlow'
+import { SHOP_FRONTS, loadShopFront } from './shopFronts'
 import { shadedMaterial } from './occlusion'
 import { buildCoalMine, buildLandfill, buildOilRefinery } from './quarryModels'
 import { buildCableCar, buildLodge, buildSpaceport, buildTunnelWorks } from './frontierModels'
@@ -283,6 +284,12 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
       .then(async (model) => {
         if (!type.modelLive) {
           fill(model.userData.trueSize ? model.clone() : fitToFootprint(model.clone(), type))
+          // A shop's front: its awnings and the sign on its roof (shopFronts.ts).
+          // (If it can't be built, the shop just goes without.)
+          if (SHOP_FRONTS[type.id]) {
+            const front = await loadShopFront(type.id).catch(() => null)
+            if (front) fill(front)
+          }
           // Moving parts of its own, made fresh for this building: a clock's
           // hands, ducks on a pond (liveParts.ts, downloaded when first needed).
           // Only some of our code-built models have them.
@@ -315,8 +322,11 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
 }
 
 // Models come in all sizes. Scale this one so it fits the footprint and
-// move it so its base sits centered on the origin.
-function fitToFootprint(model: THREE.Object3D, type: BuildingType): THREE.Object3D {
+// move it so its base sits centered on the origin. A shop's model is turned
+// half round too: Kenney made their doors and shop windows on the far side
+// (-z), facing away from the camera, and every building's front in
+// Hearthvale faces +z, where the shop's awning and sign go (shopFronts.ts).
+export function fitToFootprint(model: THREE.Object3D, type: BuildingType): THREE.Object3D {
   const box = new THREE.Box3().setFromObject(model)
   const size = box.getSize(new THREE.Vector3())
   const center = box.getCenter(new THREE.Vector3())
@@ -330,6 +340,8 @@ function fitToFootprint(model: THREE.Object3D, type: BuildingType): THREE.Object
   const wrapper = new THREE.Group()
   wrapper.add(model)
   wrapper.scale.setScalar(scale)
+  // (Half round about the lot's middle: it still fits, just the other way about.)
+  if (SHOP_FRONTS[type.id]) wrapper.rotation.y = Math.PI
   return wrapper
 }
 

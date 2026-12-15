@@ -269,6 +269,32 @@ same from ten cameras; a first visit downloads 6.6 MB instead of 19.4 MB.
 The page asks for one font file (the latin one), `document.fonts` shows it
 loaded, and the buttons' words look exactly as before, pixel for pixel.
 
+## Shop fronts — `src/game/shopFronts.test.ts`
+
+| Plan item | How it's checked |
+|---|---|
+| Every shop has a front, and only shops | The businesses on Kenney's commercial models are exactly the 10 ids in `SHOP_FRONTS` |
+| One mesh, on its lot | Each front builds as one mesh, on or above the ground and inside its lot (the footprint, measured from the middle) |
+| Every product fits its square | The 10 products each stay inside x −0.5 to 0.5, y 0 to 1, z −0.01 to 0.4 (the sizes `drawSign` shrinks from). This caught a saucer, a jar, a pot, a fork and a cart handle poking out |
+| Every sign fits on its building | The board's edges are inside the building's width, and it's wider than tall |
+| The product shows on both sides | Something stands out more than 0.05 from the sign's middle, in front and behind, across the board. Taking out the back product fails it |
+| Every awning hangs on its wall | On the real model file, turned and fitted as the game shows it: rays from the street just under each awning's top edge, at both ends and the middle, meet the wall within 0.03 of where the awning starts; and a quarter, half, three quarters and all the way out, the building stays behind the awning (it doesn't cut into a ledge, a lamp or the model's own canopy) |
+| Every sign stands on its roof | Rays straight down onto each of its two feet meet the roof's edge within 0.03 of the sign's height |
+| The shops are turned | Without the half turn in `fitToFootprint`, the awning and sign tests fail (the bakery's wall and the café's roof aren't where they should be) |
+
+**In the game:** the ten shops show their doors and windows to the camera,
+each under its awnings with its sign on the roof, in the asset town from
+both the game's angle and head on, at 1280 × 800 and 390 × 844, with no
+console errors. With the camera turned or a shop built facing sideways, the
+sign's back shows the product too. The build menu's Businesses pictures show
+the fronts. Measured in the asset town, Math.random fixed, the same views
+back to back: the shop streets draw about 20 to 25 more calls (271–277 to
+291–295, and 274–284 to 299–313; one mesh and its shadow per shop in view),
+22,000 to 48,000 more triangles (shadows included), and the frame time stays
+within the runs' noise (means of 22.4 to 22.5 ms, 22.9 to 22.8 ms and 21.8 to
+22.3 ms). The main script grows by about 6 kB (2 kB gzipped); the Kit stays
+in its own file.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |
