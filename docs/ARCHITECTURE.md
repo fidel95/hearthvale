@@ -301,6 +301,37 @@ night. It's only looks, so nothing in the game depends on it. Play time
 couldn't drive it: a game month passes in minutes, which would make day and
 night flash by. Settings can hold it at day, golden hour or night instead.
 
+### The seasons: the real calendar too
+
+The season is the **real** date's as well (`seasons.ts`): northern seasons,
+winter from December to February, the same calendar as the festivals
+(`eventData.ts`). Settings → Season can hold one instead (`SeasonChoice`:
+`'calendar'` or a season), which is what the old Snow mode switch became:
+a save with `snowMode: true` loads holding winter. Play time couldn't drive
+this either: a season would last three minutes. So the date chip shows two
+calendars side by side, the town's quick one (for taxes) and, after a thin
+line, the player's season.
+
+- **Crops** (`GameState.season(now)`, wired into `ProductionSystem.season`):
+  a crop planted in its season gets `inSeason: true` on its `PlantedCrop`.
+  `growSecondsOf` makes it ripen 20% sooner, and the harvest is 25% bigger.
+  It's settled when the crop goes in, from the planting's own timestamp, so
+  a change of season later (or a different date in a test) can't change a
+  crop already growing, and tests that plant at fixed times are always in
+  the same season. A `City` on its own has no seasons (`season` returns
+  `null`).
+- **Looks** (Game's `applySeason`, on any settings change and every 30
+  seconds, since the calendar's season turns at midnight): `WeatherView.setSeason`
+  picks the season's shower schedule (`SEASON_WEATHER`) and snow in winter;
+  `LandView.setSeason(yearPosition(...))` tints the grass (`grassTint`) and
+  turns the leaves in fall (`leafTurn`, one shader value shared by every
+  model's leaves, plus a repaint of the round trees' crowns); and the Hud
+  shows the season. Each only does anything when its value changes, so
+  nothing runs per frame, and there are no new meshes: the tints are colors
+  and shader values, and winter's two extra draw calls (the snow on the
+  ground and the flakes) are the old Snow mode's. Winter is still cheaper
+  to draw than summer: the flowers under the snow aren't drawn at all.
+
 ## 3D rendering
 
 - **Color:** every home gets one of eight color schemes (`HOME_SCHEMES` in
@@ -776,10 +807,12 @@ no beam.
 Animal pens are farm buildings with `animals` and `income`: they earn like
 shops (as farm income), while `isPlot()` picks out the crop plots wherever the
 code means "can grow crops". `AnimalView` walks each pen's animals to random
-spots in the yard and lets them eat. Snow mode is `WeatherView.snow`: showers
-fall as snowflakes (points), `snowCover` eases to 1, and Game hands it to
-`LandView.setSnow` (a white sheet just above the grass, under roads and
-fields), the scenery trees and the hills. `Disasters.ts` is the rule: damaged
+spots in the yard and lets them eat. Winter's snow is `WeatherView.snow`
+(set by the season): showers fall as snowflakes (points), with light flurries
+between them, `snowCover` eases to 1 (or starts at 1 when the game opens in
+winter), and Game hands it to `LandView.setSnow` (a white sheet just above
+the grass, under roads and fields), the scenery trees and the hills. Snow
+falls quietly: the rain sound is held at 0. `Disasters.ts` is the rule: damaged
 buildings stop operating until repaired (`repairCost`, an operating expense),
 crops on flooded tiles are lost, roads and decorations are spared; damage is
 saved per building. `DisasterView` schedules and draws them (a funnel of
@@ -809,10 +842,13 @@ skiers who zigzag down the Ski Resort's mountain and ride the chairlift up.
 The mountain's shape (`SKI_SLOPE`, `slopeHeight` in models.ts) is shared by
 the model and the skiers, so they stay on the snow. `MountainView` builds the
 countryside and snowy peaks beyond the world's edge once. `WeatherView` runs
-the showers: a schedule, an intensity that eases between 0 and 1, rain streaks
-in a box that follows the view, and dimmer lights and a grayer sky while it
-rains; Game tells PeopleView (umbrellas), LeisureView (the beach empties) and
-the sound (rain noise).
+the showers: a schedule from the season (`SEASON_WEATHER`: the most showers
+in spring, the fewest in summer, the longest in fall), an intensity that
+eases between 0 and 1, rain streaks in a box that follows the view, and
+dimmer lights and a grayer sky while it rains; Game tells PeopleView
+(umbrellas), LeisureView (the beach empties) and the sound (rain noise).
+Changing season mid dry spell brings the next shower no later than the new
+season's longest dry spell.
 
 ## People
 

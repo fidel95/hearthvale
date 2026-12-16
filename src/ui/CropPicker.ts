@@ -2,10 +2,10 @@ import type { City, PlacedBuilding } from '../game/City'
 import { CROP_TYPES, cropState, masteryBonus, profitPerMinute, type CropType } from '../game/crops'
 import { PRODUCTS } from '../game/products'
 import type { Player } from '../game/Player'
-import { coins, el, outOfEnergyMessage, timeSpan } from './dom'
+import { coins, el, exactSpan, outOfEnergyMessage, timeSpan } from './dom'
 import { setText } from './icons'
 import { isPlot } from '../game/buildings'
-import { IN_SEASON_BONUS, SEASON_INFO, seasonOf } from '../game/seasons'
+import { cropInSeason, IN_SEASON_BONUS, IN_SEASON_GROWTH, SEASON_INFO, type Season } from '../game/seasons'
 import { Sheet } from './Sheet'
 
 // The seed window that opens when you tap an empty farm plot. Each crop shows
@@ -25,8 +25,8 @@ export class CropPicker {
   private onNotice: (message: string) => void
   private plot: PlacedBuilding | null = null
 
-  // The calendar month, for crops in season.
-  month: () => number = () => 0
+  // The season now (seasons.ts), for crops in season. Game wires it.
+  season: () => Season | null = () => null
   // A crop's mastery stars (goals.ts), and harvests toward the next star.
   mastery: (crop: CropType) => { stars: number; count: number; next: number | null } = () => ({ stars: 0, count: 0, next: null })
 
@@ -88,12 +88,13 @@ export class CropPicker {
           el('span', 'catalog-name', `${crop.emoji} ${crop.name}`),
           el('span', 'catalog-meta', `Seeds ${coins(crop.seedCost)} → sells ${coins(crop.sellPrice)}`),
           el('span', 'catalog-meta', `Ready in ${timeSpan(crop.growSeconds)} · fresh for ${timeSpan(crop.freshSeconds)}`),
+          // Planted now, in its season: ready sooner and a bigger harvest.
           el(
             'span',
-            crop.season === seasonOf(this.month()) ? 'catalog-meta in-season' : 'catalog-meta',
-            crop.season === seasonOf(this.month())
-              ? `${SEASON_INFO[crop.season].icon} In season now: +${IN_SEASON_BONUS * 100}% harvest`
-              : `${SEASON_INFO[crop.season].icon} Best in ${SEASON_INFO[crop.season].name.toLowerCase()}`,
+            cropInSeason(crop, this.season()) ? 'catalog-meta in-season' : 'catalog-meta',
+            cropInSeason(crop, this.season())
+              ? `${SEASON_INFO[crop.season].icon} In season now: ready in ${exactSpan(crop.growSeconds * (1 - IN_SEASON_GROWTH))}, +${IN_SEASON_BONUS * 100}% harvest`
+              : `${SEASON_INFO[crop.season].icon} Best in ${SEASON_INFO[crop.season].name.toLowerCase()}: ready sooner, +${IN_SEASON_BONUS * 100}% harvest`,
           ),
           el('span', 'crop-profit', `Profit ${coins(profit)} · ${coins(profitPerMinute(crop))}/min · ⭐ ${crop.xp + m.stars}`),
           el(

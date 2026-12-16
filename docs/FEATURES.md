@@ -45,7 +45,8 @@ Every item in the design spec, with its status and where it lives.
 | Businesses: nearby population | ✅ | Each shop needs residents within 8 tiles for full sales; fewer still sells, down to 60% (`demand.ts`); shown when placing and in details |
 | Farms: crop choice, cost, time, reward, states | ✅ | 6 crops; empty → growing → ripe → withered (`crops.ts`) |
 | Harvest grants goods, coins, XP, quests | ✅ | |
-| Crop seasons | ✅ | Each crop has a best season on the calendar: +25% harvest then, never blocked otherwise (`seasons.ts`) |
+| Crop seasons | ✅ | Each crop has a best season: planted then, it's ready 20% sooner and gives 25% more, settled at planting; never blocked or slowed otherwise (`seasons.ts`, `ProductionSystem.plant`) |
+| Seasons | ✅ | Follow the player's calendar (northern seasons, like the festivals), or Settings holds one; shown next to the date. The grass turns through the year, the leaves turn in fall, winter brings snow, and each season has its own showers (`seasons.ts`, `WeatherView.ts`, `scenery.ts`); no new draw calls, and nothing falls with Reduce motion |
 | Civic buildings: capacity, happiness, services | ✅ | Population capacity, location bonuses, the city rating; utilities |
 | Civic: construction and materials | ✅ | `build` data |
 | Decorations: appearance, small bonus | ✅ | 9 decorations, +1–8% nearby (capped at +10%) |
@@ -81,10 +82,10 @@ Every item in the design spec, with its status and where it lives.
 | Parks, beach, ski resort | ✅ | Playground, Sports Field, Central Park, Public Beach (on the shore), Ski Resort; beach goers and skiers (`LeisureView.ts`) |
 | Miniature look | ✅ | Optional (Settings, off by default): the top and bottom of the screen softly blurred, like a tilt-shift photo of a model village (`tiltShift.ts`, `postEffects.ts`) |
 | Time of day | ✅ | Follows the player's clock: dawn, day, golden hour, dusk and a moonlit night (`timeOfDay.ts`), with lit windows (`windowGlow.ts`) and glowing street lamps (`lampGlow.ts`); or held at day, golden hour or night (Settings) |
-| Mountains and weather | ✅ | Snowy mountains beyond the edge (`MountainView.ts`); rain showers with umbrellas and rain sound (`WeatherView.ts`), switchable in Settings |
+| Mountains and weather | ✅ | Snowy mountains beyond the edge (`MountainView.ts`); rain showers with umbrellas and rain sound, more in spring and fewer in summer, snow in winter (`WeatherView.ts`), switchable in Settings |
 | Feedback animations | ✅ | Collect icons fly to the HUD and the counter rolls up as they land, bounce, dust, sparkles, confetti, fireworks, cranes, smoke from real chimneys (factories only while they work), crops springing up, removed buildings shrinking away, a Clock Tower that shows the time, a Lighthouse beam at night, ducks swimming round the Duck Pond, the Fountain's water falling and rippling, birds, cloud shadows, swaying trees, camera glide (`EffectsView.ts`, `AmbientView.ts`, `chimneys.ts`, `liveParts.ts`, `flyToHud.ts`, `rollingNumber.ts`); off with Reduce motion |
 | Farm animals | ✅ | Four pens with wandering, grazing animals (`AnimalView.ts`), earning farm income |
-| Snow mode, disasters | ✅ | Snow cover and snowfall (`WeatherView.ts`); tornado, lightning, flood, tsunami (`DisasterView.ts`) that damage, never destroy; repairs (`Disasters.ts`, tested) |
+| Winter snow, disasters | ✅ | Snow cover and snowfall in winter (`WeatherView.ts`; Settings → Season can hold winter, as the old Snow mode did); tornado, lightning, flood, tsunami (`DisasterView.ts`) that damage, never destroy; repairs (`Disasters.ts`, tested) |
 | Army | ✅ | Daily drill with animated soldiers, waving flag, sentry, helicopter (`ArmyView.ts`); 🎖️ Parade for a timed town-wide bonus (`Army.ts`, tested) |
 | Traffic | ✅ | Cars on roads; buses between Bus Stops; trains on railway track from the Train Station; the Army Base's squad and jeep (`TrafficView.ts`, `routes.ts`); planes at the Airport (`FlightView.ts`); headlights, a pool of light ahead and red taillights after dark (`vehicleLights.ts`) |
 

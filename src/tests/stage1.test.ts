@@ -4,7 +4,7 @@ import { customersNear, demandFactor, MIN_DEMAND } from '../game/demand'
 import { GameState } from '../game/GameState'
 import { landQuote } from '../game/projects'
 import { QUESTS } from '../game/quests'
-import { IN_SEASON_BONUS, seasonBonus, seasonOf } from '../game/seasons'
+import { cropInSeason, IN_SEASON_BONUS, seasonOf, type Season } from '../game/seasons'
 import { at, b } from './helpers'
 
 // The gaps FEATURES.md listed, closed: crop seasons, shops needing
@@ -15,19 +15,22 @@ describe('Crop seasons', () => {
     expect([0, 3, 6, 9, 11].map(seasonOf)).toEqual(['winter', 'spring', 'summer', 'fall', 'winter'])
   })
 
-  it('make a crop in season yield more, and never block one out of season', () => {
+  // (Since seasons follow the calendar, the season is held in Settings here,
+  // and a crop counts as in season when it was planted in its season:
+  // seasons.test.ts has the rest.)
+  it('make a crop planted in season yield more, and never block one out of season', () => {
     const strawberries = CROPS_BY_ID.get('strawberries')! // best in spring
-    expect(seasonBonus(strawberries, 3)).toBe(IN_SEASON_BONUS)
-    expect(seasonBonus(strawberries, 9)).toBe(0)
-    const harvestIn = (month: number) => {
+    expect(cropInSeason(strawberries, 'spring')).toBe(true)
+    expect(cropInSeason(strawberries, 'fall')).toBe(false)
+    const harvestIn = (season: Season) => {
       const state = new GameState()
-      state.city.production.month = () => month
+      state.settings.set('season', season)
       const plot = state.city.place(b('farm-plot'), at(0, 0), { free: true })!
       state.city.production.plant(plot.id, strawberries, { now: 0, free: true })
       return state.city.production.harvest(plot.id, 60_000)
     }
-    expect(harvestIn(3)).toBe(Math.round(strawberries.sellPrice * (1 + IN_SEASON_BONUS)))
-    expect(harvestIn(9)).toBe(strawberries.sellPrice)
+    expect(harvestIn('spring')).toBe(Math.round(strawberries.sellPrice * (1 + IN_SEASON_BONUS)))
+    expect(harvestIn('fall')).toBe(strawberries.sellPrice)
   })
 })
 

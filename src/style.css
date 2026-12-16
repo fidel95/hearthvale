@@ -159,6 +159,28 @@ button {
   --chip-color: #ffb3a3;
 }
 
+/* The season next to the date (Hud.setSeason): its emoji and name, after a
+   thin line, since the date is the town's own quick calendar and the season
+   is the player's. On phones only the emoji shows, as a badge on the
+   calendar (the rule further down). */
+.chip-season {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 4px;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.chip-season::before {
+  content: '';
+  width: 1px;
+  height: 14px;
+  margin-right: 4px;
+  background: var(--border);
+}
+
 /* The level: its number on a big star, the XP to go in a bar beside it. */
 .chip-level {
   padding-left: 40px;
@@ -309,7 +331,28 @@ button {
   }
 
   /* The date chip shrinks to its icon and month bar; tap it for Taxes. */
-  .chip-date .chip-value {
+  .chip-date .chip-value,
+  .chip-season-name {
+    display: none;
+  }
+
+  /* The season's emoji becomes a small badge on the calendar's corner, so
+     the chip is no wider than before. The top bar has no room to spare
+     (scripts/topbar-check.mjs): beside the calendar, the emoji made it three
+     rows deep on a 320px phone, and in the narrow phones' grid (below) the
+     Help button under the date grew as wide as it. position: absolute
+     places it inside the chip (which is position: relative) without taking
+     any room in the row. */
+  .chip-season {
+    position: absolute;
+    left: 15px;
+    bottom: 4px;
+    margin-left: 0;
+    font-size: 11px;
+    line-height: 1;
+  }
+
+  .chip-season::before {
     display: none;
   }
 }

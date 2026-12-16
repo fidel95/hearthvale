@@ -26,7 +26,7 @@ export interface AdminActions {
   unlockEverything: () => void
   nextMonth: () => void
   toggleRain: () => void
-  toggleSnow: () => void
+  nextSeason: () => void // hold the season after this one (Settings → Season)
   disaster: (kind: 'tornado' | 'lightning' | 'flood' | 'tsunami') => void
   notice: (message: string) => void
 }
@@ -103,7 +103,7 @@ export class AdminPanel {
     const time = grid(
       button('📅 Skip to next month', a.nextMonth),
       button('🌧️ Rain / ☀️ Sun', a.toggleRain),
-      button('❄️ Snow on/off', a.toggleSnow),
+      button('🍂 Next season', a.nextSeason),
     )
     const disasters = grid(
       button('🌪️ Tornado', () => a.disaster('tornado')),

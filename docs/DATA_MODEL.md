@@ -67,7 +67,7 @@ Fishing Piers land it, the Fish Market and Seafood Restaurant sell it
 | `lastCollectedAt` | When income was last collected, or `null` | For display and stats |
 | `stock` | Goods on a shop's shelves | |
 | `level` | 1–3, from upgrades | |
-| `crop` | Farm plots: `{ cropId, plantedAt }` or `null` | The crop's stage is worked out from `plantedAt` |
+| `crop` | Farm plots: `{ cropId, plantedAt, inSeason? }` or `null` | The crop's stage is worked out from `plantedAt`; `inSeason: true` when it was planted in its season (ready sooner, a bigger harvest; see below) |
 | *stored* | (save only) the building is in the inventory, not on the map | Same object and id when it comes back, so its tax record survives |
 
 Other instance data follows the same rules: owned land is `{ x, z, price }`
@@ -94,7 +94,7 @@ One JSON document in `localStorage` under `hearthvale.save`
       { "id": 6, "typeId": "cottage", "tile": { "x": 23, "z": 29 }, "rotation": 1,
         "readyAt": 1793284675484, "lastCollectedAt": null, "crop": null,
         "level": 1, "stock": 0, "construction": null },
-      { "id": 2, "typeId": "farm-plot", …, "crop": { "cropId": "wheat", "plantedAt": 1793284000000 } },
+      { "id": 2, "typeId": "farm-plot", …, "crop": { "cropId": "pumpkins", "plantedAt": 1793284000000, "inSeason": true } }, // planted in fall (optional: added with seasons)
       { "id": 4, "typeId": "barn", …, "stored": true }
     ]
   },
@@ -111,7 +111,7 @@ One JSON document in `localStorage` under `hearthvale.save`
   "shipments": [],
   "taxes": { "ledger": { … }, "inventory": { … }, "assets": [ … ], … },
   "calendar": { "playedMs": 812345 },
-  "settings": { "showGrid": true, "showPeople": true, "confirmPurchases": true, "reduceMotion": false },
+  "settings": { "showGrid": true, "showPeople": true, "confirmPurchases": true, "reduceMotion": false, "season": "calendar" }, // season: "calendar" or a held one (added with seasons; see below)
   "tutorial": { "step": 2, "skipped": false, "early": ["harvest"], // early: steps done before the coach asked (optional: added with it)
     "lessons": { "done": ["taxes"], "current": { "id": "harbor", "step": 1 } } }, // the second chapter (optional: added with it; see below)
   "safetyNet": { "lastGrantAt": null },
@@ -166,6 +166,21 @@ parts that open later still get theirs. A lesson that's open but not yet
 started (the first chapter had the card) isn't written: it's worked out
 again on loading. Unknown names are dropped and an impossible step is
 ignored; anything else in place of `lessons` counts as missing.
+
+### Seasons (`settings.season`, `crop.inSeason`)
+
+`settings.season` is `"calendar"` (follow the player's calendar, the
+default) or the season Settings holds: `"spring"`, `"summer"`, `"fall"` or
+`"winter"`. It replaced the `snowMode` switch: a save with `snowMode: true`
+and no `season` loads holding `"winter"`, so its snow stays, and the
+`snowMode` key isn't written again. A `season` that isn't one of the five
+loads as `"calendar"`.
+
+A farm plot's crop gets `"inSeason": true` when it was planted in its best
+season. It's settled at planting, so it's saved rather than worked out
+again: the season then may not be the season now. Only `true` counts:
+anything else (or nothing, as in every crop planted before seasons) loads
+as an ordinary crop, and the field is dropped.
 
 Neighbors' towns aren't saved at all: they're generated from each neighbor's
 seed and level whenever you visit.

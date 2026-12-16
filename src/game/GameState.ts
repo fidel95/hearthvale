@@ -25,6 +25,7 @@ import { Daily } from './daily'
 import { FarmMarket } from './market'
 import { Wilds } from './wilds'
 import { Services } from './Services'
+import { seasonAt, type Season } from './seasons'
 import { SettingsStore } from './settings'
 import { Taxes } from './Taxes'
 import { Tutorial } from './tutorial'
@@ -75,7 +76,9 @@ export class GameState {
     this.city.storageBonus = () => this.civic.effect('storehouse')
     this.services.extraShipSpeed = () => this.civic.effect('port')
     this.neighbors.takingsBonus = () => this.civic.effect('commerce')
-    this.city.production.month = () => this.clock.month
+    // The season (seasons.ts), for crops planted in season: from the calendar
+    // at the moment of planting, or the one Settings holds.
+    this.city.production.season = (now) => this.season(now)
     this.taxes = new Taxes(this.city, this.clock)
     // The tutorial's second chapter: a lesson starts when a level-up or a tax
     // payment opens up the harbor, factories or taxes. A lesson covers what
@@ -96,6 +99,12 @@ export class GameState {
     this.city.production.cropStars = (crop) => this.goals.cropStars(crop.id)
     this.townEvents = new TownEvents(this.city, this.player, this.quests)
     this.finances = new Finances(this.city, this.taxes, this.clock)
+  }
+
+  // The season now (or at the moment given): the player's calendar's, or the
+  // one Settings → Season holds (seasons.ts).
+  season(now = Date.now()): Season {
+    return seasonAt(this.settings.values.season, now)
   }
 
   // A brand-new town: the starting buildings, crops and materials (land.ts, construction.ts).

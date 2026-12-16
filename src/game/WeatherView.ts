@@ -1,10 +1,12 @@
 import * as THREE from 'three'
+import { SEASON_WEATHER, type Season } from './seasons'
 
 // Rain showers, for looks: every few minutes it clouds over and rains for a
 // while. The rain fades in and out; while it's raining the light dims (Game
 // passes `dimming` to the lights), the sky turns gray, walkers open umbrellas
 // and the beach empties (Game passes that on too). Nothing in the game
-// depends on it.
+// depends on it. The season sets how often showers come and how long they
+// last, and in winter they fall as snow (seasons.ts, SEASON_WEATHER).
 
 const DROPS = 1400
 const AREA = 26 // half-width of the box of rain around the view
@@ -30,9 +32,9 @@ export class WeatherView {
   showDrops = true // off with Reduce motion: the sky still dims, but nothing falls
   // Called when rain starts (true) or stops (false).
   onChange?: (raining: boolean) => void
-  // Snow mode: showers fall as snow, with light flurries in between, and snow
-  // settles on the ground. snowCover eases toward 1 while it's on (Game
-  // passes it to the land, trees and hills).
+  // Snow (winter): showers fall as snow, with light flurries in between, and
+  // snow settles on the ground. snowCover eases toward 1 while it's on (Game
+  // passes it to the land, trees and hills). setSeason switches it.
   snow = false
   snowCover = 0
   // The sky without clouds: the time of day sets it (timeOfDay.ts).
@@ -51,6 +53,8 @@ export class WeatherView {
   private drops: Float32Array
   private raining = false
   private untilChange = 70 + Math.random() * 60 // first shower after a minute or two
+  // The season, for the showers' schedule (null until Game first sets it).
+  private season: Season | null = null
 
   constructor(scene: THREE.Scene, center: () => THREE.Vector3) {
     this.scene = scene
@@ -73,7 +77,21 @@ export class WeatherView {
     scene.add(this.flakes)
   }
 
-  // A storm for as long as a disaster needs one (rain, or snow in snow mode).
+  // The season (Game sets it from the calendar or Settings, and again when it
+  // changes). The first time, the ground is already white in winter; after
+  // that, snow settles or melts over a few seconds.
+  setSeason(season: Season) {
+    if (season === this.season) return
+    const first = this.season === null
+    this.season = season
+    this.snow = SEASON_WEATHER[season].snow
+    if (first) this.snowCover = this.snow ? 1 : 0
+    // In a dry spell, the next shower comes no later than the new season's
+    // longest dry spell (from summer to spring, the showers start sooner).
+    if (!this.raining) this.untilChange = Math.min(this.untilChange, SEASON_WEATHER[season].dry[1])
+  }
+
+  // A storm for as long as a disaster needs one (rain, or snow in winter).
   setStorm(on: boolean) {
     if (on === this.forced) return
     this.forced = on
@@ -85,6 +103,11 @@ export class WeatherView {
 
   get isRaining() {
     return this.raining
+  }
+
+  // What's falling right now: rain, snow or nothing (nothing with Reduce motion).
+  get falling(): 'rain' | 'snow' | 'none' {
+    return this.flakes.visible ? 'snow' : this.rain.visible ? 'rain' : 'none'
   }
 
   // How much of the light the clouds take away now (0 to 0.4).
@@ -100,19 +123,22 @@ export class WeatherView {
   }
 
   update(dt: number) {
-    // The schedule: dry for a few minutes, then a shower of a minute or so.
+    // The schedule: dry for a few minutes, then a shower of a minute or so,
+    // each somewhere in the season's range (SEASON_WEATHER).
     this.untilChange -= dt
     if (this.untilChange <= 0 && !this.forced) {
       this.raining = !this.raining && this.enabled
-      this.untilChange = this.raining ? 40 + Math.random() * 50 : 150 + Math.random() * 180
+      const { dry, shower } = SEASON_WEATHER[this.season ?? 'summer']
+      const [low, high] = this.raining ? shower : dry
+      this.untilChange = low + Math.random() * (high - low)
       this.onChange?.(this.raining)
     }
     if (!this.enabled && this.raining && !this.forced) {
       this.raining = false
       this.onChange?.(false)
     }
-    // In snow mode there are always a few flurries.
-    const target = this.raining ? 1 : this.snow ? 0.3 : 0
+    // In winter there are always a few flurries (unless showers are off in Settings).
+    const target = this.raining ? 1 : this.snow && this.enabled ? 0.3 : 0
     this.intensity += Math.sign(target - this.intensity) * Math.min(Math.abs(target - this.intensity), dt / 4)
     const cover = this.snow ? 1 : 0
     this.snowCover += Math.sign(cover - this.snowCover) * Math.min(Math.abs(cover - this.snowCover), dt / 5)

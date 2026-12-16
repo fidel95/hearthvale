@@ -75,10 +75,23 @@ export interface Part {
   leaves: boolean // painted a green per copy
 }
 
+// Fall on the leaves (0 green to 1 turned): one value for every model's
+// leaves, in the countryside, on lawns and in the wilds (Scenery.setFall
+// sets it). Parts that aren't leaves get noFall, which stays 0, so every part
+// can share the same shader.
+const fallUniform = { value: 0 }
+const noFall = { value: 0 }
+// The shader's autumn: a leaf's green becomes orange or gold just as light or
+// dark (its brightness times a warm color), so the trees keep their shading
+// and their variety.
+const AUTUMN = 'diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * vec3(2.2, 0.85, 0.16), fall);'
+// The round trees' crowns in fall, taken in turn.
+const AUTUMN_CROWNS = ['#d9822b', '#c4512d', '#e3b23c', '#b5662a'].map((c) => new THREE.Color(c))
+
 // A nature model's parts, sized to its height and standing on the ground at
 // its middle. snow (0 to 1) whitens them, by a shader tweak (tinting can't
-// make the textured ones lighter). Leaves come out white, to be painted a
-// green per copy.
+// make the textured ones lighter), and in fall the leaves turn (fallUniform).
+// Leaves come out white, to be painted a green per copy.
 export async function loadStanding(url: string, node: string | undefined, height: number, snow: { value: number }): Promise<Part[]> {
   const parts = await loadMeshParts(url, node)
   const box = new THREE.Box3()
@@ -95,9 +108,11 @@ export async function loadStanding(url: string, node: string | undefined, height
     if (leaves) m.color.set('#ffffff')
     m.onBeforeCompile = (shader) => {
       shader.uniforms.snow = snow
+      shader.uniforms.fall = leaves ? fallUniform : noFall
+      // Autumn first, then snow on top.
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float snow;')
-        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.96, 0.99), snow);')
+        .replace('#include <common>', '#include <common>\nuniform float snow;\nuniform float fall;')
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${AUTUMN}\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.94, 0.96, 0.99), snow);`)
     }
     return { geometry, material: m, leaves }
   })
@@ -164,6 +179,7 @@ export class Scenery {
   private crownColors: THREE.Color[] = []
   private bushes: THREE.InstancedMesh | null = null
   private snow = 0
+  private fall = 0 // how far the leaves have turned (setFall)
   private trees: Placed[] = [] // round trees (their crowns sway)
   private swaying: { mesh: THREE.InstancedMesh; placed: Placed[] }[] = []
   private models: Partial<Record<KindName, Part[]>> = {}
@@ -374,16 +390,32 @@ export class Scenery {
     }
   }
 
-  // Snow mode: trees, rocks and bushes turn white (by how much snow, 0 to 1),
-  // and the flowers and grass are buried.
+  // Fall: the leaves turn (0 green to 1 orange and gold; seasons.ts's
+  // leafTurn). The models' leaves follow one shared value; the round trees'
+  // crowns are repainted, only when it changes. No new meshes, so no new draw
+  // calls.
+  setFall(amount: number) {
+    fallUniform.value = amount
+    if (amount === this.fall) return
+    this.fall = amount
+    this.paintCrowns()
+  }
+
+  // The round trees' crowns: their own green, turned by fall, whitened by snow.
+  private paintCrowns() {
+    if (!this.crowns) return
+    const white = new THREE.Color('#f4f8fb')
+    this.crownColors.forEach((c, i) => this.crowns!.setColorAt(i, c.clone().lerp(AUTUMN_CROWNS[i % AUTUMN_CROWNS.length], this.fall).lerp(white, this.snow * 0.8)))
+    if (this.crowns.instanceColor) this.crowns.instanceColor.needsUpdate = true
+  }
+
+  // Snow (winter): trees, rocks and bushes turn white (by how much snow, 0 to
+  // 1), and the flowers and grass are buried.
   setSnow(amount: number) {
     this.snow = amount
     this.snowUniform.value = amount * 0.75
     const white = new THREE.Color('#f4f8fb')
-    if (this.crowns) {
-      this.crownColors.forEach((c, i) => this.crowns!.setColorAt(i, c.clone().lerp(white, amount * 0.8)))
-      if (this.crowns.instanceColor) this.crowns.instanceColor.needsUpdate = true
-    }
+    this.paintCrowns()
     if (this.bushes) (this.bushes.material as THREE.MeshStandardMaterial).color.set('#57a84a').lerp(white, amount * 0.8)
     for (const child of this.group.children) if (child.userData.flowers) child.visible = amount < 0.5
   }

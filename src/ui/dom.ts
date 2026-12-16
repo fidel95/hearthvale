@@ -38,6 +38,17 @@ export function timeSpan(seconds: number): string {
   return seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${Math.round(seconds / 3600)} h`
 }
 
+// A length of time in words, to the second, for times that aren't round
+// (a crop in season is ready 20% sooner): "48 s", "16 min", "1 h 36 min".
+export function exactSpan(seconds: number): string {
+  const total = Math.round(seconds)
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const parts = [h ? `${h} h` : '', m ? `${m} min` : '', s ? `${s} s` : ''].filter((part) => part !== '')
+  return parts.join(' ') || '0 s'
+}
+
 // Shown when a tap needs energy and there's none left.
 export function outOfEnergyMessage(player: Player, now: number): string {
   const next = player.nextEnergyAt(now)

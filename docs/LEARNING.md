@@ -1310,8 +1310,67 @@ town turned up bugs no test was looking for.
    saves from before lessons, and run the same tests. Which test fails, and
    what would an old town's player see if this shipped? Put the line back.
 
+## Seasons: the real calendar, crops and weather
+
+**Files:** `src/game/seasons.ts` (`seasonAt`, `SEASON_WEATHER`, `yearPosition`, `leafTurn`), `src/game/crops.ts` (`inSeason`, `growSecondsOf`), `src/game/ProductionSystem.ts` (`plant`, `harvest`), `src/game/settings.ts` (`season`, the Snow mode change), `src/game/WeatherView.ts` (`setSeason`), `src/game/scenery.ts` (`setFall`), `src/game/Game.ts` (`applySeason`), `src/ui/Hud.ts` (`setSeason`)
+
+- **Decide once, and write it down.** A crop planted in its season gets
+  `inSeason: true` at that moment. The alternative, asking "is it in season
+  now?" whenever it ripens or is sold, sounds the same but isn't: switch
+  Settings to the crop's season just before harvesting and every crop
+  would get the bonus; a crop planted on the last evening of spring would
+  lose it overnight. Settling it at planting keeps the crop picker's
+  promise ("ready in 48 s, +25% harvest"), and is why the bonus is saved.
+- **Take the time you're given.** `seasonAt(choice, now)` reads the season
+  from the planting's own timestamp, never from today's date. The game
+  passes the real time; the tests pass fixed times in January 1970, which
+  is always winter. A test that read today's date would pass in December
+  and fail in April. To be sure none does, the whole suite was run four
+  times with the calendar forced to each season.
+- **Old saves, new meaning.** The `snowMode` switch became a choice:
+  Settings → Season. `SettingsStore.load` turns `snowMode: true` into a held
+  winter, so a player who liked snow keeps it, and stops writing the old
+  key. A season that isn't one of the five (a damaged save) follows the
+  calendar, so the weather never looks up a season that doesn't exist.
+- **Cheap looks: values, not things.** The grass tint is a material color,
+  the turning leaves are one shader value shared by every tree model, and
+  the round trees' crowns are repainted only when the season changes. No
+  new meshes means no new draw calls. Game checks the season every half
+  minute, not every frame: the calendar's season only turns at midnight.
+- **Bounds make random things testable.** Showers start at random times,
+  but always within the season's range. So the weather test runs the clock
+  a second at a time and checks the bounds: a spring dry spell is between
+  100 and 200 seconds, and summer's never are, so a mistake that kept
+  summer's schedule can't pass.
+- **Watch what a mutation can't see.** Two rules survived being broken at
+  first. The summary after a break counted a withered crop the same with
+  either grow time, until the test left at a moment between the two. And
+  the schedule test's bounds held for summer as well as spring, until it
+  checked both ends of spring's range.
+- **Measure the change, not the noise.** To show the seasons add no draw
+  calls, the first browser check read the count a few seconds apart, one
+  season after another, and got different numbers each time: boats sail in
+  and out of view. Drawing every season in turn within one moment, with no
+  frames in between, gave the same count for summer, fall and spring, every
+  run. Frame time had the same trap: winter once came out 50% slower,
+  because another program started at that moment. Showing and hiding the
+  falling snow in turn, four times each, put any slowdown on both sides
+  alike, and the snow's own cost turned out to be nothing measurable.
+
+**Try it:**
+
+1. In Settings, set Season to Always spring, then tap an empty plot (🌱).
+   What does the crop picker say about Strawberries, and about Wheat? Plant
+   Strawberries and time it. Then try Always fall.
+2. In `SEASON_WEATHER`, give summer the same dry spells as spring and run
+   `npx vitest run src/game/seasons.test.ts`. Which test fails, and why
+   does that test exist? Put it back.
+3. In `ProductionSystem.harvest`, move the line that reads
+   `plot.crop?.inSeason` below `plot.crop = null`, and run the same tests.
+   What goes wrong for the player? Why does the comment on that line say
+   "read before the plot is cleared"?
+
 ## Ideas for later
 
-- Seasons and weather that change what crops grow best
 - More model packs (a commercial district)
 - State taxes alongside federal ones, or a second country's tax rules

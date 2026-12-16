@@ -2,7 +2,7 @@ import type { City, CityEvent, PlacedBuilding, Produce } from './City'
 import { levelFactor } from './construction'
 import { cropState, masteryBonus, type CropType } from './crops'
 import { isPlot } from './buildings'
-import { seasonBonus } from './seasons'
+import { cropInSeason, IN_SEASON_BONUS, type Season } from './seasons'
 import type { Economy } from './Economy'
 import { soldBy, type FactoryRecipe, type Recipe, type ProductId } from './products'
 
@@ -14,8 +14,10 @@ import { soldBy, type FactoryRecipe, type Recipe, type ProductId } from './produ
 // (What state a building is in, for the interface, is production.ts.)
 
 export class ProductionSystem {
-  // The calendar month (0 = January), for crops in season. GameState wires it to the clock.
-  month: () => number = () => 0
+  // The season at a moment (seasons.ts), for crops in season. GameState wires
+  // it to the calendar and Settings; null means no seasons (tests of the city
+  // on its own).
+  season: (now: number) => Season | null = () => null
   // A crop's mastery stars (goals.ts), for the harvest bonus. GameState wires it to the goals.
   cropStars: (crop: CropType) => number = () => 0
   private city: City
@@ -43,14 +45,16 @@ export class ProductionSystem {
     return Math.round(coins * this.city.incomeMultiplier(building))
   }
 
-  // What a crop on this plot sells for at the market right now (less without enough water).
-  harvestValue(plot: PlacedBuilding, crop: CropType): number {
-    return Math.round(crop.sellPrice * this.harvestFactor(plot, crop))
+  // What a crop on this plot sells for at the market right now (less without
+  // enough water). inSeason: whether it was planted in its season (the crop
+  // on the plot says, while it's there).
+  harvestValue(plot: PlacedBuilding, crop: CropType, inSeason = plot.crop?.inSeason === true): number {
+    return Math.round(crop.sellPrice * this.harvestFactor(plot, crop, inSeason))
   }
 
-  // Less without enough water; more in season, and for each mastery star.
-  private harvestFactor(plot: PlacedBuilding, crop: CropType): number {
-    return this.city.incomeMultiplier(plot) * (1 + seasonBonus(crop, this.month()) + masteryBonus(this.cropStars(crop)))
+  // Less without enough water; more if it was planted in season, and for each mastery star.
+  private harvestFactor(plot: PlacedBuilding, crop: CropType, inSeason: boolean): number {
+    return this.city.incomeMultiplier(plot) * (1 + (inSeason ? IN_SEASON_BONUS : 0) + masteryBonus(this.cropStars(crop)))
   }
 
   // What collecting from this building puts in town storage: a pen's eggs,
@@ -188,7 +192,10 @@ export class ProductionSystem {
     if (!plot || !isPlot(plot.type) || cropState(plot.crop, now).stage !== 'empty') return false
     if (!free && !this.economy.canAfford(crop.seedCost)) return false
 
+    // Planted in its season, it grows faster and gives more (seasons.ts).
+    // That's settled now, so a change of season later doesn't change it.
     plot.crop = { cropId: crop.id, plantedAt: now }
+    if (cropInSeason(crop, this.season(now))) plot.crop.inSeason = true
     const cost = free ? 0 : crop.seedCost
     this.emit({ kind: 'planted', building: plot, crop, cost, auto })
     this.economy.adjust(-cost)
@@ -206,12 +213,13 @@ export class ProductionSystem {
     const state = cropState(plot.crop, now)
     if (state.stage !== 'ripe') return 0
 
+    const inSeason = plot.crop?.inSeason === true // (read before the plot is cleared)
     plot.crop = null
-    const goods = Math.round(state.crop.goods * this.harvestFactor(plot, state.crop))
+    const goods = Math.round(state.crop.goods * this.harvestFactor(plot, state.crop, inSeason))
     // Goods are kept if anything uses them: a shop selling goods, or a factory.
     const hasShops = [...this.city.all()].some((b) => ((b.type.goodsPerSale && !b.type.sells) || b.type.factory) && this.city.isBuilt(b))
     const stored = Math.min(goods, hasShops ? this.economy.room() : 0)
-    const amount = goods > 0 ? Math.round((this.harvestValue(plot, state.crop) * (goods - stored)) / goods) : 0
+    const amount = goods > 0 ? Math.round((this.harvestValue(plot, state.crop, inSeason) * (goods - stored)) / goods) : 0
     const xp = state.crop.xp + this.cropStars(state.crop)
     this.economy.changeGoods(stored)
     const produce = this.store(state.crop.produce)

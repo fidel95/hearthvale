@@ -2,7 +2,8 @@ import { PRODUCTS, soldBy } from './products'
 import { BUILDING_TYPES, type BuildingType, isPlot } from './buildings'
 import { MAX_LOCATION_BONUS, roadBonus } from './communityRules'
 import { upgradeCost } from './construction'
-import { CROP_TYPES, type CropType } from './crops'
+import { CROP_TYPES, growSecondsOf, type CropType } from './crops'
+import { IN_SEASON_BONUS, type Season } from './seasons'
 import { SHIPMENT_OPTIONS } from './Docks'
 import { MATERIALS, MATERIAL_IDS, materialsText, type Materials } from './items'
 import { expansionLevel } from './land'
@@ -149,6 +150,9 @@ export interface CropRow {
   goodsValue: number // those goods at what shops get for them
   profitPerCycle: number // market price − seeds
   profitPerMinute: number
+  season: Season // its best season (seasons.ts)
+  inSeasonGrowSeconds: number // planted in its season: ready 20% sooner...
+  inSeasonProfitPerMinute: number // ...and 25% more at the market (the seeds cost the same)
   xp: number
   energyPerCycle: number // planting + harvesting
   coinsPerEnergy: number
@@ -162,6 +166,9 @@ export const GOOD_RETAIL = bakery.income!.coins / bakery.goodsPerSale!
 
 export function cropRow(crop: CropType): CropRow {
   const profit = crop.sellPrice - crop.seedCost
+  // Planted in its season (the game's own rules, so the worksheet can't drift).
+  const inSeasonGrow = growSecondsOf({ cropId: crop.id, plantedAt: 0, inSeason: true }, crop)
+  const inSeasonProfit = Math.round(crop.sellPrice * (1 + IN_SEASON_BONUS)) - crop.seedCost
   return {
     id: crop.id,
     name: crop.name,
@@ -176,6 +183,9 @@ export function cropRow(crop: CropType): CropRow {
     goodsValue: crop.goods * GOOD_RETAIL,
     profitPerCycle: profit,
     profitPerMinute: profit / (crop.growSeconds / 60),
+    season: crop.season,
+    inSeasonGrowSeconds: inSeasonGrow,
+    inSeasonProfitPerMinute: inSeasonProfit / (inSeasonGrow / 60),
     xp: crop.xp,
     energyPerCycle: 2,
     coinsPerEnergy: profit / 2,

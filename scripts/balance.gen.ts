@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { it } from 'vitest'
 import { worksheet, type BuildingRow, type CropRow } from '../src/game/balance'
+import { SEASON_INFO } from '../src/game/seasons'
 
 // npm run balance: writes the balancing worksheet, worked out from the game's
 // catalogs, into docs/BALANCE.md (between the "generated" markers), and as
@@ -88,7 +89,7 @@ it('writes the balance worksheet', () => {
     '### Crops',
     '',
     table(
-      ['Crop', 'Role', 'Level', 'Seeds', 'Grows', 'Fresh for', 'Market price', 'Or goods', 'Profit', 'Profit/min', 'XP', 'Coins/energy', 'Plot paid back in'],
+      ['Crop', 'Role', 'Level', 'Seeds', 'Grows', 'Fresh for', 'Market price', 'Or goods', 'Profit', 'Profit/min', 'Best season', 'In season: grows', 'In season: profit/min', 'XP', 'Coins/energy', 'Plot paid back in'],
       w.crops.map((c: CropRow) => [
         c.name,
         c.role,
@@ -100,6 +101,9 @@ it('writes the balance worksheet', () => {
         `📦 ${c.goods} (worth ${n(c.goodsValue)} in shops)`,
         n(c.profitPerCycle),
         n(c.profitPerMinute),
+        `${SEASON_INFO[c.season].icon} ${SEASON_INFO[c.season].name}`,
+        time(c.inSeasonGrowSeconds),
+        n(c.inSeasonProfitPerMinute),
         c.xp,
         n(c.coinsPerEnergy),
         `${n(c.plotPaybackHarvests, 2)} harvests`,

@@ -16,7 +16,7 @@ import {
   type Lot,
 } from './grid'
 import { Scenery, meadow, woodland } from './scenery'
-import { grassTint } from './seasons'
+import { grassTint, leafTurn } from './seasons'
 import { RIVER, RIVER_HALF_WIDTH, coastZ, isRock, isWater, riverDistance } from './terrain'
 import { icon, setText } from '../ui/icons'
 
@@ -327,8 +327,9 @@ export class LandView {
     return new THREE.Mesh(geometry, this.edgeMaterial)
   }
 
-  // The season's tint on the grass, owned and not (month: 0 to 12 through the
-  // year, with fractions). Cheap: just the materials' colors.
+  // The season's tint on the grass, owned and not, and the leaves in fall
+  // (month: 0 to 12 through the year, with fractions; seasons.ts's
+  // yearPosition). Cheap: just the materials' colors and one shader value.
   setSeason(month: number) {
     const key = Math.round(month * 20)
     if (key === this.season) return
@@ -338,6 +339,7 @@ export class LandView {
     this.lawnMaterial.color.copy(lawn)
     this.edgeMaterial.color.copy(lawn)
     this.worldMaterial.color.copy(lawn)
+    this.scenery.setFall(leafTurn(month))
   }
 
   // The lawn's tufts and flowers, on owned tiles with nothing built. Building

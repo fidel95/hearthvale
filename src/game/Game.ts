@@ -40,10 +40,11 @@ import { finishConstruction, upgradeBuilding, type ProjectResult } from './proje
 import type { Neighbor } from './neighborData'
 import { Visit } from './Visit'
 import { GRANT, canClaimGrant } from './safetyNet'
-import { CROPS_BY_ID, CROP_TYPES } from './crops'
+import { CROPS_BY_ID, CROP_TYPES, growSecondsOf } from './crops'
 import { BUILDING_TYPES, BUILDINGS_BY_ID, OVERPASS_TYPE, isTrack } from './buildings'
 import { FEATURE_LEVELS } from './UnlockSystem'
-import { MONTH_MS, MONTH_NAMES, YEAR_MS } from './GameClock'
+import { MONTH_NAMES } from './GameClock'
+import { SEASONS, seasonAt, yearPosition, type Season } from './seasons'
 import { QUALITY_LEVELS, QualityGovernor, type QualityLevel } from './quality'
 import type { GraphicsChoice } from './settings'
 import { GameState } from './GameState'
@@ -193,6 +194,7 @@ export class Game {
   private mountains: MountainView
   private flashEl = document.createElement('div')
   private lastSnow = -1
+  private shownSeason: Season | null = null // (applySeason)
   private landView: LandView
   private shipView: ShipView
   private portView: PortView
@@ -411,12 +413,10 @@ export class Game {
       this.effects.enabled = this.ambientView.enabled = this.skyView.enabled = this.controls.inertia = !s.reduceMotion
       document.documentElement.style.setProperty('--ui-scale', String(s.uiScale))
       this.weather.enabled = s.weather
-      this.weather.snow = s.snowMode
+      this.applySeason() // weather and snow, the grass and the date chip (Settings → Season)
       this.timeOfDay.choice = s.timeOfDay
       this.disasterView.enabled = s.disasters
       this.emergencyView.enabled = s.disasters
-      this.leisureView.raining = this.weather.isRaining || s.snowMode
-      this.peopleView.setRaining(this.weather.isRaining && !s.snowMode)
       this.weather.showDrops = !s.reduceMotion
       builder.confirmPurchases = s.confirmPurchases
       // Graphics: start Auto afresh from the top, or hold the quality the player chose.
@@ -438,6 +438,9 @@ export class Game {
       this.clock.speed = devSpeed() !== 1 ? devSpeed() : (admin?.calendarSpeed ?? 1)
     })
     window.setInterval(() => this.applyPowers(), 500)
+    // The calendar's season changes at midnight, and the grass turns a little
+    // each day: a look every half a minute is plenty.
+    window.setInterval(() => this.applySeason(), 30_000)
     // Idle factories start a batch as soon as there are goods for one, and the market posts new orders.
     window.setInterval(() => {
       this.city.production.runFactories(Date.now())
@@ -448,7 +451,7 @@ export class Game {
 
     // Rain: umbrellas up, the beach empties, and a word about it.
     this.weather.onChange = (raining) => {
-      const snow = this.settings.values.snowMode
+      const snow = this.weather.snow
       this.peopleView.setRaining(raining && !snow)
       this.leisureView.raining = raining || snow
       if (snow) this.hud.toast(raining ? '❄️ It\'s snowing hard!' : '❄️ The snow is easing off.', 'info')
@@ -456,7 +459,7 @@ export class Game {
     }
     this.showTaxEvents(taxPanel)
     const cropPicker = new CropPicker(container, this.city, this.player, (message) => this.hud.toast(message))
-    cropPicker.month = () => this.clock.month
+    cropPicker.season = () => this.state.season()
     cropPicker.mastery = (crop) => this.state.goals.cropMastery(crop.id)
     builder.onPlantRequest = (plot) => cropPicker.open(plot)
     this.showPlayerEvents(new LevelUpPanel(container))
@@ -639,7 +642,7 @@ export class Game {
       this.wildsView.setSnow(this.weather.snowCover)
       this.mountains.setSnow(this.weather.snowCover)
     }
-    this.sound.setRain(this.weather.intensity)
+    this.sound.setRain(this.weather.snow ? 0 : this.weather.intensity) // snow falls quietly
     this.controls.update(Math.min(dt, 100) / 1000)
     this.mountains.update(this.camera, this.controls.target, Math.min(dt, 100) / 1000)
     // Development only: what's on the graphics card, for leak-hunting browser tests.
@@ -650,11 +653,12 @@ export class Game {
       // The last frame's draw calls and triangles (for the phone-performance check).
       document.body.dataset.drawCalls = String(this.renderer.info.render.calls)
       document.body.dataset.triangles = String(this.renderer.info.render.triangles)
+      // What's falling (rain, snow or nothing), for the seasons check.
+      document.body.dataset.falling = this.weather.falling
     }
     const seconds = frameTime / 1000
     this.lotView.update()
     this.landView.update(seconds)
-    this.landView.setSeason((this.clock.playedMs % YEAR_MS) / MONTH_MS)
     this.shipView.update(life, this.lifeTime)
     // (The port's ships and crane keep to the docks' own timetable, and the
     // harbor's boats to the fishing piers' catch and the ferry's timetable.)
@@ -949,7 +953,8 @@ export class Game {
       },
       notice: (message) => this.hud.toast(message),
       toggleRain: () => this.weather.toggle(),
-      toggleSnow: () => this.settings.set('snowMode', !this.settings.values.snowMode),
+      // Hold the next season (spring, summer, fall, winter, spring...), to see each one.
+      nextSeason: () => this.settings.set('season', SEASONS[(SEASONS.indexOf(this.state.season()) + 1) % SEASONS.length]),
       disaster: (kind) => this.disasterView.trigger(kind),
       nextMonth: () => {
         for (const month of this.clock.skipMonth()) {
@@ -1081,7 +1086,8 @@ export class Game {
       if (b.construction && b.construction.endsAt > now) (b.construction.endsAt = now), (changed = true)
       if (b.type.income && b.readyAt > now) (b.readyAt = now), (changed = true)
       const crop = b.crop && CROPS_BY_ID.get(b.crop.cropId)
-      if (b.crop && crop && b.crop.plantedAt > now - crop.growSeconds * 1000) (b.crop.plantedAt = now - crop.growSeconds * 1000), (changed = true)
+      const grow = b.crop && crop ? growSecondsOf(b.crop, crop) * 1000 : 0 // (shorter if planted in season)
+      if (b.crop && crop && b.crop.plantedAt > now - grow) (b.crop.plantedAt = now - grow), (changed = true)
     }
     for (const s of this.docks.all()) if (s.arrivesAt > now) (s.arrivesAt = now), (changed = true)
     if (this.cargo.landAll(now)) changed = true
@@ -1110,6 +1116,24 @@ export class Game {
   }
 
   // Admin powers that work continuously (checked twice a second).
+  // The season (seasons.ts): the calendar's, or the one Settings holds. It
+  // sets the showers (snow in winter), the grass's tint and the date chip;
+  // crops ask GameState for it when they're planted. Cheap: each part only
+  // does anything when its season or tint actually changes.
+  private applySeason() {
+    const choice = this.settings.values.season
+    const now = Date.now()
+    const season = seasonAt(choice, now)
+    this.weather.setSeason(season)
+    this.landView.setSeason(yearPosition(choice, now))
+    this.hud.setSeason(season, choice === 'calendar')
+    if (season === this.shownSeason) return
+    this.shownSeason = season
+    // Umbrellas are for rain, not snow; snow empties the beach as rain does.
+    this.peopleView.setRaining(this.weather.isRaining && !this.weather.snow)
+    this.leisureView.raining = this.weather.isRaining || this.weather.snow
+  }
+
   private applyPowers() {
     const admin = this.settings.values.admin
     if (!admin.enabled) return

@@ -1,4 +1,5 @@
 import { Emitter } from './events'
+import { isSeasonChoice, type SeasonChoice } from './seasons'
 
 // Player preferences, saved with the town. Each one is applied by whatever
 // it affects (Game wires them up), so adding a setting means adding a field
@@ -11,8 +12,7 @@ export interface Settings {
   confirmPurchases: boolean // the ✓ step before buying a building
   reduceMotion: boolean // no bobbing bubbles, floating pop-ups or waves
   music: boolean // gentle background music
-  weather: boolean // rain showers now and then
-  snowMode: boolean // winter: snow on the ground, and showers fall as snow
+  weather: boolean // rain (and in winter, snow) showers now and then
   disasters: boolean // tornados, lightning, floods, tsunamis and fires now and then
   roadOverlay: boolean // always show road networks (they show while building roads anyway)
   tips: boolean // one-time tips about newer features (tips.ts)
@@ -20,6 +20,7 @@ export interface Settings {
   graphics: GraphicsChoice // how much detail to draw (quality.ts)
   tiltShift: boolean // the "miniature" look: the top and bottom of the screen softly blurred (tiltShift.ts)
   timeOfDay: TimeChoice // the light and sky: following the player's clock, or held (timeOfDay.ts)
+  season: SeasonChoice // the season: following the player's calendar, or held (seasons.ts)
   soundVolume: number // 0 (muted) to 1
   admin: AdminSettings
 }
@@ -59,6 +60,26 @@ export const TIME_NOTES: Record<TimeChoice, string> = {
   night: 'A moonlit blue night with glowing windows and street lamps.',
 }
 
+// The season: following the player's own calendar, or held all year
+// (seasons.ts). It replaced the old Snow mode switch: holding winter is snow
+// mode.
+export const SEASON_LABELS: Record<SeasonChoice, string> = {
+  calendar: 'Follows your calendar (recommended)',
+  spring: 'Always spring',
+  summer: 'Always summer',
+  fall: 'Always fall',
+  winter: 'Always winter (snow)',
+}
+
+// What each choice does, shown under the drop-down.
+export const SEASON_NOTES: Record<SeasonChoice, string> = {
+  calendar: 'Northern seasons from your calendar: spring is March to May, summer June to August, fall September to November, winter December to February.',
+  spring: 'Fresh green grass and the most showers, all year.',
+  summer: 'Warm grass and long sunny spells, all year.',
+  fall: 'Golden grass and long, steady showers, all year.',
+  winter: 'Snow on the ground and trees, and snow showers, all year.',
+}
+
 // Admin tools (cheats), off unless turned on in Settings.
 export interface AdminSettings {
   enabled: boolean // show the 🛠️ button
@@ -80,7 +101,6 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceMotion: false,
   music: false,
   weather: true,
-  snowMode: false,
   disasters: true,
   roadOverlay: false,
   tips: true,
@@ -88,6 +108,7 @@ export const DEFAULT_SETTINGS: Settings = {
   graphics: 'auto',
   tiltShift: false,
   timeOfDay: 'clock',
+  season: 'calendar',
   soundVolume: 0.6,
   admin: { enabled: false, freeBuild: false, infiniteEnergy: false, instantTimers: false, infiniteCoins: false, calendarSpeed: 1 },
 }
@@ -99,8 +120,7 @@ export const SETTING_LABELS: Record<SwitchSetting, string> = {
   confirmPurchases: 'Confirm (✓) before buying a building',
   reduceMotion: 'Reduce motion',
   music: 'Background music',
-  weather: 'Rain showers',
-  snowMode: '❄️ Snow mode (winter)',
+  weather: 'Rain and snow showers',
   disasters: 'Disasters and fires (they damage, never destroy)',
   roadOverlay: '🛣️ Always show road networks',
   tips: '💡 Tips about new features',
@@ -122,8 +142,13 @@ export class SettingsStore {
   }
 
   load(saved: Partial<Settings>) {
+    // Snow mode became Settings → Season: a town that had snow mode on keeps
+    // its snow by holding winter. The old switch itself isn't kept.
+    const { snowMode, ...rest } = saved as Partial<Settings> & { snowMode?: unknown }
+    // A season that isn't one of the choices (a damaged save) follows the calendar.
+    const season = isSeasonChoice(rest.season) ? rest.season : snowMode === true ? 'winter' : 'calendar'
     // Unknown or missing keys fall back to the defaults, so old saves and new settings both work.
-    this.values = { ...DEFAULT_SETTINGS, ...saved, admin: { ...DEFAULT_SETTINGS.admin, ...saved.admin } }
+    this.values = { ...DEFAULT_SETTINGS, ...rest, season, admin: { ...DEFAULT_SETTINGS.admin, ...saved.admin } }
     this.events.emit(this.values)
   }
 }

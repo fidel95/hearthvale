@@ -1,5 +1,5 @@
 import type { ProductId } from './products'
-import type { Season } from './seasons'
+import { IN_SEASON_GROWTH, type Season } from './seasons'
 // The crop catalog and the rules for how a planted crop changes over time.
 // Like buildings.ts, crops are plain data: adding a crop means adding an entry.
 
@@ -20,7 +20,8 @@ export interface CropType {
   unlockLevel: number // the player level that makes it available (progression.ts)
   // How long it stays ripe before it withers and the harvest is lost.
   freshSeconds: number
-  // When it's in season (seasons.ts): harvested then, it yields 25% more.
+  // When it's in season (seasons.ts): planted then, it's ready 20% sooner
+  // and yields 25% more.
   season: Season
   // Farm products the harvest also puts in town storage, for a farm workshop
   // (wheat for the Bakehouse, grapes for the Winery) or the Farmers' Market.
@@ -174,6 +175,24 @@ export const CROPS_BY_ID = new Map(CROP_TYPES.map((c) => [c.id, c]))
 export interface PlantedCrop {
   cropId: string
   plantedAt: number
+  // Planted in its season (seasons.ts): it ripens sooner and the harvest is
+  // bigger. Only ever true; left out otherwise, and in saves from before
+  // seasons.
+  inSeason?: true
+}
+
+// A crop as saved, checked: only its known fields, so an odd value in a save
+// (inSeason: "yes") can't come along.
+export function plantedCrop(saved: PlantedCrop): PlantedCrop {
+  const crop: PlantedCrop = { cropId: saved.cropId, plantedAt: saved.plantedAt }
+  if (saved.inSeason === true) crop.inSeason = true
+  return crop
+}
+
+// How long this planting takes to ripen: the crop's time, or 20% less if it
+// went in in its season (rounded to the second).
+export function growSecondsOf(planted: PlantedCrop, crop: CropType): number {
+  return planted.inSeason === true ? Math.round(crop.growSeconds * (1 - IN_SEASON_GROWTH)) : crop.growSeconds
 }
 
 // A plot is a small state machine: empty → growing → ripe → withered.
@@ -188,10 +207,11 @@ export type CropState =
 export function cropState(planted: PlantedCrop | null, now: number): CropState {
   const crop = planted && CROPS_BY_ID.get(planted.cropId)
   if (!planted || !crop) return { stage: 'empty' }
-  const readyAt = planted.plantedAt + crop.growSeconds * 1000
+  const grow = growSecondsOf(planted, crop) // shorter when planted in season
+  const readyAt = planted.plantedAt + grow * 1000
   const witherAt = readyAt + crop.freshSeconds * 1000
   if (now < readyAt) {
-    const progress = (now - planted.plantedAt) / (crop.growSeconds * 1000)
+    const progress = (now - planted.plantedAt) / (grow * 1000)
     return { stage: 'growing', crop, progress: Math.max(0, progress), readyAt }
   }
   if (now < witherAt) return { stage: 'ripe', crop, witherAt }

@@ -1,5 +1,5 @@
 import { BUILDINGS_BY_ID, RENAMED_BUILDING_IDS, footprint, seaReach, type BuildingType, type Rotation } from './buildings'
-import { CROPS_BY_ID, type CropType, type PlantedCrop } from './crops'
+import { CROPS_BY_ID, plantedCrop, type CropType, type PlantedCrop } from './crops'
 import { Economy } from './Economy'
 import { Emitter } from './events'
 import { ProductionSystem } from './ProductionSystem'
@@ -507,7 +507,7 @@ export class City {
         continue
       }
       // Saves from before Stage 4 have no crop field; a crop that was removed from the catalog is dropped.
-      const crop = saved.crop && CROPS_BY_ID.has(saved.crop.cropId) ? saved.crop : null
+      const crop = saved.crop && CROPS_BY_ID.has(saved.crop.cropId) ? plantedCrop(saved.crop) : null
       const building: PlacedBuilding = {
         id: saved.id,
         type,

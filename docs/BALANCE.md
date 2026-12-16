@@ -151,6 +151,32 @@ reached 17 in a few days and then had nothing left to aim for. Now:
   needs more than the one before; old XP converts to the same level; mastery
   stars pay at their counts; loading a save never pays milestones twice.
 
+### 9. Seasons help, never hurt
+
+The season comes from the player's calendar, or Settings holds one
+(`seasons.ts`). A crop planted in its best season is ready **20% sooner**
+and its harvest is **25% bigger** (goods and market price; the seeds cost
+the same). Together that's about 60% more profit per minute: Strawberries
+30 → 50, Wheat 21 → 33.8, Potatoes 6.1 → 9.6 (the worksheet's *In season*
+columns). Out of season a crop grows exactly as it always did.
+
+- It's settled when the crop goes in. A change of season can't take it
+  away, and a crop planted out of season doesn't gain it later.
+- **Every season has a crop by level 5**: 🌸 Strawberries (1), ☀️ Wheat
+  (2), ❄️ Carrots (4), 🍂 Pumpkins (5). So from the first week, some crop
+  is always in season.
+- Quick crops still pay the most per minute *within* a season. Across the
+  seasons, the bonus is what makes a different crop the best buy in each
+  one, which is the point.
+- Holding a season in Settings keeps that season's crops (two or three of
+  the nine) in season all year. Switching the held season before every
+  planting would put any crop in season. That's slow busywork for a bonus
+  in a game with nothing to compete for, so it isn't blocked.
+- **Tested** in `seasons.test.ts`: the bonus at planting and at harvest,
+  settled at planting; every season has a crop by level 5; in season every
+  crop is quicker and pays more per minute, and the worksheet's numbers
+  come from the game's own rule (`growSecondsOf`).
+
 ## What changed in the balance pass
 
 The first version of this worksheet showed several problems:
@@ -324,17 +350,17 @@ Payback cycles = (coins + materials) ÷ net coins per cycle. Payback minutes add
 
 ### Crops
 
-| Crop | Role | Level | Seeds | Grows | Fresh for | Market price | Or goods | Profit | Profit/min | XP | Coins/energy | Plot paid back in |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Strawberries | early | 1 | 10 | 1 min | 3 min | 40 | 📦 6 (worth 60 in shops) | 30 | 30 | 1 | 15 | 1.67 harvests |
-| Wheat | early | 2 | 15 | 5 min | 15 min | 120 | 📦 18 (worth 180 in shops) | 105 | 21 | 2 | 52.5 | 0.48 harvests |
-| Carrots | middle | 4 | 20 | 10 min | 30 min | 220 | 📦 33 (worth 330 in shops) | 200 | 20 | 3 | 100 | 0.25 harvests |
-| Pumpkins | middle | 5 | 30 | 20 min | 1 h | 360 | 📦 54 (worth 540 in shops) | 330 | 16.5 | 4 | 165 | 0.15 harvests |
-| Tomatoes | middle | 6 | 35 | 40 min | 2 h | 520 | 📦 78 (worth 780 in shops) | 485 | 12.1 | 5 | 242.5 | 0.10 harvests |
-| Corn | middle | 7 | 40 | 1 h | 3 h | 750 | 📦 110 (worth 1,100 in shops) | 710 | 11.8 | 7 | 355 | 0.07 harvests |
-| Grapes | late | 11 | 50 | 2 h | 6 h | 1,100 | 📦 165 (worth 1,650 in shops) | 1,050 | 8.8 | 9 | 525 | 0.05 harvests |
-| Sunflowers | late | 9 | 60 | 4 h | 8 h | 2,000 | 📦 300 (worth 3,000 in shops) | 1,940 | 8.1 | 12 | 970 | 0.03 harvests |
-| Potatoes | late | 10 | 80 | 8 h | 16 h | 3,000 | 📦 450 (worth 4,500 in shops) | 2,920 | 6.1 | 16 | 1,460 | 0.02 harvests |
+| Crop | Role | Level | Seeds | Grows | Fresh for | Market price | Or goods | Profit | Profit/min | Best season | In season: grows | In season: profit/min | XP | Coins/energy | Plot paid back in |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Strawberries | early | 1 | 10 | 1 min | 3 min | 40 | 📦 6 (worth 60 in shops) | 30 | 30 | 🌸 Spring | 0.8 min | 50 | 1 | 15 | 1.67 harvests |
+| Wheat | early | 2 | 15 | 5 min | 15 min | 120 | 📦 18 (worth 180 in shops) | 105 | 21 | ☀️ Summer | 4 min | 33.8 | 2 | 52.5 | 0.48 harvests |
+| Carrots | middle | 4 | 20 | 10 min | 30 min | 220 | 📦 33 (worth 330 in shops) | 200 | 20 | ❄️ Winter | 8 min | 31.9 | 3 | 100 | 0.25 harvests |
+| Pumpkins | middle | 5 | 30 | 20 min | 1 h | 360 | 📦 54 (worth 540 in shops) | 330 | 16.5 | 🍂 Fall | 16 min | 26.3 | 4 | 165 | 0.15 harvests |
+| Tomatoes | middle | 6 | 35 | 40 min | 2 h | 520 | 📦 78 (worth 780 in shops) | 485 | 12.1 | ☀️ Summer | 32 min | 19.2 | 5 | 242.5 | 0.10 harvests |
+| Corn | middle | 7 | 40 | 1 h | 3 h | 750 | 📦 110 (worth 1,100 in shops) | 710 | 11.8 | ☀️ Summer | 48 min | 18.7 | 7 | 355 | 0.07 harvests |
+| Grapes | late | 11 | 50 | 2 h | 6 h | 1,100 | 📦 165 (worth 1,650 in shops) | 1,050 | 8.8 | 🍂 Fall | 1.6 h | 13.8 | 9 | 525 | 0.05 harvests |
+| Sunflowers | late | 9 | 60 | 4 h | 8 h | 2,000 | 📦 300 (worth 3,000 in shops) | 1,940 | 8.1 | 🌸 Spring | 3.2 h | 12.7 | 12 | 970 | 0.03 harvests |
+| Potatoes | late | 10 | 80 | 8 h | 16 h | 3,000 | 📦 450 (worth 4,500 in shops) | 2,920 | 6.1 | ❄️ Winter | 6.4 h | 9.6 | 16 | 1,460 | 0.02 harvests |
 
 ### Energy
 

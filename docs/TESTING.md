@@ -483,3 +483,102 @@ the game couldn't start.)
   explanation, with "Skip" and "Got it") fit the screen, above the toolbar;
   with Reduce motion the card doesn't slide in.
 - No console errors.
+
+## Seasons — `src/game/seasons.test.ts`
+
+The seasons are tested with fixed dates in local time (`new Date(2026,
+month, day)`, the way the game reads the player's calendar), and on whole
+`GameState`s with the season held in Settings, so a crop's season never
+depends on the day the tests run.
+
+| Plan item | How it's checked |
+|---|---|
+| The calendar | Northern seasons turning on the first of March, June, September and December (the minute before and the minute after each); the same season as the festival in every month; a held season is the same on every date; only the five choices are accepted |
+| The grass and the leaves | `yearPosition`: 0 on New Year's Day, 11 + 14.5/31 on 15 December at noon, always forward through a month, and a held season at its tint's key (fall's is the golden one). `leafTurn`: green in spring, summer and winter, fully turned in a held fall and through November, rising day by day through September |
+| Crops in season | Planted in season: marked `inSeason`, ripe at 48 s instead of 60, the harvest 25% bigger; out of season exactly as before. Settled at planting: changing the season afterwards changes neither way. With the calendar, April's planting is in season and October's isn't; the tractor's sowing counts too; the picker shows the times to the second (48 s up to 6 h 24 min) |
+| Saves | The mark survives a reload; `"yes"`, `false`, `1` or no mark at all load as an ordinary crop. Settings: the calendar by default; a held season survives a reload; `snowMode: true` becomes a held winter (and isn't written again); a season saved since wins over it; an unknown season follows the calendar |
+| After a break | A crop in season withers 12 s sooner, and the summary after a break counts it only if it withered after you left |
+| Weather | Only winter snows; spring has the most showers and summer the fewest; every range makes sense. Opening in winter, the ground is white at once; leaving winter, the snow melts over five seconds. A summer dry spell is cut short when spring comes (the next shower within spring's longest, 200 s), then spring's own shower and dry spell follow. Winter's flurries only with showers on (the snow on the ground stays), and no flakes with Reduce motion |
+| Balance | Every season has a crop by level 5; in season every crop is quicker and pays more per minute, by the game's own rule (`growSecondsOf`) |
+
+One older test changed: the season test in `stage1.test.ts` set the month
+(`production.month`), which is gone. It now holds the season in Settings,
+then plants and harvests as before.
+
+To be sure no test depends on the day it runs, the whole suite was run
+four times with the calendar forced to each season (a temporary change,
+then removed). Six tests changed result, all of them planting at fixed
+times in January 1970, which with the real code is always winter. So none
+depends on today's date.
+
+Each rule was also broken on purpose, one at a time (13 in all: in season
+no faster; planting never marking a crop; the harvest reading the mark
+after clearing the plot; the season from today instead of the planting
+time; winter running into March; Snow mode forgotten; any text taken as a
+season; a save keeping odd marks; the summary after a break using the usual
+grow time; winter opening without snow; a new season keeping the old dry
+spell; flurries with showers off; showers ignoring the season). Each made a
+test fail. Two didn't at first, and their tests were made sharper: the
+summary test now leaves between the two wither times, and the schedule test
+checks both ends of spring's dry spell. Three more for the trees' leaves
+and the grass (leaves still turned in December, leaves turning all at once,
+a held season following the calendar anyway) each made a test fail too.
+
+**In the game** (`vite preview`, a new browser for each case, saves put
+in from a page where the game isn't running), in Chromium and WebKit, at
+1280×800 and on a 390×844 touch phone. Clicks as in the tutorial's second
+chapter: the page's own hit test first, then the click sent straight to
+the button.
+
+- A new town follows the calendar: the date chip shows the month, a thin
+  line, then today's season (emoji and name), with "from your calendar" in
+  its tooltip; the save has `"season": "calendar"` and no `snowMode`.
+- Settings → 🍂 Season has the five choices, each with its note; the Snow
+  mode switch is gone and "Rain showers" reads "Rain and snow showers".
+  Holding each season changes the chip at once ("held in Settings"), and
+  the choice survives a reload.
+- The crop picker in a held spring: strawberries say "🌸 In season now:
+  ready in 48 s, +25% harvest", wheat "☀️ Best in summer: ready sooner,
+  +25% harvest"; strawberries planted then are saved with `inSeason: true`.
+- A town from before seasons with Snow mode on opens in a held winter,
+  saved again as `"season": "winter"` without `snowMode`.
+- Winter with Reduce motion: snow on the ground and the trees, nothing
+  falling.
+- On the phone, the season's emoji is a small badge on the calendar,
+  inside the chip, which stays as wide as before (37px), and the top bar
+  still fits at every common width (`scripts/topbar-check.mjs`). This was
+  found here: at first the emoji sat beside the calendar, and in WebKit,
+  whose emoji are a little wider, a new town's top bar on a 320px phone
+  went three rows deep (two allowed); in the narrow phones' grid the Help
+  button under the date also grew as wide as the date chip.
+- Screenshots of each season: spring's fresh grass, summer's warm grass,
+  fall's golden grass and orange trees, winter's snow.
+- No console errors.
+
+**Draw calls and frame time** (the `vite` dev server, which writes the draw
+calls and what's falling on `<body>`). The town was kept still: Battery
+saver (no post-processing, whose passes three.js counts separately), no
+walkers, animals or traffic, always day and Reduce motion. Boats still
+wander in and out of view, moving the frame-by-frame count by up to
+fifteen, so each season was drawn once in turn within one moment, with no
+frames in between:
+
+| | Summer | Fall | Spring | Winter | Summer again |
+|---|---|---|---|---|---|
+| Chromium | 68 | 68 | 68 | 51 | 68 |
+| WebKit | 76 | 76 | 76 | 59 | 76 |
+
+(Each run makes a new town, with its own random countryside, so the two
+browsers' towns differ.) The grass tints and the turning leaves add
+nothing: they're colors and one number in a shader. Winter has 17 fewer:
+its snow sheet is one more, but the flowers under the snow aren't drawn.
+
+Frame time was the same in every season: in WebKit 16.6 ms a frame (60
+frames a second) in each, with the snow falling too; in Chromium, which
+draws in software on this machine (about 4 frames a second), 214 to 222
+ms. The falling snow was also shown and hidden in turn, four times each,
+in the same winter scene: 232 ms a frame with it and 233 ms without, so it
+costs nothing measurable. (A first try compared winter with summer
+instead, and winter came out 50% slower; another program had started
+using the processor at that moment, and comparing in turn rules that out.)
+With Reduce motion nothing falls in winter; without it, the snow does.

@@ -13,7 +13,8 @@ import {
 } from '../game/save'
 import type { Backup, KeptWhy, SaveVault } from '../game/saveVault'
 import { SaveSystem } from '../game/SaveSystem'
-import { GRAPHICS_LABELS, GRAPHICS_NOTES, SETTING_LABELS, TIME_LABELS, TIME_NOTES, type GraphicsChoice, type SettingsStore, type SwitchSetting, type TimeChoice } from '../game/settings'
+import { GRAPHICS_LABELS, GRAPHICS_NOTES, SEASON_LABELS, SEASON_NOTES, SETTING_LABELS, TIME_LABELS, TIME_NOTES, type GraphicsChoice, type SettingsStore, type SwitchSetting, type TimeChoice } from '../game/settings'
+import type { SeasonChoice } from '../game/seasons'
 import { CREDITS } from './credits'
 import { el } from './dom'
 import { Sheet, button } from './Sheet'
@@ -148,6 +149,24 @@ export class SettingsPanel {
     })
     timeRow.append(el('span', '', '🌗 Time of day'), time)
     sheet.body.append(timeRow, timeNote)
+
+    // The season: follow the player's calendar, or hold one (seasons.ts).
+    // The same kind of drop-down, with a note under it.
+    const seasonRow = el('label', 'setting-row')
+    const season = el('select', '')
+    for (const [value, label] of Object.entries(SEASON_LABELS)) {
+      const option = el('option', '', label)
+      option.value = value
+      season.append(option)
+    }
+    const seasonNote = el('p', 'muted setting-note', '')
+    season.addEventListener('change', () => this.settings.set('season', season.value as SeasonChoice))
+    this.settings.onChange((s) => {
+      season.value = s.season
+      seasonNote.textContent = `${SEASON_NOTES[s.season]} Crops planted in their season grow faster and give more.`
+    })
+    seasonRow.append(el('span', '', '🍂 Season'), season)
+    sheet.body.append(seasonRow, seasonNote)
 
     // Admin tools: cheats, behind a switch so nobody turns them on by accident.
     const adminRow = el('label', 'setting-row')

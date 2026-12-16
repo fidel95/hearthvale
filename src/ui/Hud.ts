@@ -6,6 +6,7 @@ import type { Services } from '../game/Services'
 import { shortIcons } from '../game/utilityRules'
 import { PRODUCTS, PRODUCT_IDS } from '../game/products'
 import { levelForXp, xpForLevel } from '../game/progression'
+import { SEASON_INFO, type Season } from '../game/seasons'
 import { duration, el } from './dom'
 import { icon, setText, type IconName } from './icons'
 import { RollingNumber } from './rollingNumber'
@@ -94,6 +95,12 @@ export class Hud {
   private visitText = el('div', 'visit-text')
   private visitAvatar = el('span', 'neighbor-avatar')
   private shownMonth = -1
+  // The season next to the date (setSeason): its emoji, and its name on
+  // wider screens.
+  private seasonMark = el('span', 'chip-season')
+  private seasonIcon = el('span', 'chip-season-icon')
+  private seasonName = el('span', 'chip-season-name')
+  private shownSeason = ''
   private player: Player
   // The counters' numbers, rolling to new values (rollingNumber.ts).
   private coinsRoll: RollingNumber
@@ -129,7 +136,8 @@ export class Hud {
     this.level.button.append(xp)
     const month = el('div', 'chip-bar')
     month.append(this.monthBar)
-    this.date.button.append(month)
+    this.seasonMark.append(this.seasonIcon, this.seasonName)
+    this.date.button.append(this.seasonMark, month)
     // Small icon buttons, each with a label for screen readers and a tooltip.
     const iconButton = (picture: IconName, label: string, onClick: () => void) => {
       const b = el('button', 'chip chip-settings')
@@ -376,6 +384,19 @@ export class Hud {
   }
 
   // The 🛠️ button: shown while admin tools are on, and always in development.
+  // The season, next to the date (seasons.ts). Its tooltip says where it
+  // comes from; a screen reader hears it with the button's name.
+  setSeason(season: Season, fromCalendar: boolean) {
+    const key = `${season} ${fromCalendar}`
+    if (key === this.shownSeason) return
+    this.shownSeason = key
+    const info = SEASON_INFO[season]
+    this.seasonIcon.textContent = info.icon
+    this.seasonName.textContent = info.name
+    this.date.button.title = `Calendar and taxes · ${info.name} (${fromCalendar ? 'from your calendar' : 'held in Settings'})`
+    this.date.button.setAttribute('aria-label', `Calendar and taxes, ${info.name.toLowerCase()}`)
+  }
+
   setAdminVisible(visible: boolean) {
     this.adminButton.hidden = !visible && !import.meta.env.DEV
   }

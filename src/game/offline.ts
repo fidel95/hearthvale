@@ -1,6 +1,6 @@
 import type { Cargo } from './Cargo'
 import type { City } from './City'
-import { CROPS_BY_ID, cropState } from './crops'
+import { CROPS_BY_ID, cropState, growSecondsOf } from './crops'
 import type { Docks } from './Docks'
 import type { Player } from './Player'
 
@@ -54,7 +54,7 @@ export function awaySummary(city: City, player: Player, docks: Docks, leftAt: nu
     // Withered now, but not yet when you left: it withered while you were away.
     if (state.stage === 'withered' && b.crop) {
       const crop = CROPS_BY_ID.get(b.crop.cropId)!
-      const witherAt = b.crop.plantedAt + (crop.growSeconds + crop.freshSeconds) * 1000
+      const witherAt = b.crop.plantedAt + (growSecondsOf(b.crop, crop) + crop.freshSeconds) * 1000
       if (witherAt > leftAt) summary.witheredCrops++
     }
   }
