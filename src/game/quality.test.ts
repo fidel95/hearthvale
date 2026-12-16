@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUALITY_LEVELS, QualityGovernor } from './quality'
+import { QUALITY_LEVELS, QualityGovernor, withTestOverrides } from './quality'
 
 // Feed the governor `seconds` of frames at a steady frame rate, and list the
 // levels it changes to.
@@ -74,5 +74,21 @@ describe('QualityGovernor', () => {
     const q = settled()
     for (let i = 0; i < 20; i++) expect(q.frame(5000)).toBeNull()
     expect(q.level).toBe(0)
+  })
+})
+
+describe('Test links (?test=)', () => {
+  const best = QUALITY_LEVELS[0]
+  it('change nothing without ?test=', () => {
+    expect(withTestOverrides(best, '')).toBe(best)
+    expect(withTestOverrides(best, '?focus=1,2,3')).toBe(best)
+  })
+  it('turn off shadows, the soft shade, or set the pixels, one or several at once', () => {
+    expect(withTestOverrides(best, '?test=noshadow').shadowMapSize).toBe(0)
+    expect(withTestOverrides(best, '?test=noao').ambientOcclusion).toBe(false)
+    expect(withTestOverrides(best, '?test=pr3').maxPixelRatio).toBe(3)
+    const both = withTestOverrides(best, '?test=noao,pr1')
+    expect([both.ambientOcclusion, both.maxPixelRatio, both.shadowMapSize]).toEqual([false, 1, best.shadowMapSize])
+    expect(best.ambientOcclusion).toBe(true) // the level itself is left alone
   })
 })

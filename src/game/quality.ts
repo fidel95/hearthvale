@@ -102,3 +102,24 @@ export class QualityGovernor {
     return QUALITY_LEVELS[level]
   }
 }
+
+// ---- Test links
+//
+// For tracking down a drawing problem on one particular phone: a link to the
+// game with ?test=… changes one thing about how it draws, so the player can
+// try each in turn and say which one makes the problem go away. A list,
+// separated by commas:
+//   noshadow  no sun shadows
+//   noao      no soft shade where things meet
+//   pr1, pr2, pr3  draw at 1, 2 or 3 real pixels per screen point
+//                  (capped at the screen's own)
+// Without ?test= nothing changes.
+export function withTestOverrides(level: QualityLevel, search: string): QualityLevel {
+  const tests = new URLSearchParams(search).get('test')?.split(',') ?? []
+  if (tests.length === 0) return level
+  const out = { ...level }
+  if (tests.includes('noshadow')) out.shadowMapSize = 0
+  if (tests.includes('noao')) out.ambientOcclusion = false
+  for (const pr of [1, 2, 3]) if (tests.includes(`pr${pr}`)) out.maxPixelRatio = pr
+  return out
+}

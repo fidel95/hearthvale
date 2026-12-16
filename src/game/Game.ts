@@ -45,7 +45,7 @@ import { BUILDING_TYPES, BUILDINGS_BY_ID, OVERPASS_TYPE, isTrack } from './build
 import { FEATURE_LEVELS } from './UnlockSystem'
 import { MONTH_NAMES } from './GameClock'
 import { SEASONS, seasonAt, yearPosition, type Season } from './seasons'
-import { QUALITY_LEVELS, QualityGovernor, type QualityLevel } from './quality'
+import { QUALITY_LEVELS, QualityGovernor, withTestOverrides, type QualityLevel } from './quality'
 import type { GraphicsChoice } from './settings'
 import { GameState } from './GameState'
 import { SaveSystem } from './SaveSystem'
@@ -1376,7 +1376,10 @@ export class Game {
   }
 
   // Change the drawing quality (quality.ts decides when, or the Graphics setting).
-  private applyQuality(level: QualityLevel) {
+  private applyQuality(chosen: QualityLevel) {
+    // A test link (?test=…, quality.ts) can change one thing about it.
+    const level = withTestOverrides(chosen, location.search)
+    if (level !== chosen) showTestLabel(location.search)
     this.drawing = level
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, level.maxPixelRatio))
     this.lights.setShadows(level.shadowMapSize)
@@ -1423,4 +1426,17 @@ export class Game {
     this.labelRenderer.setSize(w, h)
     this.visit?.resize(w, h)
   }
+}
+
+// While a test link (quality.ts withTestOverrides) is in use, a small label in
+// the corner says so, so a screenshot shows which test it was.
+function showTestLabel(search: string) {
+  let label = document.querySelector<HTMLElement>('.test-label')
+  if (!label) {
+    label = document.createElement('div')
+    label.className = 'test-label'
+    Object.assign(label.style, { position: 'fixed', left: '50%', top: 'calc(env(safe-area-inset-top) + 4px)', transform: 'translateX(-50%)', zIndex: '9999', background: '#fff', color: '#000', font: '600 13px system-ui', padding: '2px 8px', borderRadius: '6px', pointerEvents: 'none' })
+    document.body.append(label)
+  }
+  label.textContent = `Test: ${new URLSearchParams(search).get('test')}`
 }
