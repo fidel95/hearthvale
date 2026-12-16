@@ -123,3 +123,19 @@ export function withTestOverrides(level: QualityLevel, search: string): QualityL
   for (const pr of [1, 2, 3]) if (tests.includes(`pr${pr}`)) out.maxPixelRatio = pr
   return out
 }
+
+// How many real pixels to draw per screen point, for a screen with `screen`
+// of them (window.devicePixelRatio) at a level allowing up to `max`.
+//
+// The browser stretches the picture to fit the screen. Stretched by a whole
+// number (each drawn pixel covering 2 × 2 or 3 × 3 of the screen's) it just
+// looks a little softer; stretched by an uneven amount, like a picture drawn
+// at 2 shown on an iPhone's 3, some rows of pixels get doubled and some
+// don't, which draws faint stripes across the whole town. So the ratio is
+// always the screen's own divided by a whole number: on a screen of 3, it's
+// 3, 1.5 or 1, never 2. Where `max` falls between two of those, the sharper
+// one is used (the governor steps down if that's too slow).
+export function drawingPixelRatio(screen: number, max: number): number {
+  if (screen <= max) return screen
+  return screen / Math.max(1, Math.floor(screen / max))
+}

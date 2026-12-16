@@ -45,7 +45,7 @@ import { BUILDING_TYPES, BUILDINGS_BY_ID, OVERPASS_TYPE, isTrack } from './build
 import { FEATURE_LEVELS } from './UnlockSystem'
 import { MONTH_NAMES } from './GameClock'
 import { SEASONS, seasonAt, yearPosition, type Season } from './seasons'
-import { QUALITY_LEVELS, QualityGovernor, withTestOverrides, type QualityLevel } from './quality'
+import { QUALITY_LEVELS, QualityGovernor, drawingPixelRatio, withTestOverrides, type QualityLevel } from './quality'
 import type { GraphicsChoice } from './settings'
 import { GameState } from './GameState'
 import { SaveSystem } from './SaveSystem'
@@ -218,7 +218,7 @@ export class Game {
     this.container = container
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    this.renderer.setPixelRatio(drawingPixelRatio(window.devicePixelRatio, 2))
     this.renderer.shadowMap.enabled = true
     // Soft-edged shadows (how soft is the sun's shadow.radius, lighting.ts),
     // and colors mapped the way a camera would (bright sun without washed-out
@@ -1381,7 +1381,7 @@ export class Game {
     const level = withTestOverrides(chosen, location.search)
     if (level !== chosen) showTestLabel(location.search)
     this.drawing = level
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, level.maxPixelRatio))
+    this.renderer.setPixelRatio(drawingPixelRatio(window.devicePixelRatio, level.maxPixelRatio))
     this.lights.setShadows(level.shadowMapSize)
     this.visit?.lights.setShadows(level.shadowMapSize)
     this.updatePost()

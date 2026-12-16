@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUALITY_LEVELS, QualityGovernor, withTestOverrides } from './quality'
+import { QUALITY_LEVELS, QualityGovernor, drawingPixelRatio, withTestOverrides } from './quality'
 
 // Feed the governor `seconds` of frames at a steady frame rate, and list the
 // levels it changes to.
@@ -90,5 +90,29 @@ describe('Test links (?test=)', () => {
     const both = withTestOverrides(best, '?test=noao,pr1')
     expect([both.ambientOcclusion, both.maxPixelRatio, both.shadowMapSize]).toEqual([false, 1, best.shadowMapSize])
     expect(best.ambientOcclusion).toBe(true) // the level itself is left alone
+  })
+})
+
+describe('Drawing sharpness', () => {
+  it("is always the screen's own divided by a whole number, so the picture is never stretched unevenly", () => {
+    // An iPhone (3 pixels per point): never 2, which drew stripes.
+    expect(drawingPixelRatio(3, 2)).toBe(3)
+    expect(drawingPixelRatio(3, 1.5)).toBe(1.5)
+    expect(drawingPixelRatio(3, 1)).toBe(1)
+    // A screen of 2: as the level allows.
+    expect(drawingPixelRatio(2, 2)).toBe(2)
+    expect(drawingPixelRatio(2, 1.5)).toBe(2)
+    expect(drawingPixelRatio(2, 1)).toBe(1)
+    // Screens at or under the cap draw at their own.
+    expect(drawingPixelRatio(1, 2)).toBe(1)
+    expect(drawingPixelRatio(1.25, 2)).toBe(1.25)
+    // An odd ratio (some Android phones): its own, not an uneven 2.
+    expect(drawingPixelRatio(2.625, 2)).toBe(2.625)
+    for (const screen of [1, 1.5, 2, 2.625, 3, 4]) {
+      for (const level of QUALITY_LEVELS) {
+        const r = drawingPixelRatio(screen, level.maxPixelRatio)
+        expect(Number.isInteger(Math.round((screen / r) * 1e6) / 1e6)).toBe(true)
+      }
+    }
   })
 })
