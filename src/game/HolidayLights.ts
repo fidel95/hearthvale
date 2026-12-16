@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { City, PlacedBuilding } from './City'
 import { glowTexture } from './lampGlow'
+import { measureHeights } from './heightMap'
 import { pointSize } from './view'
 
 // Holiday lights: strings of colored bulbs along the roofs of homes and
@@ -8,17 +9,15 @@ import { pointSize } from './view'
 // colored dots; after dark each bulb glows, and the glows twinkle.
 //
 // Where do the bulbs go? Every model is a different shape, and nobody wrote
-// down where its roof edge is. So we find it, the way you'd find it with a
-// stick in the dark: poke straight down at a grid of spots over the
-// building, and note how high up each poke hits something. That's a
-// "height map". The roof is every spot that's high up (above the walls'
+// down where its roof edge is. So we measure it: a height map (heightMap.ts)
+// says how high the model stands at each spot of a grid over it, seen from
+// straight above. The roof is every spot that's high up (above the walls'
 // lower half), and its edge is where a roof spot sits next to a spot that
 // isn't roof. A bulb goes on each of those edges.
 //
-// Poking ("raycasting") checks every triangle of the model, so it's done
-// once per kind of model, in the model's own coordinates, and the answer is
-// shared by every building of that kind (`shapes`). Turning, moving or
-// upgrading a building then only moves its bulbs: no poking.
+// That's measured once per kind of model, in the model's own coordinates,
+// and shared by every building of that kind (`shapes`). Turning, moving or
+// upgrading a building then only moves its bulbs: no measuring.
 //
 // Like the street lamps' glow (lampGlow.ts), every bulb in town is in one
 // set of Points, so the whole town's lights cost three draws: the bulbs,
@@ -26,8 +25,8 @@ import { pointSize } from './view'
 
 // The bulbs' colors: red, gold, blue, green and purple, round and round.
 export const BULB_COLORS = ['#ff4040', '#ffc83a', '#4aa8ff', '#4ee06a', '#c06cff']
-// How many spots across the longer side of a building we poke.
-const GRID = 16
+// How far apart the bulbs are (world units: about 14 along a cottage's roof).
+const BULB_SPACING = 0.07
 // Only spots above this share of the building's height count as roof.
 export const ROOF_FROM = 0.4
 // Bulbs sit this far above the roof, so they're not half sunk into it.
@@ -77,11 +76,14 @@ export function edgeBulbs(heights: number[][], roofFrom: number): EdgeBulb[] {
 
 export class HolidayLights {
   private scene: THREE.Scene
+  private renderer: THREE.WebGLRenderer
   private city: City
   // The 3D model of a building (CityView's), if it has one.
   private objectOf: (id: number) => THREE.Object3D | undefined
   // Each kind of model's bulbs, in the model's own coordinates (see above).
   private shapes = new Map<string, THREE.Vector3[]>()
+  // Kinds of roof being measured right now.
+  private measuring = new Set<string>()
   // Each building's bulbs, once worked out (and which shape they came from).
   private placed = new Map<number, { key: string; bulbs: THREE.Vector3[] }>()
   // Buildings whose model has loaded and whose bulbs are still to be worked out.
@@ -98,7 +100,8 @@ export class HolidayLights {
   private bulbMaterial: THREE.PointsMaterial
   private haloMaterials: [THREE.PointsMaterial, THREE.PointsMaterial]
 
-  constructor(scene: THREE.Scene, city: City, objectOf: (id: number) => THREE.Object3D | undefined) {
+  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, city: City, objectOf: (id: number) => THREE.Object3D | undefined) {
+    this.renderer = renderer
     this.scene = scene
     this.city = city
     this.objectOf = objectOf
@@ -139,31 +142,38 @@ export class HolidayLights {
     this.stale = true
   }
 
-  // Called every frame: work out at most one new kind of roof (poking is
-  // slow, so a big town lights up over a few frames rather than freezing
-  // for one), put the bulbs where they belong, and twinkle.
+  // Called every frame: start measuring at most one new kind of roof (so a
+  // big town lights up over a few frames rather than all at once), put the
+  // bulbs where they belong, and twinkle.
   update(dt: number) {
     for (const p of [this.bulbs, ...this.halos]) p.visible = this.on
     if (!this.on) return
     this.time += dt
-    let measured = false
-    for (const id of this.waiting) {
+    // Buildings whose kind of roof is measured get their bulbs; the rest
+    // wait. At most one new measurement starts a frame, and each arrives a
+    // frame or two later (heightMap.ts).
+    let started = false
+    for (const id of [...this.waiting]) {
       const b = this.city.get(id)
       const obj = this.objectOf(id)
-      this.waiting.delete(id)
-      if (!b || !obj || !wearsLights(b)) continue
-      const key = shapeKey(b, obj)
-      // A kind of roof not measured yet: only one a frame.
-      if (!this.shapes.has(key)) {
-        if (measured) {
-          this.waiting.add(id) // next frame
-          break
-        }
-        measured = true
-        this.shapes.set(key, measureRoof(obj))
+      if (!b || !obj || !wearsLights(b)) {
+        this.waiting.delete(id)
+        continue
       }
-      this.placed.set(id, { key, bulbs: this.shapes.get(key)! })
-      this.stale = true
+      const key = shapeKey(b, obj)
+      const bulbs = this.shapes.get(key)
+      if (bulbs) {
+        this.waiting.delete(id)
+        this.placed.set(id, { key, bulbs })
+        this.stale = true
+      } else if (!this.measuring.has(key) && !started) {
+        started = true
+        this.measuring.add(key)
+        void measureRoof(this.renderer, obj).then(
+          (found) => this.shapes.set(key, found),
+          () => this.shapes.set(key, []), // (couldn't: no lights on that kind)
+        ).finally(() => this.measuring.delete(key))
+      }
     }
     if (this.stale) this.rebuild()
     // Twinkle: one half of the glows brightens as the other dims.
@@ -237,46 +247,23 @@ function shapeKey(b: PlacedBuilding, obj: THREE.Object3D): string {
   return parts.join(':')
 }
 
-// Find the edge of a model's roof by poking down at a grid of spots (see
-// the top of this file). Returns the bulbs in the model's own coordinates.
-function measureRoof(obj: THREE.Object3D): THREE.Vector3[] {
-  obj.updateMatrixWorld(true)
-  const meshes: THREE.Mesh[] = []
-  obj.traverse((o) => {
-    // Only the building itself: not a rocket that flies off, a jetty out
-    // over the sea, or a hidden part.
-    if (o instanceof THREE.Mesh && !o.userData.flies && !o.userData.offshore && visibleAll(o)) meshes.push(o)
-  })
-  const box = new THREE.Box3()
-  for (const m of meshes) box.expandByObject(m)
-  if (box.isEmpty()) return []
-  const size = box.getSize(new THREE.Vector3())
-  const step = Math.max(size.x, size.z) / GRID
-  const across = Math.max(1, Math.round(size.x / step))
-  const down = Math.max(1, Math.round(size.z / step))
-  const ray = new THREE.Raycaster()
-  const below = new THREE.Vector3(0, -1, 0)
-  const from = new THREE.Vector3()
-  // The height map: poke down through the middle of each cell.
-  const heights: number[][] = []
-  for (let v = 0; v < down; v++) {
-    const row: number[] = []
-    for (let u = 0; u < across; u++) {
-      from.set(box.min.x + ((u + 0.5) * size.x) / across, box.max.y + 1, box.min.z + ((v + 0.5) * size.z) / down)
-      ray.set(from, below)
-      const hit = ray.intersectObjects(meshes, false)[0]
-      row.push(hit ? hit.point.y : NaN)
-    }
-    heights.push(row)
+// Find the edge of a model's roof from its height map (heightMap.ts: how
+// high the model stands at each spot, seen from above). Returns the bulbs
+// in the model's own coordinates.
+async function measureRoof(renderer: THREE.WebGLRenderer, obj: THREE.Object3D): Promise<THREE.Vector3[]> {
+  const map = await measureHeights(renderer, obj, BULB_SPACING)
+  if (!map) return []
+  // The heights as rows, and how tall the model is.
+  const rows: number[][] = []
+  let low = Infinity
+  let high = -Infinity
+  for (let v = 0; v < map.down; v++) {
+    const row = Array.from(map.heights.subarray(v * map.across, (v + 1) * map.across))
+    for (const h of row) if (!Number.isNaN(h)) (low = Math.min(low, h)), (high = Math.max(high, h))
+    rows.push(row)
   }
-  // From height-map cells back to the world, then into the model's own coordinates.
-  const inverse = obj.matrixWorld.clone().invert()
-  return edgeBulbs(heights, box.min.y + size.y * ROOF_FROM).map(({ u, v, h }) =>
-    new THREE.Vector3(box.min.x + ((u + 0.5) * size.x) / across, h + LIFT, box.min.z + ((v + 0.5) * size.z) / down).applyMatrix4(inverse),
+  if (low === Infinity) return []
+  return edgeBulbs(rows, low + (high - low) * ROOF_FROM).map(
+    ({ u, v, h }) => new THREE.Vector3(map.minX + (u + 0.5) * map.cell, h + LIFT, map.minZ + (v + 0.5) * map.cell),
   )
-}
-
-function visibleAll(o: THREE.Object3D | null): boolean {
-  for (; o; o = o.parent) if (!o.visible) return false
-  return true
 }

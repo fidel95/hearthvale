@@ -11,6 +11,7 @@ import { MapPanel } from '../ui/MapPanel'
 import { PhotoBar } from '../ui/PhotoBar'
 import { WalkControls } from '../ui/WalkControls'
 import { WalkMode } from './WalkMode'
+import { warmUpHeights } from './heightMap'
 import { HEIGHT } from './characters'
 import { neighborsList } from '../ui/NeighborsList'
 import { FranchisePanel } from '../ui/FranchisePanel'
@@ -265,7 +266,7 @@ export class Game {
     this.harborView = new HarborView(this.scene, this.city)
     this.cityView = new CityView(this.scene, this.city)
     // Strings of lights on the roofs in the holidays (HolidayLights.ts).
-    this.holidayLights = new HolidayLights(this.scene, this.city, (id) => this.cityView.objectOf(id))
+    this.holidayLights = new HolidayLights(this.renderer, this.scene, this.city, (id) => this.cityView.objectOf(id))
     this.cityView.onModelChanged = (id) => this.holidayLights.modelChanged(id)
     this.peopleView = new PeopleView(this.scene, this.city)
     this.peopleView.visitors = () => this.state.tourism.report().visitors
@@ -588,6 +589,9 @@ export class Game {
 
   start() {
     this.renderer.setAnimationLoop(() => this.tick())
+    // A few seconds in, get measuring ready for walking about and the
+    // holiday lights (heightMap.ts), so it never freezes the game later.
+    window.setTimeout(() => void warmUpHeights(this.renderer), 4000)
   }
 
   // Runs once per frame.
@@ -1282,7 +1286,7 @@ export class Game {
     Sheet.closeCurrent()
     this.builder.setMode({ kind: 'select' })
     this.builder.select(null)
-    this.walk = new WalkMode(this.scene, this.city, this.state.wilds, (id) => this.cityView.objectOf(id), at, facing)
+    this.walk = new WalkMode(this.renderer, this.scene, this.city, this.state.wilds, (id) => this.cityView.objectOf(id), at, facing)
     this.walk.still = this.settings.values.reduceMotion
     this.walk.resize(this.container.clientWidth, this.container.clientHeight)
     this.container.classList.add('walk-mode')
