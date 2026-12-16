@@ -3085,3 +3085,14 @@ button {
   font-size: 14px;
   padding: 6px 12px;
 }
+
+/* On touch screens, text in boxes you type in and in dropdowns is at least
+   16px: iPhones zoom the whole page in when you tap one with smaller text
+   (to help you read it), and the game is left zoomed and cut off. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}
