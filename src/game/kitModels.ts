@@ -1,6 +1,6 @@
 import type { Kit, Paint } from './kit'
 import { CLOCK_FACE, FOUNTAIN, LIGHTHOUSE_LAMP } from './liveParts'
-import { ARMY_BASE, SKI_LIFT, SKI_SLOPE, slopeHeight } from './models'
+import { ARMY_BASE, BEACH, SKI_LIFT, SKI_SLOPE, slopeHeight } from './models'
 import { HARBOR_MODELS } from './harborModels'
 
 // The buildings made with the code modelling kit (kit.ts): each builder makes
@@ -682,17 +682,22 @@ function beach(k: Kit) {
   // A boardwalk down from the back.
   k.box(0.3, 0.03, 0.9, -0.05, 0.03, -0.55, 'lightwood', { bevel: 0.006 })
   for (let i = 0; i < 7; i++) k.box(0.3, 0.004, 0.01, -0.05, 0.06, -0.95 + i * 0.13, 'wooddark', { bevel: 0 })
-  // Striped umbrellas over towels.
+  // Striped umbrellas over towels (where they stand is shared with the
+  // sunbathers: BEACH in models.ts).
+  const { towel: spot } = BEACH
   const umbrella = (x: number, z: number, a: Paint, b: Paint, towel: Paint) => {
     k.cyl(0.012, 0.5, x, 0.03, z, 'white', { seg: 6 })
     for (let i = 0; i < 8; i++) k.cyl(0.32, 0.12, x, 0.47, z, i % 2 ? a : b, { rTop: 0, seg: 2, start: (i / 8) * Math.PI * 2, arc: Math.PI / 4 })
     k.ball(0.02, x, 0.6, z, 'white')
-    k.box(0.2, 0.008, 0.38, x + 0.22, 0.03, z + 0.12, towel, { bevel: 0, ry: 0.2 })
-    k.box(0.2, 0.009, 0.05, x + 0.25, 0.03, z + 0.28, 'white', { bevel: 0, ry: 0.2 })
+    k.box(0.2, 0.008, spot.length, x + spot.dx, 0.03, z + spot.dz, towel, { bevel: 0, ry: spot.turn })
+    k.box(0.2, 0.009, 0.05, x + 0.25, 0.03, z + 0.28, 'white', { bevel: 0, ry: spot.turn }) // the pillow
   }
-  umbrella(-0.95, 0.15, 'rose', 'white', 'sunny')
-  umbrella(0.35, 0.3, 'blue', 'white', 'coral')
-  umbrella(-0.35, 0.6, 'orange', 'sunny', 'aqua')
+  const colors: [Paint, Paint, Paint][] = [
+    ['rose', 'white', 'sunny'],
+    ['blue', 'white', 'coral'],
+    ['orange', 'sunny', 'aqua'],
+  ]
+  BEACH.umbrellas.forEach(({ x, z }, i) => umbrella(x, z, ...colors[i]))
   // A deckchair, a beach ball, a sandcastle with a flag.
   k.slope([-0.12, 0.03], [0.12, 0.2], 0.16, 0.85, 0.03, 0.55, 'red', 'x', { thick: 0.02 })
   k.slope([0.12, 0.08], [0.32, 0.06], 0.16, 0.85, 0.03, 0.55, 'red', 'x', { thick: 0.02 })

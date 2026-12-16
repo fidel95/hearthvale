@@ -295,6 +295,39 @@ within the runs' noise (means of 22.4 to 22.5 ms, 22.9 to 22.8 ms and 21.8 to
 22.3 ms). The main script grows by about 6 kB (2 kB gzipped); the Kit stays
 in its own file.
 
+## Soldiers, the beach and the ski slope — `src/game/soldiers.test.ts`, `src/game/armyAndLeisure.test.ts`
+
+Both load the real character files (and the refinery's helicopter) the way
+the game does.
+
+| Plan item | How it's checked |
+|---|---|
+| The five soldiers can wear a uniform | Each one's skin is one swatch, on the face and both hands; every body swatch becomes skin, boots, trousers or the shirt, and each has a shirt and trousers |
+| Every triangle stays one color | In each dressed body and head, for every skin tone, a triangle's three corners point at one swatch, and only the uniform's, the tone's and charcoal ones |
+| The hands and face keep the tone | Skin the arms move is in the tone; skin the torso moves (a bare middle) is shirt; every skin triangle of the head is still there |
+| The helmet fits | Its corners follow the head bone alone; rays from the middle of its bottom edge out to every corner of the head above it meet the helmet past the corner (nothing pokes through). Shrinking the helmet front to back or top to bottom fails it, and so does keeping the hair |
+| Poses do what they say | A push-up's arms point straight down at any lean, as ArmyView leans them; jumping jacks open evenly; a salute moves only the right arm; the flag bearer's pole stands upright |
+| Push-ups rest on the ground | On the real models, helmeted, at both ends of the push-up: the lowest point is within a few millimetres of the ground and is the boots; each rank's push-up ends before the next rank's heels, and the front rank's stays on the parade ground |
+| The formation fits | Every spot is on the parade ground, the two files a soldier's width apart |
+| The helicopter is painted where it's hazard and red | `HELICOPTER_PAINT`'s swatches match where hv.py's color list puts `hazard` and `roofred` (16 to a row); the model's tail is at −z |
+| Sunbathers lie on their towels | Laid by `lieOnTowel` on each of the beach's towels (`BEACH`, which the model uses too): flat, face up, head at the pillow end, down the middle |
+| Chairlift riders fit their chairs | For all twelve characters, sitting: the seat is where they sit, their feet are clear of the snow, and the hanger rises behind their heads and hair |
+| Swimmers float | For all twelve, the shoulders are just above the sea's resting height and below the top of a wave |
+
+**In the game:** the drill, the parade along the roads (flag and drum), the
+helicopter on its pad and in the air, the sunbathers, swimmers, skiers and
+chairlift riders, close up at 3× to 5× and in the asset town at 1280 × 800
+and 390 × 844, with no console errors; again with the character files
+blocked (the simple figures stand in, no other errors); and with Reduce
+motion, the swimmers and the flag's cloth hold still. Measured in the asset
+town, Math.random fixed, the same views back to back: about 130 fewer draws
+round the army base and the ski resort (373–379 to 240–255, 353–367 to
+217–230) and 25 fewer at the beach (292–306 to 265–279), as a character is
+two meshes casting no sun shadow where a figure was four to seven casting
+shadows; 4,000 to 18,000 more triangles; frame time within the runs' noise.
+The uniforms are their own 5 kB file (2 kB gzipped), fetched only for a town
+with an army base.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

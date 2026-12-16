@@ -78,14 +78,14 @@ Every item in the design spec, with its status and where it lives.
 | Consistent adjacency rule | ✅ | A road on any tile touching one side (`City.hasRoadAccess`) |
 | Warn before a removal breaks access | ✅ | The Remove window lists what it cuts off |
 | Connectivity visualization | ✅ | Each road network tinted its own color, cut-off buildings in red; shown while drawing or removing roads, or always (Settings) (`RoadNetworkView.ts`) |
-| Parks, beach, ski resort | ✅ | Playground, Sports Field, Central Park, Public Beach (on the shore), Ski Resort; beach goers and skiers (`LeisureView.ts`) |
+| Parks, beach, ski resort | ✅ | Playground, Sports Field, Central Park, Public Beach (on the shore), Ski Resort; the townspeople at play: sunbathers lying on the beach's towels, swimmers treading water (still with Reduce motion), skiers on skis and riders sitting on the chairlift (`LeisureView.ts`, tested) |
 | Miniature look | ✅ | Optional (Settings, off by default): the top and bottom of the screen softly blurred, like a tilt-shift photo of a model village (`tiltShift.ts`, `postEffects.ts`) |
 | Time of day | ✅ | Follows the player's clock: dawn, day, golden hour, dusk and a moonlit night (`timeOfDay.ts`), with lit windows (`windowGlow.ts`) and glowing street lamps (`lampGlow.ts`); or held at day, golden hour or night (Settings) |
 | Mountains and weather | ✅ | Snowy mountains beyond the edge (`MountainView.ts`); rain showers with umbrellas and rain sound (`WeatherView.ts`), switchable in Settings |
 | Feedback animations | ✅ | Collect icons fly to the HUD and the counter rolls up as they land, bounce, dust, sparkles, confetti, fireworks, cranes, smoke from real chimneys (factories only while they work), crops springing up, removed buildings shrinking away, a Clock Tower that shows the time, a Lighthouse beam at night, ducks swimming round the Duck Pond, the Fountain's water falling and rippling, birds, cloud shadows, swaying trees, camera glide (`EffectsView.ts`, `AmbientView.ts`, `chimneys.ts`, `liveParts.ts`, `flyToHud.ts`, `rollingNumber.ts`); off with Reduce motion |
 | Farm animals | ✅ | Four pens with wandering, grazing animals (`AnimalView.ts`), earning farm income |
 | Snow mode, disasters | ✅ | Snow cover and snowfall (`WeatherView.ts`); tornado, lightning, flood, tsunami (`DisasterView.ts`) that damage, never destroy; repairs (`Disasters.ts`, tested) |
-| Army | ✅ | Daily drill with animated soldiers, waving flag, sentry, helicopter (`ArmyView.ts`); 🎖️ Parade for a timed town-wide bonus (`Army.ts`, tested) |
+| Army | ✅ | Daily drill by townspeople in olive uniforms and helmets (`soldiers.ts`, tested), posed for the salute, jumping jacks, push-ups and binoculars; waving flag, sentry, and the Oil Refinery's helicopter painted olive (`ArmyView.ts`, tested); 🎖️ Parade for a timed town-wide bonus (`Army.ts`, tested) |
 | Traffic | ✅ | Cars on roads; buses between Bus Stops; trains on railway track from the Train Station; the Army Base's squad and jeep (`TrafficView.ts`, `routes.ts`); planes at the Airport (`FlightView.ts`); headlights, a pool of light ahead and red taillights after dark (`vehicleLights.ts`) |
 
 ## 4.5 Economy and resources

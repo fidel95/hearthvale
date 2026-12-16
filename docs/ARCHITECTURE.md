@@ -292,7 +292,8 @@ night flash by. Settings can hold it at day, golden hour or night instead.
   `models.ts`), picked from its id so it never changes. The model pack paints
   all houses from one palette texture; for each scheme we copy the texture and
   repaint the roof and wall swatches, so the models are untouched and each
-  scheme costs one small texture. Owned grass alternates two greens (vertex
+  scheme costs one small texture. (`repaintSwatches` works on either kind of
+  palette picture, `PALETTE_GRIDS`: Kenney's 16 × 4 or our 16 × 8.) Owned grass alternates two greens (vertex
   colors), and `scenery.ts` scatters trees, bushes and flowers over land the
   town doesn't own, drawn with instancing so hundreds cost about one draw each.
   They grow in groves and meadows, not evenly: two smooth "value noise" maps
@@ -756,21 +757,41 @@ coast) and asks `Disasters` what each one hits.
 operating expense), adds +10% to all rent and sales for three minutes (through
 `Services.extraTownBonus`), and needs a ten-minute rest before the next; it's
 saved as `army.lastParadeAt`. `ArmyView` is the life of each base, for looks:
-soldiers with jointed arms and legs run a drill (march, form up, salute while
-the flag is raised, jumping jacks, push-ups, a run, at ease), easing from one
-part to the next; the flag's cloth ripples vertex by vertex; a sentry scans
-from the tower; a helicopter spins up, circles the town and lands; and during a
-parade the squad marches out along the roads behind a flag bearer and a
-drummer and comes home when it ends. Positions on the base (`ARMY_BASE` in
-models.ts) are shared with the model.
+a squad of six runs a drill (march, form up, salute while the flag is raised,
+jumping jacks, push-ups, a run, at ease), easing from one part to the next;
+the flag's cloth ripples vertex by vertex (still with Reduce motion); a sentry
+scans from the tower; a helicopter spins up, circles the town and lands; and
+during a parade the squad marches out along the roads behind a flag bearer
+and a drummer and comes home when it ends. Positions on the base
+(`ARMY_BASE` in models.ts) are shared with the model, and the formation and
+push-up numbers (`FORMATION`, `PUSH_UP`) are tested against the real models.
+
+The soldiers are townspeople in uniform (`soldiers.ts`, its own small
+download, fetched once a base exists): five of the twelve characters whose
+skin is one swatch of the atlas, given new UVs so their clothes point at
+olive swatches painted into a copy of the atlas (`repaintSwatches`), their
+hair dropped and a helmet joined to the head's geometry, so a soldier is
+still two draws. Walking and running are the characters' own animations,
+sped up to the squad's pace; the rest is the idle animation with arms set by
+hand on top (`strikePose`), and props held on bones (`Character.hold`).
+Until the uniforms load, simple figures stand in. The helicopter is the Oil
+Refinery's model, turned to fly nose first along +x and painted from a copy
+of our palette with olive where it's hazard yellow and red (`HELICOPTER_PAINT`,
+checked against hv.py's color list). Out of the camera's view, soldiers aren't
+drawn or animated, and smudges stand in for their shadows.
 
 ## Leisure, mountains and weather
 
 `LeisureView` adds people having fun, for looks only: sunbathers on each
 Public Beach's towels and swimmers off whichever side faces the sea, and
 skiers who zigzag down the Ski Resort's mountain and ride the chairlift up.
-The mountain's shape (`SKI_SLOPE`, `slopeHeight` in models.ts) is shared by
-the model and the skiers, so they stay on the snow. `MountainView` builds the
+They're the townspeople, posed: lying on their backs (`lieOnTowel`), treading
+water with their shoulders at the sea's resting height (`SWIMMER`; they hold
+still with Reduce motion), standing on skis, and sitting on the lift's chairs,
+whose hangers rise behind their heads (`LIFT_CHAIR`). Simple figures stand in
+until the characters load. The mountain's shape (`SKI_SLOPE`, `slopeHeight` in
+models.ts) is shared by the model and the skiers, so they stay on the snow,
+and the umbrellas and towels (`BEACH`) by the beach model and the sunbathers. `MountainView` builds the
 countryside and snowy peaks beyond the world's edge once. `WeatherView` runs
 the showers: a schedule, an intensity that eases between 0 and 1, rain streaks
 in a box that follows the view, and dimmer lights and a grayer sky while it
@@ -791,7 +812,10 @@ Each character comes in seven outfits (`characters.ts`): copies of its body
 whose clothes point at other color swatches in the shared texture (only the
 UVs differ; the rest of the geometry is shared). Anyone out of the camera's
 view isn't drawn or animated, and a soft smudge under each walker stands in
-for a sun shadow (`groundShadows.ts`).
+for a sun shadow (`groundShadows.ts`). The same characters are the beach and
+ski people (LeisureView) and, in uniform, the soldiers (ArmyView):
+`makeCharacter` can be asked for a given one and outfit, and `hold` puts a
+thing (a drum, a flag) on one of its bones.
 
 ## XP, levels and energy
 

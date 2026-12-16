@@ -963,7 +963,8 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 
 **Files:** `assets-src/spare-models/`, `src/game/farmModels.ts`, `src/game/TractorView.ts`,
 `scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`,
-`src/game/shopFronts.ts`
+`src/game/shopFronts.ts`, `src/game/soldiers.ts`, `src/game/ArmyView.ts`,
+`src/game/LeisureView.ts`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -1028,6 +1029,30 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   rays at the real model files, and `shopFronts.test.ts` casts the same rays:
   if a model or a number changes, the test says which awning came away from
   its wall.
+- **Reuse a model by changing what it points at.** A soldier is a townsperson
+  whose corners point at different squares of the color picture (new "UVs"):
+  the clothes at olive, the shoes at black boots. The shape, the bones and
+  the animations are all shared, so soldiers walk, run and stand like
+  everyone else for the cost of one list of numbers per kind. The olives
+  themselves are painted into a copy of the picture, so the townspeople keep
+  their colors.
+- **One color per triangle.** The graphics card blends a triangle's color
+  between its three corners. If one corner pointed at olive and another at
+  skin, the triangle would be painted with every square between them. So
+  `soldiers.ts` moves whole squares (every corner that was in a square goes
+  to the same new square), and a test checks every triangle.
+- **Toys aren't built like people.** Kenney's characters have big heads and
+  short arms: hands can't reach a helmet's brim, and seen from above, raised
+  arms hide under the head. A push-up tips the body over its feet, which
+  pushes the boots' toes into the ground, so the body is lifted until the toes
+  rest on it. These numbers were measured on the real models, and the tests
+  measure them again for all twelve.
+- **Bigger can read better.** At the camera's distance, soldiers the
+  townspeople's size were olive blobs on a dark parade ground. A third taller,
+  with their files spaced for the helmets' width, the drill reads.
+- **Load it only for the towns that need it.** The uniforms' code is its own
+  small file, fetched when a town has an army base (`import('./soldiers')`):
+  most towns never download it.
 
 **Try it:**
 
@@ -1076,6 +1101,21 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
     line that sets `wrapper.rotation.y = Math.PI`, then run the shop front
     tests and look at the shops in the game. Which tests fail, and why
     those? Take the `//` out again.
+12. Change the uniform: in `soldiers.ts`, set `UNIFORM.shirt.color` to a
+    desert tan (`'#c2a46e'`) and open a town with an Army Base. Why do the
+    townspeople in the streets keep their own shirts?
+13. Take off the helmet: in `dressHead`, return `dressed` instead of joining
+    the helmet, and run `npx vitest run src/game/soldiers.test.ts`. Which test
+    fails? Then put the helmet back and see what the head looks like without
+    its hair in the game.
+14. Drop a push-up on the ground: in `ArmyView.ts`, change `PUSH_UP.lift` to
+    `[0.05, 0.07]` and run `npx vitest run src/game/armyAndLeisure.test.ts`.
+    How far into the ground do the boots go? Undo it.
+15. Give the swimmers caps: in `LeisureView.planBeach`, make a small half
+    ball (`new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2)`)
+    in a bright color and put it on each swimmer with
+    `person.hold('head', cap)`. How big must it be in the character's own
+    units (`HEIGHT` tall), and how high above the head bone (at the neck)?
 
 ---
 

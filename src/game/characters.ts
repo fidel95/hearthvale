@@ -11,10 +11,22 @@ import { loadAnimatedModel } from './modelLoading'
 // own) with an AnimationMixer, scaled to HEIGHT and facing +z.
 
 export const HEIGHT = 0.24 // world units (a tile is 1): about a doorway tall, and narrow enough for the sidewalk (0.16 wide)
-const NAMES = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap((l) => [`character-female-${l}`, `character-male-${l}`])
-const url = (name: string) => `${import.meta.env.BASE_URL}models/people/${name}.glb`
+// The twelve, by name: 'female-a', 'male-a' … 'male-f' (their files are character-female-a.glb and so on).
+export const CHARACTER_NAMES = ['a', 'b', 'c', 'd', 'e', 'f'].flatMap((l) => [`female-${l}`, `male-${l}`])
+const url = (name: string) => `${import.meta.env.BASE_URL}models/people/character-${name}.glb`
+
+// The animations the game plays (every character has all of these, and more).
+export type Clip = 'static' | 'idle' | 'walk' | 'sprint' | 'sit'
+
+// The bones the game can turn by hand, on top of an animation (a salute, an
+// arm held out). Each turns about its joint: a shoulder, a hip, the neck.
+// They have no turn of their own when the character stands as made, so
+// rotation.x swings a limb forward or back, rotation.z out to the side.
+export type BoneName = 'root' | 'torso' | 'head' | 'arm-left' | 'arm-right' | 'leg-left' | 'leg-right'
+const BONE_NAMES: BoneName[] = ['root', 'torso', 'head', 'arm-left', 'arm-right', 'leg-left', 'leg-right']
 
 interface Model {
+  name: string
   scene: THREE.Object3D
   clips: THREE.AnimationClip[]
   scale: number
@@ -61,7 +73,21 @@ export function outfit(body: THREE.BufferGeometry, step: number): THREE.BufferGe
 export interface Character {
   root: THREE.Group // add accessories (an umbrella, a hat) here, in the character's own units: HEIGHT tall, facing +z
   mixer: THREE.AnimationMixer
-  play(name: 'walk' | 'idle' | 'sit', fade?: number): void
+  play(name: Clip, fade?: number): void
+  name: string // which of the twelve ('female-a' …)
+  bones: Partial<Record<BoneName, THREE.Bone>>
+  body: THREE.SkinnedMesh | null // the clothes and hands ('body-mesh')
+  head: THREE.SkinnedMesh | null // the head and hair ('head-mesh')
+  // Hang a thing on one of the bones (a drum on the torso), so it moves with
+  // it. Build the thing in the character's own units (HEIGHT tall), from the
+  // bone's joint.
+  hold(bone: BoneName, thing: THREE.Object3D): void
+}
+
+// Which character to make, and dressed how (anything left out is picked at random).
+export interface CharacterOptions {
+  name?: string // one of CHARACTER_NAMES
+  outfit?: number // which set of clothes' colors: 0 as made, up to 6 (see outfit)
 }
 
 let models: Model[] = []
@@ -70,7 +96,7 @@ let loading: Promise<void> | null = null
 // Start loading (once); resolves when every model is in.
 export function loadCharacters(): Promise<void> {
   loading ??= Promise.all(
-    NAMES.map(async (name) => {
+    CHARACTER_NAMES.map(async (name) => {
       // The game's own loader: the files are packed (meshopt), and it unpacks them.
       const gltf = await loadAnimatedModel(url(name))
       // Measured standing (idle, skinned), not by the raw shapes, which are bigger.
@@ -99,7 +125,7 @@ export function loadCharacters(): Promise<void> {
       // Its outfits: the body as made, and with its clothes' colors turned round each step.
       const body = gltf.scene.getObjectByName('body-mesh') as THREE.SkinnedMesh | undefined
       const outfits = body ? Array.from({ length: ATLAS.pairs }, (_, step) => (step === 0 ? body.geometry : outfit(body.geometry, step))) : []
-      return { scene: gltf.scene, clips: gltf.animations, scale, outfits }
+      return { name, scene: gltf.scene, clips: gltf.animations, scale, outfits }
     }),
   ).then((loaded) => {
     models = loaded
@@ -111,23 +137,47 @@ export function charactersReady(): boolean {
   return models.length > 0
 }
 
-// A new character, a random one of the twelve (null until they've loaded).
-export function makeCharacter(): Character | null {
+// A new character: a random one of the twelve in a random outfit, unless
+// options say which. Null until they've loaded (or for a name there isn't).
+export function makeCharacter(options: CharacterOptions = {}): Character | null {
   if (models.length === 0) return null
-  const model = models[Math.floor(Math.random() * models.length)]
+  const model = options.name ? models.find((m) => m.name === options.name) : models[Math.floor(Math.random() * models.length)]
+  if (!model) return null
   const body = cloneSkinned(model.scene)
   body.scale.setScalar(model.scale)
   // Dressed in one of its outfits.
-  const clothes = body.getObjectByName('body-mesh') as THREE.SkinnedMesh | undefined
-  if (clothes && model.outfits.length > 0) clothes.geometry = model.outfits[Math.floor(Math.random() * model.outfits.length)]
+  const clothes = (body.getObjectByName('body-mesh') as THREE.SkinnedMesh | undefined) ?? null
+  if (clothes && model.outfits.length > 0) {
+    const step = options.outfit ?? Math.floor(Math.random() * model.outfits.length)
+    clothes.geometry = model.outfits[step % model.outfits.length]
+  }
   const root = new THREE.Group()
   root.add(body)
+  // The copy's own bones, found by name (the copy has its own skeleton).
+  const bones: Partial<Record<BoneName, THREE.Bone>> = {}
+  for (const name of BONE_NAMES) {
+    const bone = body.getObjectByName(name)
+    if (bone instanceof THREE.Bone) bones[name] = bone
+  }
   const mixer = new THREE.AnimationMixer(body)
   const actions = new Map<string, THREE.AnimationAction>()
   let current: THREE.AnimationAction | null = null
   return {
     root,
     mixer,
+    name: model.name,
+    bones,
+    body: clothes,
+    head: (body.getObjectByName('head-mesh') as THREE.SkinnedMesh | undefined) ?? null,
+    hold(bone, thing) {
+      // The bones sit inside the model, which is shrunk to HEIGHT
+      // (model.scale): a holder grown by as much again undoes that, so the
+      // thing is in the character's units.
+      const holder = new THREE.Group()
+      holder.scale.setScalar(1 / model.scale)
+      holder.add(thing)
+      bones[bone]?.add(holder)
+    },
     play(name, fade = 0.2) {
       let action = actions.get(name)
       if (!action) {

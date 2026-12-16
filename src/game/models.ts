@@ -109,8 +109,22 @@ function repaintTexture(base: THREE.Texture, colors: { roof: string; walls: stri
   ])
 }
 
+// The two kinds of palette picture, both 16 swatches across: the Kenney
+// kits' (and the townspeople's) is 4 swatches down, with its top row black;
+// ours (made by assets-src/blender/hv.py) is 8 down, with its last row
+// empty (black). `blank` is the row that's black.
+export const PALETTE_GRIDS = {
+  kenney: { rows: 4, blank: 0 },
+  hearthvale: { rows: 8, blank: 7 },
+}
+export type PaletteGrid = (typeof PALETTE_GRIDS)['kenney']
+
 // A copy of a palette texture with some swatches repainted.
-export function repaintSwatches(base: THREE.Texture, paints: { swatch: { column: number; row: number }; color: string; shading: boolean }[]): THREE.Texture {
+export function repaintSwatches(
+  base: THREE.Texture,
+  paints: { swatch: { column: number; row: number }; color: string; shading: boolean }[],
+  grid: PaletteGrid = PALETTE_GRIDS.kenney,
+): THREE.Texture {
   const image = base.image as CanvasImageSource & { width: number; height: number }
   const canvas = document.createElement('canvas')
   canvas.width = image.width
@@ -118,10 +132,12 @@ export function repaintSwatches(base: THREE.Texture, paints: { swatch: { column:
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.drawImage(image, 0, 0)
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
-  // The top quarter of the palette is black. Some browsers hand the loader
-  // the picture upside down; if the top isn't black, rows count from the bottom.
-  const flipped = pixels.data[(4 * canvas.width + 4) * 4] > 16
-  for (const p of paints) repaintSwatch(pixels, p.swatch, new THREE.Color(p.color), flipped, p.shading)
+  // One row of the palette is black (grid.blank). Some browsers hand the
+  // loader the picture upside down; if that row isn't black where it should
+  // be, rows count from the bottom. (Checked a few pixels into its first swatch.)
+  const blankY = grid.blank * (canvas.height / grid.rows) + 4
+  const flipped = pixels.data[(blankY * canvas.width + 4) * 4] > 16
+  for (const p of paints) repaintSwatch(pixels, p.swatch, new THREE.Color(p.color), flipped, p.shading, grid.rows)
   ctx.putImageData(pixels, 0, 0)
   const texture = new THREE.CanvasTexture(canvas)
   texture.flipY = base.flipY
@@ -135,9 +151,9 @@ export function repaintSwatches(base: THREE.Texture, paints: { swatch: { column:
 
 // Recolor one swatch. Keeping its shading, each pixel gets the new color
 // scaled by how light that pixel was compared with the swatch's average.
-function repaintSwatch(pixels: ImageData, swatch: { column: number; row: number }, color: THREE.Color, flipped: boolean, shading: boolean) {
+function repaintSwatch(pixels: ImageData, swatch: { column: number; row: number }, color: THREE.Color, flipped: boolean, shading: boolean, rows: number) {
   const w = pixels.width / 16
-  const h = pixels.height / 4
+  const h = pixels.height / rows
   const x0 = swatch.column * w
   const y0 = flipped ? pixels.height - (swatch.row + 1) * h : swatch.row * h
   const target = color.clone().convertLinearToSRGB() // THREE.Color holds linear values; pixels are sRGB
@@ -353,6 +369,20 @@ export const ARMY_BASE = {
   pad: { x: 1.0, z: 0.85 },
   tower: { x: 1.15, z: -1.15, floor: 1.12 },
   ground: { x0: -1.0, x1: 0.62, z0: -0.3, z1: 0.3 },
+}
+
+// The Public Beach's three umbrellas, in its own coordinates (center at the
+// origin, before it's turned), each with a towel beside it: the towel's
+// middle is (dx, dz) from the umbrella, and it's turned `turn` (radians),
+// its pillow at the +z end. Sunbathers lie on the towels (LeisureView), so
+// they share these numbers with the model.
+export const BEACH = {
+  umbrellas: [
+    { x: -0.95, z: 0.15 },
+    { x: 0.35, z: 0.3 },
+    { x: -0.35, z: 0.6 },
+  ],
+  towel: { dx: 0.22, dz: 0.12, turn: 0.2, length: 0.38 },
 }
 
 // The Ski Resort's mountain, in the building's own coordinates (its center
