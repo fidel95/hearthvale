@@ -5,22 +5,25 @@ import { BUILDING_TYPES, BUILDINGS_BY_ID } from './buildings'
 import { Kit } from './kit'
 import { unpackVertices } from './modelLoading'
 import { fitToFootprint } from './models'
-import { drawShopFront, PRODUCTS, SHOP_FRONTS, SIGN_HEIGHT } from './shopFronts'
+import { drawFront, PRODUCTS, SHED_SIGNS, SHOP_FRONTS, SIGN_HEIGHT, type RoofSign } from './shopFronts'
 
-// The shops' awnings and roof signs (shopFronts.ts).
+// The shops' awnings and roof signs, and the sheds' signs (shopFronts.ts).
 
 // Computers round numbers a tiny bit: a shape on the ground can come out at a
 // height of -0.0000000007. Close enough to 0.
 const ROUNDING = 1e-6
 
-// A shop's front, built as the game builds it.
+// A building's front, built as the game builds it.
 function front(id: string): THREE.Group {
   const kit = new Kit()
-  drawShopFront(kit, SHOP_FRONTS[id])
+  drawFront(kit, id)
   return kit.build()
 }
 
-// A shop's model from its file, fitted to its lot (and turned to face +z) as the game shows it.
+// Every sign: the shops' and the sheds'.
+const SIGNS: [string, RoofSign][] = [...Object.entries(SHOP_FRONTS), ...Object.entries(SHED_SIGNS)]
+
+// A building's model from its file, fitted to its lot (and turned to face +z) as the game shows it.
 async function fittedModel(id: string): Promise<THREE.Object3D> {
   const type = BUILDINGS_BY_ID.get(id)!
   const gltf = await loadModelFile(`/public${type.model}`)
@@ -43,8 +46,20 @@ describe('shop fronts', () => {
     expect(Object.keys(SHOP_FRONTS).sort()).toEqual(shops.sort())
   })
 
+  it('gives the three look-alike sheds a sign each, and turns none of them round', () => {
+    expect(Object.keys(SHED_SIGNS).sort()).toEqual(['furniture-workshop', 'recycling-center', 'warehouse'])
+    for (const id of Object.keys(SHED_SIGNS)) {
+      expect(BUILDINGS_BY_ID.get(id)!.model, id).toMatch(/\/industrial\//)
+      expect(SHOP_FRONTS[id], id).toBeUndefined() // (only shops are turned half round)
+    }
+    // Each shows something different, and no shop's product.
+    const products = Object.values(SHED_SIGNS).map((s) => s.product)
+    expect(new Set(products).size).toBe(3)
+    for (const product of products) expect(Object.values(SHOP_FRONTS).map((f) => f.product)).not.toContain(product)
+  })
+
   it('is one mesh (one thing to draw), and stays on its lot', () => {
-    for (const id of Object.keys(SHOP_FRONTS)) {
+    for (const [id] of SIGNS) {
       const model = front(id)
       expect(model.children, id).toHaveLength(1)
       const box = new THREE.Box3().setFromObject(model)
@@ -71,7 +86,7 @@ describe('shop fronts', () => {
 
   it('fits each sign on its building, its board wider than tall', () => {
     expect(SIGN_HEIGHT).toBeLessThan(1)
-    for (const [id, f] of Object.entries(SHOP_FRONTS)) {
+    for (const [id, f] of SIGNS) {
       const { size } = BUILDINGS_BY_ID.get(id)!
       expect(Math.abs(f.sign.x) + f.sign.w / 2, id).toBeLessThanOrEqual(size.x / 2)
     }
@@ -79,7 +94,7 @@ describe('shop fronts', () => {
 
   // A shop can face any way, so the back of its sign is often what you see.
   it('shows the product on both sides of the sign', () => {
-    for (const [id, f] of Object.entries(SHOP_FRONTS)) {
+    for (const [id, f] of SIGNS) {
       // Every corner of every triangle in the front, as numbers x, y, z, x, y, z…
       const mesh = front(id).children[0] as THREE.Mesh
       const corners = mesh.geometry.getAttribute('position')
@@ -129,7 +144,7 @@ describe('shop fronts', () => {
   })
 
   it('stands every sign on its roof, behind the front of the building', async () => {
-    for (const [id, f] of Object.entries(SHOP_FRONTS)) {
+    for (const [id, f] of SIGNS) {
       const model = await fittedModel(id)
       // Straight down onto each of its feet: the roof's edge is right there.
       for (const side of [-1, 1]) {

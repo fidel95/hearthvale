@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { markChimneys } from './chimneys'
+import { paintModel } from './modelPaints'
 import { bakeModelInBackground, type BakeResult } from './occlusion'
 
 // Loading .glb model files, shared by every module that draws them (models.ts
@@ -105,6 +106,9 @@ export function loadModel(url: string): Promise<THREE.Object3D> {
     model = loader.loadAsync(url).then(async (gltf) => {
       // Plain numbers again (see Unpacking, above), before anything reads them.
       unpackVertices(gltf.scene)
+      // Colors put right, for the few files that need it: the rocks' one
+      // stone grey, white pickets, the sheds' own colors (modelPaints.ts).
+      paintModel(gltf.scene, url)
       // Soft shade in its corners, worked out once (occlusion.ts).
       report(url, await bakeModelInBackground(gltf.scene))
       gltf.scene.traverse((o) => {

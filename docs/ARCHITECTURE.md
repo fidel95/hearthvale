@@ -461,7 +461,25 @@ line, the player's season.
   (how deep its walls are, where its roof's edge is), and the tests cast
   rays at the real model files to keep those numbers true. `shopFronts.ts`
   imports the Kit's types only and loads the Kit itself with `import()`, so
-  the Kit stays in its own file, downloaded when first needed.
+  the Kit stays in its own file, downloaded when first needed. The three
+  look-alike industrial sheds (Warehouse, Recycling Center, Furniture
+  Workshop) get a roof sign the same way (`SHED_SIGNS`: boxes, the recycling
+  arrows, a saw), but aren't turned: their doors already face +z.
+- **Model paints:** a few model files' colors are put right once, as the file
+  loads (`paintModel` in `modelLoading.ts`, the table in `modelPaints.ts`,
+  keyed `'kit/name'` like the chimneys). Textured Kenney models get swatches
+  of their palette picture repainted (`palette.ts`: `repaintSwatches` on a
+  canvas copy, `repaintPixels` the pixel arithmetic the tests run); the Nature
+  Kit's plain-colored rock gets its material's color, made matte (glTF counts
+  a material that doesn't say as metal). That gives every rock one
+  `STONE_GREY` (also the Kit's `stonedark`), white pickets, and the three
+  sheds their own walls, roofs and bands. Since it's the cached original that
+  changes, scenery, the wilds, buildings and the build menu's pictures all
+  agree, and the season tints (snow, fall leaves) still work on top. The
+  industrial kit's palette has its swatches in another order: its top row
+  isn't all black (the upside-down check looks at the row's last swatch), and
+  its glass is column 9 of row 3, which `windowGlow.ts` lights as the
+  `'industrial'` palette.
 - **Labels:** bubbles, pop-ups and the info card are HTML elements placed by
   `CSS2DRenderer`, which converts a 3D point to screen pixels every frame. Two
   gotchas found the hard way, both commented in `style.css`:

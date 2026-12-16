@@ -366,6 +366,40 @@ went up 5,000 to 13,000 (the new animals have more shape), frame time within
 the runs' noise. The shapes' code is its own 5 kB file (2 kB gzipped),
 fetched once the game has started.
 
+## Model paints — `src/game/modelPaints.test.ts`
+
+The tests measure the real model files: how much of each one's surface
+samples each palette swatch (by area, from each triangle's middle) or each
+plain-colored material.
+
+| Plan item | How it's checked |
+|---|---|
+| One stone grey | Every model file named for rocks or stones (four of them) is repainted `STONE_GREY` over all its surface but the Nature Kit rock's grassy top; the Boulders, Stone Pile and Stone Path use them; the Kit's `stonedark` is the same grey |
+| White pickets | All of the Picket Fence's surface is repainted `PICKET_WHITE` |
+| Sheds told apart | Each shed's repainted grays cover over 94% of it, and no two of the three share a color |
+| Industrial windows light | The warehouse's glass samples only swatch (9, 3), its palette is `'industrial'`, and that palette's night mask lights (9, 3), not the Kenney kits' (11, 1) |
+| Painted once, on load | A stand-in rock gets the grey and turns matte, its grass untouched; a shed's picture is repainted once though two materials share it; other models are left alone |
+| Repainting a palette | On a small made-up palette: one swatch changes, flat or keeping its shading (top and bottom in proportion); an upside-down picture counts rows from the bottom; a top row with colors at its start (the industrial kit's) isn't taken for upside down |
+
+The shed signs are in the shop front tests (`shopFronts.test.ts`): three
+sheds, none turned, each sign one mesh on its lot, its product on both sides,
+standing on the roof's edge (rays down onto its feet).
+
+Each test was also run against a deliberate mistake (the wrong swatch for the
+stones or the pickets, the Stone Path left out, the rock left metal, two
+sheds sharing a color, the picture repainted twice, the upside-down check
+back at the first swatch, the shading dropped, the industrial glass swatch
+wrong, a sign off its roof, the saw swapped for a shop's armchair): 11 of 11
+failed it.
+
+**In the game:** the asset town at 1280 × 800 and 390 × 844, with no console
+errors, in summer, fall and winter (the land's rocks take the snow, and the
+Nature Kit rock's grassy top turns with the leaves in fall, as before) and at
+night, when the sheds' windows and skylights now light up (before, the water
+tower's yellow band glowed instead). The paint is a new copy of a palette
+picture per repainted file, made once: no new draw calls; each shed's sign
+is one more (two with its shadow).
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

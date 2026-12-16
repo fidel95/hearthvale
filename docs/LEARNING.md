@@ -964,7 +964,8 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 **Files:** `assets-src/spare-models/`, `src/game/farmModels.ts`, `src/game/TractorView.ts`,
 `scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`,
 `src/game/shopFronts.ts`, `src/game/soldiers.ts`, `src/game/ArmyView.ts`,
-`src/game/LeisureView.ts`, `src/game/wildlifeModels.ts`, `src/game/WildlifeView.ts`
+`src/game/LeisureView.ts`, `src/game/wildlifeModels.ts`, `src/game/WildlifeView.ts`,
+`src/game/modelPaints.ts`, `src/game/palette.ts`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -1077,6 +1078,19 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   down a little at a time until its lowest corner touches the grass. Change
   the neck, and the angle follows; the test checks the nose lands in the
   grass, not under it.
+- **Fix it once, where it loads.** The rocks came from three kits in three
+  colors. Instead of repainting them in the scenery, the wilds and the
+  buildings separately, `paintModel` repaints each file once as it loads;
+  everything made from it shows the fix, the build menu's pictures included.
+- **"Doesn't say" isn't "zero".** The Nature Kit's files don't say how
+  metallic a material is, and glTF's rule is that unsaid means fully metal.
+  The same grey drew darker on that rock until it was made matte.
+- **Same kit maker, different palette.** Kenney's industrial kit lists its
+  swatches in another order. Code that assumed the other kits' order looked
+  for a black row that isn't there, and lit the water tower's yellow band at
+  night instead of the windows. Measuring the swatches found both.
+- **Color tells them apart, a sign says which is which.** Three gray sheds
+  became blue, green and wood; a roof sign then names each one.
 
 **Try it:**
 
@@ -1158,6 +1172,20 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
     `circling` assumes they go the other way? No test notices: write one in
     `wildlife.test.ts` that would (hint: run the view for a moment and see
     which way an eagle moved).
+20. Pick your own stone: set `STONE_GREY` in `modelPaints.ts` to a sandy
+    `'#c8b48a'` and open the game. Which buildings change besides the
+    Boulders and the Stone Pile, and why do the Kit-built models' rocks
+    change too?
+21. Find a swatch: in `modelPaints.test.ts`, print `await paintedAreas(...)`
+    for `'/public/models/suburban/fence-1x2.glb'`. Which swatch is the fence,
+    and what share of it? Paint the Picket Fence red instead of white.
+22. Break the upside-down check: in `repaintPixels` (palette.ts), look at
+    `x = 4` instead of the row's last swatch and run the tests. Which fail,
+    and what would the sheds have looked like in the game?
+23. Paint a fourth shed: the Textile Mill or another factory on an
+    `industrial/` model is still gray. Add it to `MODEL_PAINTS` with
+    `shed(...)` in colors of your own. Which test should you extend so it
+    can't share a color with the other three?
 
 ---
 
