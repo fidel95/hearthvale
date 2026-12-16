@@ -189,6 +189,45 @@ export class PeopleView {
     if (!visible) for (const w of [...this.walkers]) this.remove(w)
   }
 
+  // The resident nearest a point on the screen (clientX, clientY), if one is
+  // within `reach` pixels of it: their model, for walking about as them
+  // (WalkMode.ts). Measured to the middle of their body as it shows on
+  // screen. `screen` is the canvas's box on the page.
+  residentAt(clientX: number, clientY: number, camera: THREE.Camera, screen: DOMRect, reach: number): THREE.Object3D | null {
+    let best: THREE.Object3D | null = null
+    let bestDistance = reach
+    const p = new THREE.Vector3()
+    for (const w of this.walkers) {
+      if (!w.onScreen) continue
+      // Their middle, projected onto the screen: -1 to 1 across and up, then pixels.
+      p.copy(w.object.position).setY(w.ground + HEIGHT / 2).project(camera)
+      const x = screen.left + ((p.x + 1) / 2) * screen.width
+      const y = screen.top + ((1 - p.y) / 2) * screen.height
+      const d = Math.hypot(x - clientX, y - clientY)
+      if (d < bestDistance) {
+        bestDistance = d
+        best = w.object
+      }
+    }
+    return best
+  }
+
+  // Have a resident stand still for a while (where they are, turned the way
+  // they were going): while the "Walk around" button waits over their head.
+  hold(object: THREE.Object3D, seconds: number) {
+    const walker = this.walkers.find((w) => w.object === object)
+    if (walker) walker.pause = Math.max(walker.pause, seconds)
+  }
+
+  // Take a resident out of town: you're walking about as them now. False if
+  // they've already gone home.
+  take(object: THREE.Object3D): boolean {
+    const walker = this.walkers.find((w) => w.object === object)
+    if (!walker) return false
+    this.remove(walker)
+    return true
+  }
+
   // Called every frame with the seconds since the last one.
   update(dt: number, camera: THREE.Camera) {
     if (!this.visible) return

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { softTexture } from './softTexture'
+import { pointSize } from './view'
 
 // Street lamps at night: a pool of warm light on the road under each lamp,
 // and a soft halo round its head.
@@ -65,8 +66,8 @@ export class LampGlow {
     this.halos = new THREE.Points(new THREE.BufferGeometry(), this.haloMaterial)
     // The halos keep the same size in the world as you zoom: Points are
     // measured in pixels, so grow them with the zoom just before drawing.
-    this.halos.onBeforeRender = (_renderer, _scene, camera) => {
-      this.haloMaterial.size = HALO_SIZE * ((camera as THREE.OrthographicCamera).zoom ?? 1)
+    this.halos.onBeforeRender = (renderer, _scene, camera) => {
+      this.haloMaterial.size = pointSize(renderer, camera, HALO_SIZE, 0.6) // (a little smaller up close, walking)
     }
     this.halos.frustumCulled = false
     this.halos.visible = false

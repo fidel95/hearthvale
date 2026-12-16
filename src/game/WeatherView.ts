@@ -72,6 +72,12 @@ export class WeatherView {
     const flakeGeometry = new THREE.BufferGeometry()
     flakeGeometry.setAttribute('position', new THREE.BufferAttribute(this.flakeData, 3))
     this.flakes = new THREE.Points(flakeGeometry, new THREE.PointsMaterial({ color: '#ffffff', size: 0.2, transparent: true, opacity: 0 }))
+    // Walking about at eye level (WalkMode.ts), flakes are sized in the world
+    // and grow as they come near: at the town view's size, one drifting past
+    // your nose would fill the screen. So up close they're real-snow small.
+    this.flakes.onBeforeRender = (_renderer, _scene, camera) => {
+      ;(this.flakes.material as THREE.PointsMaterial).size = (camera as THREE.PerspectiveCamera).isPerspectiveCamera ? 0.012 : 0.2
+    }
     this.flakes.frustumCulled = false
     this.flakes.visible = false
     scene.add(this.flakes)

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
+import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js'
 import { BuildMenu } from '../ui/BuildMenu'
 import { BuildingPanel, canStore } from '../ui/BuildingPanel'
 import { CollectionsPanel } from '../ui/CollectionsPanel'
@@ -9,6 +9,9 @@ import { CropPicker } from '../ui/CropPicker'
 import { InventoryPanel } from '../ui/InventoryPanel'
 import { MapPanel } from '../ui/MapPanel'
 import { PhotoBar } from '../ui/PhotoBar'
+import { WalkControls } from '../ui/WalkControls'
+import { WalkMode } from './WalkMode'
+import { HEIGHT } from './characters'
 import { neighborsList } from '../ui/NeighborsList'
 import { FranchisePanel } from '../ui/FranchisePanel'
 import { AdminPanel } from '../ui/AdminPanel'
@@ -68,6 +71,7 @@ import { ArmyView } from './ArmyView'
 import { AnimalView } from './AnimalView'
 import { WildlifeView } from './WildlifeView'
 import { SkyView, ufoGift } from './SkyView'
+import { VIEW_SIZE } from './view'
 import { HolidayLights } from './HolidayLights'
 import { holidayOn } from './holiday'
 import { AmbientView } from './AmbientView'
@@ -114,7 +118,7 @@ function devSpeed(): number {
 const PACE = 0.65
 
 // How many world units of the map fit vertically on screen at zoom 1.
-const VIEW_SIZE = 24
+// (VIEW_SIZE, the world units the screen shows top to bottom at zoom 1, is in view.ts.)
 
 // Shown when the browser won't store the save (out of space, or site data
 // blocked), and every few minutes while that lasts (SaveHealth in save.ts).
@@ -163,6 +167,11 @@ export class Game {
   private homeView: { target: THREE.Vector3; zoom: number } | null = null // the view before a visit
   // Photo mode (enterPhotoMode): on, its bar, and what a drag did before it (moved buildings).
   private photoMode = false
+  // Walking about as a resident (WalkMode.ts): the walk, its controls, and
+  // the "Walk around" button over a resident who was just tapped.
+  private walk: WalkMode | null = null
+  private walkControls!: WalkControls
+  private walkOffer: { label: CSS2DObject; timer: number } | null = null
   private photoBar!: PhotoBar
   private grabOutsidePhotoMode: CameraController['grab']
 
@@ -273,7 +282,8 @@ export class Game {
     this.roadNetworks = new RoadNetworkView(this.scene, this.city)
     this.ambientView = new AmbientView(this.scene, this.city, this.cityView, this.effects, () => this.controls.target)
     this.mountains = new MountainView(this.scene, this.city)
-    this.weather = new WeatherView(this.scene, () => this.controls.target)
+    // (Rain and snow fall round the view, or round you while you walk about.)
+    this.weather = new WeatherView(this.scene, () => this.walk?.feet ?? this.controls.target)
     this.disasterView = new DisasterView(this.scene, this.city, this.state.disasters, {
       notice: (message, warn) => this.hud.toast(message, warn ? 'warn' : 'info'),
       flash: () => {
@@ -438,6 +448,7 @@ export class Game {
       this.cityView.popIn = this.loaded && !s.reduceMotion
       this.hud.setInstant(s.reduceMotion) // numbers change at once instead of rolling
       this.holidayLights.still = s.reduceMotion // the lights glow, but don't twinkle
+      if (this.walk) this.walk.still = s.reduceMotion // no head bob
       setStill(s.reduceMotion) // ducks and fountains hold still, clocks don't tick, no lighthouse beam
       // Admin tools (only while they're switched on).
       const admin = s.admin.enabled ? s.admin : null
@@ -548,6 +559,7 @@ export class Game {
     this.setUpSafetyNet(container)
     this.setUpWelcomeBack(container, builder, leftAt)
     this.setUpPhotoMode(container, builder)
+    this.walkControls = new WalkControls(container, () => this.endWalk())
     this.setUpDaily(container, builder)
     // Save shortly after anything changes.
     this.saves.watch(() => this.saver.requestSave())
@@ -610,7 +622,8 @@ export class Game {
     this.trafficView.setGlow(look.glow)
     this.visit?.setLook(look)
     // The sun keeps to the viewer's left, wherever the camera has moved or turned.
-    this.lights.aim(this.controls.target, this.controls.viewYaw)
+    // (Walking, the sun's shadows follow you about instead.)
+    this.lights.aim(this.walk?.feet ?? this.controls.target, this.controls.viewYaw)
 
     const now = Date.now()
     // A frame's step, capped so a tab coming back from the background
@@ -618,6 +631,9 @@ export class Game {
     const step = Math.min(dt, 100) / 1000
     const life = step * PACE
     this.lifeTime += life
+    // Walking about: move, then look through your eyes (WalkMode.ts).
+    this.walk?.update(step)
+    const eyes = this.walk?.camera ?? this.camera
     this.cityView.update(now, this.lifeTime)
     this.holidayLights.update(step)
     this.contextMenu.update(now)
@@ -626,10 +642,10 @@ export class Game {
     this.railView.update()
     this.trafficView.update(life)
     this.flightView.update(life)
-    this.leisureView.update(life, this.camera)
-    this.armyView.update(life, this.camera)
+    this.leisureView.update(life, eyes)
+    this.armyView.update(life, eyes)
     this.animalView.update(life)
-    this.wildlifeView.update(life, this.camera)
+    this.wildlifeView.update(life, eyes)
     this.effects.update(Math.min(dt, 100) / 1000)
     // Road networks: while drawing or removing roads, or when switched on.
     const mode = this.builder.mode
@@ -655,7 +671,8 @@ export class Game {
     this.sound.setRain(this.weather.snow ? 0 : this.weather.intensity) // snow falls quietly
     this.townSounds(look.glow)
     this.controls.update(Math.min(dt, 100) / 1000)
-    this.mountains.update(this.camera, this.controls.target, Math.min(dt, 100) / 1000)
+    // (Mountains turn see-through when they'd hide the town from above; not when walking.)
+    if (!this.walk) this.mountains.update(this.camera, this.controls.target, Math.min(dt, 100) / 1000)
     // Development only: what's on the graphics card, for leak-hunting browser tests.
     if (import.meta.env.DEV && (this.devFrames = (this.devFrames + 1) % 60) === 0) {
       const { geometries, textures } = this.renderer.info.memory
@@ -670,19 +687,25 @@ export class Game {
     const seconds = frameTime / 1000
     this.lotView.update()
     this.landView.update(seconds)
-    this.landView.setGridZoom(this.camera.zoom)
+    if (!this.walk) this.landView.setGridZoom(this.camera.zoom)
     this.shipView.update(life, this.lifeTime)
     // (The port's ships and crane keep to the docks' own timetable, and the
     // harbor's boats to the fishing piers' catch and the ferry's timetable.)
     this.portView.update(life, seconds, now)
     this.harborView.update(seconds, now)
-    this.peopleView.update(life, this.camera)
+    this.peopleView.update(life, eyes)
     this.incomeView.update(now)
     this.hud.update(this.clock, now)
     // Visiting a neighbor: draw their town instead (yours carries on underneath).
     if (this.visit) {
       this.visit.update(life, seconds, now, this.lifeTime, this.camera)
       this.visit.render(this.renderer, this.camera, this.draw)
+      return
+    }
+    // Walking: drawn straight through your eyes. (The post-processing, the
+    // soft shade and the miniature blur, is made for the view from above.)
+    if (this.walk) {
+      this.renderer.render(this.scene, this.walk.camera)
       return
     }
     this.draw(this.scene, this.camera)
@@ -860,7 +883,10 @@ export class Game {
     }
     builder.interceptClick = (x, y) => {
       if (this.photoMode) return true // framing a photo: taps don't collect or select
+      if (this.walk) return true // (the walk's controls take every touch anyway)
+      this.clearWalkOffer()
       if (Sheet.closeCurrent()) return true
+      if (!this.visit && this.offerWalk(x, y)) return true
       if (!this.visit) return false
       this.visit.click(x, y)
       return true
@@ -1178,6 +1204,7 @@ export class Game {
   }
 
   private startVisit(container: HTMLElement, builder: Builder, n: Neighbor) {
+    if (this.walk) this.endWalk()
     if (this.visit) this.endVisit()
     builder.setMode({ kind: 'select' })
     builder.select(null)
@@ -1203,6 +1230,75 @@ export class Game {
     this.labelRenderer.domElement.hidden = false
     if (this.homeView) this.controls.restore(this.homeView) // where you were, at the zoom you had
     this.hud.setVisit(null)
+  }
+
+  // ---- Walking about (WalkMode.ts)
+
+  // A tap on a resident offers to walk about as them: a button over their
+  // head. Only when zoomed in far enough that people are big enough to tap
+  // on purpose (zoomed out, a tap near someone is meant for the building
+  // behind them). True if the tap went to a resident.
+  private offerWalk(clientX: number, clientY: number): boolean {
+    const screen = this.renderer.domElement.getBoundingClientRect()
+    // How tall a person stands on screen, in pixels, at this zoom.
+    const personPixels = (HEIGHT * this.camera.zoom * screen.height) / VIEW_SIZE
+    if (personPixels < 9) return false
+    const resident = this.peopleView.residentAt(clientX, clientY, this.camera, screen, Math.max(16, personPixels * 0.9))
+    if (!resident) return false
+    const button = el('button', 'panel-button walk-offer', '👣 Walk around')
+    button.addEventListener('click', (e) => {
+      e.stopPropagation()
+      this.startWalk(resident)
+    })
+    // They stop and wait, so the button holds still under your finger.
+    this.peopleView.hold(resident, 6)
+    // In a holder that lifts it clear of their head (the button's own
+    // `translate` is for looking pressed).
+    const holder = el('div', 'walk-offer-holder')
+    holder.append(button)
+    const label = new CSS2DObject(holder)
+    label.position.set(0, HEIGHT * 1.1, 0)
+    resident.add(label)
+    // It goes by itself after a few seconds, or with the next tap.
+    this.walkOffer = { label, timer: window.setTimeout(() => this.clearWalkOffer(), 6000) }
+    return true
+  }
+
+  private clearWalkOffer() {
+    if (!this.walkOffer) return
+    window.clearTimeout(this.walkOffer.timer)
+    this.walkOffer.label.element.remove()
+    this.walkOffer.label.removeFromParent()
+    this.walkOffer = null
+  }
+
+  // Become this resident and walk about where they stood, facing their way.
+  private startWalk(resident: THREE.Object3D) {
+    this.clearWalkOffer()
+    if (this.walk || this.photoMode || this.visit) return
+    const at = resident.position.clone()
+    const facing = resident.rotation.y
+    if (!this.peopleView.take(resident)) return // they'd gone home just then
+    Sheet.closeCurrent()
+    this.builder.setMode({ kind: 'select' })
+    this.builder.select(null)
+    this.walk = new WalkMode(this.scene, this.city, this.state.wilds, (id) => this.cityView.objectOf(id), at, facing)
+    this.walk.still = this.settings.values.reduceMotion
+    this.walk.resize(this.container.clientWidth, this.container.clientHeight)
+    this.container.classList.add('walk-mode')
+    this.labelRenderer.domElement.hidden = true
+    this.walkControls.show(this.walk.input)
+  }
+
+  // Back to the town view, looking at where you stopped.
+  private endWalk() {
+    if (!this.walk) return
+    this.controls.centerOn(this.walk.feet)
+    this.walk.dispose()
+    this.walk = null
+    this.walkControls.hide()
+    this.container.classList.remove('walk-mode')
+    this.labelRenderer.domElement.hidden = false
   }
 
   // Photo mode: the town alone on screen, to take a picture of it. The bars,
@@ -1231,7 +1327,7 @@ export class Game {
   }
 
   private enterPhotoMode(builder: Builder) {
-    if (this.photoMode || this.visit) return
+    if (this.photoMode || this.visit || this.walk) return
     this.photoMode = true
     Sheet.closeCurrent()
     builder.setMode({ kind: 'select' }) // no building half-placed in the shot
@@ -1440,6 +1536,7 @@ export class Game {
     this.post?.setSize(w, h, this.renderer.getPixelRatio())
     this.labelRenderer.setSize(w, h)
     this.visit?.resize(w, h)
+    this.walk?.resize(w, h)
   }
 }
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { glowTexture } from './lampGlow'
+import { pointSize } from './view'
 
 // Vehicles' lights after dark: two warm headlights with a pool of light on
 // the road ahead, and two red taillights.
@@ -78,8 +79,8 @@ export class VehicleLights {
     const points = new THREE.Points(geometry, material)
     // Points are measured in pixels: grow them with the zoom, so a lamp keeps
     // its size next to its car.
-    points.onBeforeRender = (_renderer, _scene, camera) => {
-      material.size = size * ((camera as THREE.OrthographicCamera).zoom ?? 1)
+    points.onBeforeRender = (renderer, _scene, camera) => {
+      material.size = pointSize(renderer, camera, size, 0.5) // (half size up close, walking)
     }
     return points
   }

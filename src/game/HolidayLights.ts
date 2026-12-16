@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { City, PlacedBuilding } from './City'
 import { glowTexture } from './lampGlow'
+import { pointSize } from './view'
 
 // Holiday lights: strings of colored bulbs along the roofs of homes and
 // shops, in the holidays (holiday.ts says when). By day they're small
@@ -34,6 +35,8 @@ const LIFT = 0.025
 // Sizes on screen, in pixels at the closest zoom (1), like the lamps' halos.
 const BULB_SIZE = 3.5
 const HALO_SIZE = 8
+// Up close, walking about (WalkMode.ts), they're smaller: real bulbs.
+const WALKING_SIZE = 0.22
 // One twinkle (the two sets of glows swapping), in seconds.
 const TWINKLE_SECONDS = 1.6
 
@@ -214,8 +217,8 @@ export class HolidayLights {
     const points = new THREE.Points(new THREE.BufferGeometry(), material)
     // Points are measured in pixels, so grow them with the zoom just before
     // drawing: then they keep the same size in the world as you zoom.
-    points.onBeforeRender = (_renderer, _scene, camera) => {
-      material.size = size * ((camera as THREE.OrthographicCamera).zoom ?? 1)
+    points.onBeforeRender = (renderer, _scene, camera) => {
+      material.size = pointSize(renderer, camera, size, WALKING_SIZE)
     }
     // Their bounds would be worked out once; they're everywhere, so draw them always.
     points.frustumCulled = false
