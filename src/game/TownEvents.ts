@@ -28,6 +28,9 @@ interface Period {
   goals: Goal[] // fixed when it began
   claimed: number[] // goals whose reward was claimed
   bonus: boolean // the festival prize, or the week's bonus, was claimed
+  // The festival decorations already given (building type ids). Missing in
+  // saves from before goals came with decorations (giveMissing).
+  given?: string[]
 }
 
 export interface TownEventsSave {
@@ -83,6 +86,7 @@ export class TownEvents {
       this.announced = new Set(this.doneGoals())
       this.events.emit({ kind: 'changed' })
     }
+    this.giveMissing()
   }
 
   // ---- Reading
@@ -138,6 +142,10 @@ export class TownEvents {
     if (!period || period.claimed.includes(index) || !this.isDone(which, index)) return false
     period.claimed.push(index)
     const where = which === 'festival' ? this.currentFestival().name : 'Weekly challenge'
+    // Some festivals give a decoration with each goal, too. (Before the
+    // coins and XP: see give().)
+    const extra = which === 'festival' ? this.currentFestival().goalPrizes?.[index] : undefined
+    if (extra) this.give(period, [extra])
     this.pay(this.rewardFor(which), `${where}: ${period.goals[index].label}`)
     this.events.emit({ kind: 'changed' })
     return true
@@ -149,9 +157,8 @@ export class TownEvents {
     if (!period || !this.bonusReady(which)) return false
     period.bonus = true
     if (which === 'festival') {
-      const type = BUILDINGS_BY_ID.get(this.currentFestival().prize)!
-      this.city.gift(type)
-      this.events.emit({ kind: 'prize', name: type.name })
+      const festival = this.currentFestival()
+      this.give(period, [festival.prize, ...(festival.morePrizes ?? [])])
     } else {
       this.pay(weekBonus(this.player.level), 'Weekly challenges: all three done')
     }
@@ -211,6 +218,41 @@ export class TownEvents {
         this.events.emit({ kind: 'goalDone', label: goal.label, where: which === 'festival' ? this.currentFestival().name : 'Weekly challenge' })
       })
     }
+  }
+
+  // Festival decorations into the player's Inventory, remembered so each is
+  // only ever given once. They're all written down before any is handed
+  // over: handing one over can set off other checks (the XP it brings can
+  // level you up, and a level-up checks for missing decorations), and those
+  // must see it as given already.
+  private give(period: Period, ids: string[]) {
+    period.given = [...(period.given ?? []), ...ids]
+    for (const id of ids) {
+      const type = BUILDINGS_BY_ID.get(id)
+      if (!type) continue
+      this.city.gift(type)
+      this.events.emit({ kind: 'prize', name: type.name })
+    }
+  }
+
+  // Decorations a player has earned but not received. That happens when a
+  // festival gains new decorations while it's already running: a goal claimed
+  // before its decoration existed, or the prize claimed before the skating
+  // rink came with it. They arrive the next time the game checks (refresh).
+  // The main prize isn't checked here: saves from before `given` existed
+  // never wrote it down, though they did give it.
+  private giveMissing() {
+    const period = this.festivalPeriod
+    if (!period || !this.festival()) return
+    const festival = this.currentFestival()
+    const given = new Set(period.given ?? [])
+    const owed = [
+      ...period.claimed.map((i) => festival.goalPrizes?.[i]),
+      ...(period.bonus ? festival.morePrizes ?? [] : []),
+    ].filter((id): id is string => !!id && !given.has(id))
+    if (!owed.length) return
+    this.give(period, owed)
+    this.events.emit({ kind: 'changed' })
   }
 
   private pay(reward: Reward, reason: string) {

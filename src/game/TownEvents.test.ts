@@ -104,4 +104,42 @@ describe('Town events', () => {
     state.townEvents.refresh(OCT)
     expect(state.townEvents.festival(OCT)).toBeNull()
   })
+
+  it('give a winter decoration with each Winter Lights goal, and the rink with the fir', () => {
+    const DEC = new Date(2026, 11, 16, 12).getTime()
+    vi.setSystemTime(DEC)
+    const { state } = town()
+    state.townEvents.refresh(DEC)
+    const period = state.townEvents.festival(DEC)!.period
+    for (const g of period.goals) period.start[g.stat] = -g.count
+    const stored = () => [...state.city.storedBuildings()].map((s) => s.type.id).sort()
+    state.townEvents.claim('festival', 0)
+    expect(stored()).toEqual([FESTIVALS.winter.goalPrizes![0]])
+    state.townEvents.claim('festival', 1)
+    state.townEvents.claim('festival', 2)
+    state.townEvents.claimBonus('festival')
+    expect(stored()).toEqual(['festive-fir', 'gift-pile', 'light-arch', 'skating-rink', 'snowman'])
+    // Checking again gives nothing more.
+    state.townEvents.refresh(DEC)
+    expect(stored()).toHaveLength(5)
+    for (const id of stored()) expect(PRIZE_TYPES.some((p) => p.id === id)).toBe(true)
+  })
+
+  it('give the new winter decorations to a town that claimed its goals before they existed', () => {
+    const DEC = new Date(2026, 11, 16, 12).getTime()
+    vi.setSystemTime(DEC)
+    const { state } = town()
+    state.townEvents.refresh(DEC)
+    // A save from this morning: two goals and the prize claimed, nothing written down as given.
+    const save = state.townEvents.toSave()
+    save.festival = { ...save.festival!, claimed: [0, 2], bonus: true }
+    delete save.festival.given
+    state.townEvents.load(save)
+    state.townEvents.refresh(DEC)
+    const stored = [...state.city.storedBuildings()].map((s) => s.type.id).sort()
+    // The fir was given back then, so only what's new comes now.
+    expect(stored).toEqual(['light-arch', 'skating-rink', 'snowman'])
+    state.townEvents.refresh(DEC)
+    expect([...state.city.storedBuildings()]).toHaveLength(3)
+  })
 })

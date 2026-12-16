@@ -2042,7 +2042,9 @@ function orchard(id: string, name: string, cost: number, unlockLevel: number, se
 // season. Not in BUILDING_TYPES, so the build menu never sells them; their
 // cost is what they're worth (taxable as a prize, and their value for
 // depreciation). They brighten the neighborhood and draw a few visitors.
-const prize = (id: string, name: string, festival: string, size: { x: number; z: number }, placeholder: BuildingType['placeholder']): BuildingType => ({
+// (`more` changes any of these for one prize: the skating rink is bigger,
+// worth more and draws more visitors.)
+const prize = (id: string, name: string, festival: string, size: { x: number; z: number }, placeholder: BuildingType['placeholder'], more: Partial<BuildingType> = {}): BuildingType => ({
   id,
   name,
   category: 'decoration',
@@ -2054,6 +2056,7 @@ const prize = (id: string, name: string, festival: string, size: { x: number; z:
   prize: festival,
   model: kit(id),
   placeholder,
+  ...more,
 })
 
 export const PRIZE_TYPES: BuildingType[] = [
@@ -2061,6 +2064,15 @@ export const PRIZE_TYPES: BuildingType[] = [
   prize('ice-cream-cart', 'Ice Cream Cart', 'Summer Fair', { x: 1, z: 1 }, { shape: 'cart', color: '#7fd1e8', accent: '#f6a6c1', height: 0.8 }),
   prize('pumpkin-patch', 'Pumpkin Patch', 'Harvest Fair', { x: 2, z: 1 }, { shape: 'pumpkins', color: '#7a5233', accent: '#f08a24', height: 0.8 }),
   prize('festive-fir', 'Festive Fir', 'Winter Lights', { x: 1, z: 1 }, { shape: 'fir', color: '#2e7d4f', accent: '#ffd23f', height: 1.5 }),
+  // Winter Lights also gives one of these with each goal, and the rink with the fir (eventData.ts).
+  prize('snowman', 'Snowman', 'Winter Lights', { x: 1, z: 1 }, { shape: 'statue', color: '#f6f7fb', accent: '#ff7e44', height: 0.8 }),
+  prize('gift-pile', 'Pile of Presents', 'Winter Lights', { x: 1, z: 1 }, { shape: 'pumpkins', color: '#cf534f', accent: '#ffd23f', height: 0.4 }),
+  prize('light-arch', 'Arch of Lights', 'Winter Lights', { x: 2, z: 1 }, { shape: 'arch', color: '#2f8a44', accent: '#ffd23f', height: 1.1 }),
+  prize('skating-rink', 'Skating Rink', 'Winter Lights', { x: 2, z: 2 }, { shape: 'park', color: '#d0e8ff', accent: '#cf534f', height: 0.2 }, {
+    cost: 600,
+    amenity: { bonus: 0.08, radius: 3 },
+    visitors: 12,
+  }),
 ]
 
 // A road bridge over the railway (bridges.ts): one tile that's both road and

@@ -1,4 +1,5 @@
 import { Emitter } from './events'
+import { isHolidayChoice, type HolidayChoice } from './holiday'
 import { isSeasonChoice, type SeasonChoice } from './seasons'
 
 // Player preferences, saved with the town. Each one is applied by whatever
@@ -22,6 +23,7 @@ export interface Settings {
   tiltShift: boolean // the "miniature" look: the top and bottom of the screen softly blurred (tiltShift.ts)
   timeOfDay: TimeChoice // the light and sky: following the player's clock, or held (timeOfDay.ts)
   season: SeasonChoice // the season: following the player's calendar, or held (seasons.ts)
+  holidayLights: HolidayChoice // lights on the roofs and the sleigh: in the holidays, always or never (holiday.ts)
   soundVolume: number // 0 (muted) to 1
   admin: AdminSettings
 }
@@ -81,6 +83,20 @@ export const SEASON_NOTES: Record<SeasonChoice, string> = {
   winter: 'Snow on the ground and trees, and snow showers, all year.',
 }
 
+// Holiday lights (holiday.ts): with the calendar, all year, or never.
+export const HOLIDAY_LABELS: Record<HolidayChoice, string> = {
+  auto: 'In the holidays (recommended)',
+  always: 'All year',
+  off: 'Off',
+}
+
+// What each choice does, shown under the drop-down.
+export const HOLIDAY_NOTES: Record<HolidayChoice, string> = {
+  auto: 'From 1 December to 6 January, homes and shops wear colored lights that glow after dark, and a sleigh visits instead of the UFO.',
+  always: 'Colored lights on the homes and shops, and the sleigh instead of the UFO, all year round.',
+  off: 'No lights on the roofs, and the UFO keeps visiting in the holidays.',
+}
+
 // Admin tools (cheats), off unless turned on in Settings.
 export interface AdminSettings {
   enabled: boolean // show the 🛠️ button
@@ -111,6 +127,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tiltShift: false,
   timeOfDay: 'clock',
   season: 'calendar',
+  holidayLights: 'auto',
   soundVolume: 0.6,
   admin: { enabled: false, freeBuild: false, infiniteEnergy: false, instantTimers: false, infiniteCoins: false, calendarSpeed: 1 },
 }
@@ -150,8 +167,10 @@ export class SettingsStore {
     const { snowMode, ...rest } = saved as Partial<Settings> & { snowMode?: unknown }
     // A season that isn't one of the choices (a damaged save) follows the calendar.
     const season = isSeasonChoice(rest.season) ? rest.season : snowMode === true ? 'winter' : 'calendar'
+    // So does a holiday choice that isn't one (a save from before them, or a damaged one).
+    const holidayLights = isHolidayChoice(rest.holidayLights) ? rest.holidayLights : 'auto'
     // Unknown or missing keys fall back to the defaults, so old saves and new settings both work.
-    this.values = { ...DEFAULT_SETTINGS, ...rest, season, admin: { ...DEFAULT_SETTINGS.admin, ...saved.admin } }
+    this.values = { ...DEFAULT_SETTINGS, ...rest, season, holidayLights, admin: { ...DEFAULT_SETTINGS.admin, ...saved.admin } }
     this.events.emit(this.values)
   }
 }

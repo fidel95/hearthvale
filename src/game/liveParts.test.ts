@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BUILDING_TYPES, BUILDINGS_BY_ID } from './buildings'
+import { BUILDING_TYPES, BUILDINGS_BY_ID, PRIZE_TYPES } from './buildings'
 import { Kit } from './kit'
 import { KIT_MODELS, LILY_PAD_RADIUS, LILY_PADS, POND_WATER, pondShore } from './kitModels'
 import {
@@ -43,7 +43,7 @@ function model(name: string): THREE.Group {
 
 describe('which buildings move', () => {
   it('only models that buildings use have moving parts', () => {
-    for (const url of LIVE_MODELS) expect(BUILDING_TYPES.some((t) => t.model === url), url).toBe(true)
+    for (const url of LIVE_MODELS) expect([...BUILDING_TYPES, ...PRIZE_TYPES].some((t) => t.model === url), url).toBe(true)
   })
 
   it('every other model has none, and nor does a new look from the Design Studio', () => {

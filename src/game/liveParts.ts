@@ -43,6 +43,10 @@ export const FOUNTAIN = {
   upper: { rim: 0.17, top: 0.79, r: 0.14, water: 0.797 },
 }
 
+// The Skating Rink's ice: how wide (x) and deep (z) it is, the height of
+// its surface, and how far toward the front its middle is.
+export const SKATING_ICE = { w: 1.46, d: 1.2, y: 0.05, z: 0.1 }
+
 // ---- Which buildings have them
 
 const BUILDERS: Record<string, () => THREE.Object3D> = {
@@ -50,6 +54,7 @@ const BUILDERS: Record<string, () => THREE.Object3D> = {
   'kit:lighthouse': lighthouseBeam,
   'kit:pond': ducks,
   'kit:fountain': fountainWater,
+  'kit:skating-rink': skaters,
 }
 
 // The models (their addresses) that have moving parts.
@@ -457,4 +462,68 @@ function ripples(inner: number, outer: number, y: number): THREE.BufferGeometry 
   g.rotateX(-Math.PI / 2) // lying flat, facing up
   g.translate(0, y, 0)
   return g
+}
+
+// ---- The Skating Rink's skaters
+
+// How many go round, and how long one lap takes (seconds), more or less.
+const SKATERS = 5
+const LAP_SECONDS = 14
+
+// Skaters in winter coats and hats: one model per coat color, built the
+// first time a rink is, and shared by every rink.
+let skaterModels: THREE.Object3D[] | null = null
+
+function skaterModel(coat: Paint, hat: Paint): THREE.Object3D {
+  const k = new Kit()
+  // Skates, legs, a coat, a scarf, a head and a bobble hat. About as tall as
+  // the people walking about town. The skater faces +x, the way it glides.
+  for (const s of [-1, 1]) {
+    k.box(0.05, 0.008, 0.016, 0.005, 0, s * 0.018, 'steel', { bevel: 0 })
+    k.box(0.035, 0.025, 0.02, 0, 0.008, s * 0.018, 'black', { bevel: 0 })
+    k.box(0.02, 0.06, 0.02, 0, 0.03, s * 0.018, 'navy', { bevel: 0 })
+  }
+  k.cyl(0.035, 0.08, 0, 0.09, 0, coat, { seg: 8, rTop: 0.028 })
+  k.ring(0.026, 0.008, 0, 0.17, 0, 'red', 'y', { seg: 10 })
+  k.ball(0.028, 0, 0.2, 0, 'peach', { seg: 10 })
+  k.cyl(0.03, 0.025, 0, 0.215, 0, hat, { seg: 10, rTop: 0.012 })
+  k.ball(0.011, 0, 0.245, 0, 'white', { seg: 6 })
+  return k.build()
+}
+
+function skaters(): THREE.Object3D {
+  skaterModels ??= ([
+    ['red', 'white'],
+    ['blue', 'sunny'],
+    ['green', 'red'],
+    ['purple', 'aqua'],
+    ['orange', 'blue'],
+  ] as [Paint, Paint][]).map(([coat, hat]) => skaterModel(coat, hat))
+  const group = new THREE.Group()
+  group.name = 'skaters'
+  const { w, d, y, z } = SKATING_ICE
+  // Each goes round its own oval (some nearer the boards than others), at
+  // its own speed, starting at its own place round it.
+  const rink = Array.from({ length: SKATERS }, (_, i) => {
+    const skater = skaterModels![i % skaterModels!.length].clone()
+    group.add(skater)
+    const inset = 0.12 + (i % 3) * 0.1
+    return { skater, rx: w / 2 - inset, rz: d / 2 - inset, speed: (Math.PI * 2) / (LAP_SECONDS * (0.85 + (i % 4) * 0.1)), start: (i / SKATERS) * Math.PI * 2 }
+  })
+  const skate = (seconds: number) => {
+    for (const r of rink) {
+      // Round the oval, counterclockwise seen from above.
+      const a = r.start + seconds * r.speed
+      r.skater.position.set(Math.cos(a) * r.rx, y, z - Math.sin(a) * r.rz)
+      // Facing the way it's going: the direction the oval runs at this point.
+      r.skater.rotation.y = Math.atan2(Math.cos(a) * r.rz, -Math.sin(a) * r.rx)
+      // Leaning into the turn, and swaying from one skate to the other.
+      r.skater.rotation.x = 0.12 + Math.sin(seconds * 3 + r.start) * 0.05
+    }
+  }
+  skate(0)
+  group.userData.animate = (seconds: number) => {
+    if (!isStill()) skate(seconds) // (with Reduce motion they stand where they are)
+  }
+  return group
 }

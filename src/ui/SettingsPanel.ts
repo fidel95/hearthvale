@@ -13,7 +13,8 @@ import {
 } from '../game/save'
 import type { Backup, KeptWhy, SaveVault } from '../game/saveVault'
 import { SaveSystem } from '../game/SaveSystem'
-import { GRAPHICS_LABELS, GRAPHICS_NOTES, SEASON_LABELS, SEASON_NOTES, SETTING_LABELS, TIME_LABELS, TIME_NOTES, type GraphicsChoice, type SettingsStore, type SwitchSetting, type TimeChoice } from '../game/settings'
+import { GRAPHICS_LABELS, GRAPHICS_NOTES, HOLIDAY_LABELS, HOLIDAY_NOTES, SEASON_LABELS, SEASON_NOTES, SETTING_LABELS, TIME_LABELS, TIME_NOTES, type GraphicsChoice, type SettingsStore, type SwitchSetting, type TimeChoice } from '../game/settings'
+import type { HolidayChoice } from '../game/holiday'
 import type { SeasonChoice } from '../game/seasons'
 import { CREDITS } from './credits'
 import { el } from './dom'
@@ -167,6 +168,24 @@ export class SettingsPanel {
     })
     seasonRow.append(el('span', '', '🍂 Season'), season)
     sheet.body.append(seasonRow, seasonNote)
+
+    // Holiday lights (holiday.ts): with the calendar, all year, or off.
+    // The same kind of drop-down again.
+    const holidayRow = el('label', 'setting-row')
+    const holiday = el('select', '')
+    for (const [value, label] of Object.entries(HOLIDAY_LABELS)) {
+      const option = el('option', '', label)
+      option.value = value
+      holiday.append(option)
+    }
+    const holidayNote = el('p', 'muted setting-note', '')
+    holiday.addEventListener('change', () => this.settings.set('holidayLights', holiday.value as HolidayChoice))
+    this.settings.onChange((s) => {
+      holiday.value = s.holidayLights
+      holidayNote.textContent = HOLIDAY_NOTES[s.holidayLights]
+    })
+    holidayRow.append(el('span', '', '🎄 Holiday lights'), holiday)
+    sheet.body.append(holidayRow, holidayNote)
 
     // Admin tools: cheats, behind a switch so nobody turns them on by accident.
     const adminRow = el('label', 'setting-row')

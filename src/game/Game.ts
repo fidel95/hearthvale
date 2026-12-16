@@ -68,6 +68,8 @@ import { ArmyView } from './ArmyView'
 import { AnimalView } from './AnimalView'
 import { WildlifeView } from './WildlifeView'
 import { SkyView, ufoGift } from './SkyView'
+import { HolidayLights } from './HolidayLights'
+import { holidayOn } from './holiday'
 import { AmbientView } from './AmbientView'
 import { RoadNetworkView } from './RoadNetworkView'
 import { EffectsView } from './EffectsView'
@@ -178,6 +180,7 @@ export class Game {
   private animalView: AnimalView
   private wildlifeView: WildlifeView
   private skyView: SkyView
+  private holidayLights: HolidayLights
   private effects: EffectsView
   private ambientView: AmbientView
   private roadNetworks: RoadNetworkView
@@ -252,6 +255,9 @@ export class Game {
     this.portView = new PortView(this.scene, this.city, this.docks)
     this.harborView = new HarborView(this.scene, this.city)
     this.cityView = new CityView(this.scene, this.city)
+    // Strings of lights on the roofs in the holidays (HolidayLights.ts).
+    this.holidayLights = new HolidayLights(this.scene, this.city, (id) => this.cityView.objectOf(id))
+    this.cityView.onModelChanged = (id) => this.holidayLights.modelChanged(id)
     this.peopleView = new PeopleView(this.scene, this.city)
     this.peopleView.visitors = () => this.state.tourism.report().visitors
     this.roadView = new RoadView(this.scene, this.city)
@@ -431,6 +437,7 @@ export class Game {
       document.body.classList.toggle('reduce-motion', s.reduceMotion)
       this.cityView.popIn = this.loaded && !s.reduceMotion
       this.hud.setInstant(s.reduceMotion) // numbers change at once instead of rolling
+      this.holidayLights.still = s.reduceMotion // the lights glow, but don't twinkle
       setStill(s.reduceMotion) // ducks and fountains hold still, clocks don't tick, no lighthouse beam
       // Admin tools (only while they're switched on).
       const admin = s.admin.enabled ? s.admin : null
@@ -599,6 +606,7 @@ export class Game {
     setWindowGlow(look.glow)
     setClockHour(this.timeOfDay.hour) // the Clock Tower shows the hour the sky does (liveParts.ts)
     this.roadView.setGlow(look.glow)
+    this.holidayLights.setGlow(look.glow)
     this.trafficView.setGlow(look.glow)
     this.visit?.setLook(look)
     // The sun keeps to the viewer's left, wherever the camera has moved or turned.
@@ -611,6 +619,7 @@ export class Game {
     const life = step * PACE
     this.lifeTime += life
     this.cityView.update(now, this.lifeTime)
+    this.holidayLights.update(step)
     this.contextMenu.update(now)
     this.buildingPanel.update(now)
     this.roadView.update()
@@ -892,12 +901,14 @@ export class Game {
     })
     this.player.onChange((e) => e.kind === 'levelUp' && this.sound.play('levelup'))
     // The UFO's visitors leave a gift for whoever taps their ship.
-    this.skyView.onUfoTapped = () => {
+    // In the holidays a sleigh comes instead (holiday.ts), with the same gift.
+    this.skyView.onUfoTapped = (visitor) => {
       const gift = ufoGift(this.player.level)
-      this.city.economy.award(gift.coins, 'A gift from the UFO')
+      const sleigh = visitor === 'sleigh'
+      this.city.economy.award(gift.coins, sleigh ? 'A present from the sleigh' : 'A gift from the UFO')
       this.player.grantXp(gift.xp)
-      this.sound.play('ufo')
-      this.hud.toast(`🛸 The visitors left a gift: +${gift.coins} coins, +${gift.xp} XP!`)
+      this.sound.play(sleigh ? 'fanfare' : 'ufo')
+      this.hud.toast(sleigh ? `🎁 The sleigh left a present: +${gift.coins} coins, +${gift.xp} XP!` : `🛸 The visitors left a gift: +${gift.coins} coins, +${gift.xp} XP!`)
     }
     const notice = builder.onNotice
     builder.onNotice = (message) => {
@@ -1147,6 +1158,10 @@ export class Game {
     this.weather.setSeason(season)
     this.landView.setSeason(yearPosition(choice, now))
     this.hud.setSeason(season, choice === 'calendar')
+    // The holidays (holiday.ts): lights on the roofs, and a sleigh in the sky instead of the UFO.
+    const holidays = holidayOn(this.settings.values.holidayLights, now)
+    this.holidayLights.setOn(holidays)
+    this.skyView.holidays = holidays
     if (season === this.shownSeason) return
     this.shownSeason = season
     // Umbrellas are for rain, not snow; snow empties the beach as rain does.

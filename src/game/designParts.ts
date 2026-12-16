@@ -83,6 +83,10 @@ export const READY_MADE: [id: string, label: string][] = [
   ['ice-cream-cart', 'Ice cream cart'],
   ['pumpkin-patch', 'Pumpkin patch'],
   ['festive-fir', 'Festive fir'],
+  ['snowman', 'Snowman'],
+  ['gift-pile', 'Pile of presents'],
+  ['light-arch', 'Arch of lights'],
+  ['skating-rink', 'Skating rink'],
 ]
 
 // A sign board facing +z: a frame, a board, and pretend lettering.

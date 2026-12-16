@@ -1,5 +1,5 @@
 import type { Kit, Paint } from './kit'
-import { CLOCK_FACE, FOUNTAIN, LIGHTHOUSE_LAMP } from './liveParts'
+import { CLOCK_FACE, FOUNTAIN, LIGHTHOUSE_LAMP, SKATING_ICE } from './liveParts'
 import { ARMY_BASE, BEACH, SKI_LIFT, SKI_SLOPE, slopeHeight } from './models'
 import { HARBOR_MODELS } from './harborModels'
 
@@ -1571,6 +1571,126 @@ function festiveFir(k: Kit) {
   }
 }
 
+// ---- More Winter Lights decorations (one with each goal: eventData.ts)
+
+// A snowman in a top hat and scarf, on a patch of snow.
+function snowman(k: Kit) {
+  k.cyl(0.4, 0.03, 0, 0, 0, 'snow', { seg: 20 })
+  // Three snowballs, each a little smaller and squashed a little where it sits.
+  k.ball(0.24, 0, 0.22, 0, 'snow', { sy: 0.92 })
+  k.ball(0.18, 0, 0.55, 0, 'snow', { sy: 0.92 })
+  k.ball(0.13, 0, 0.8, 0, 'snow')
+  // Coal eyes and buttons, a carrot nose (a cone pointing out of the face, +z).
+  for (const s of [-1, 1]) k.ball(0.018, s * 0.045, 0.84, 0.115, 'black')
+  for (const y of [0.5, 0.58, 0.66]) k.ball(0.02, 0, y, 0.17, 'black')
+  k.rod(0.025, 0.12, 0, 0.8, 0.12, 'orange', 'z', { seg: 8, rEnd: 0 })
+  // A red scarf with a tail hanging down, and a top hat.
+  k.ring(0.12, 0.03, 0, 0.69, 0, 'red', 'y', { seg: 16 })
+  k.box(0.06, 0.16, 0.03, 0.07, 0.55, 0.13, 'red', { bevel: 0.008, ry: 0.3 })
+  k.cyl(0.14, 0.02, 0, 0.91, 0, 'black', { seg: 16 })
+  k.cyl(0.09, 0.15, 0, 0.92, 0, 'black', { seg: 16 })
+  k.cyl(0.092, 0.03, 0, 0.94, 0, 'red', { seg: 16 })
+  // Twig arms.
+  for (const s of [-1, 1]) k.strut([s * 0.15, 0.58, 0], [s * 0.36, 0.72, 0.02], 0.012, 'wooddark', { seg: 5 })
+}
+
+// A heap of wrapped presents, each tied up with ribbon, on the snow.
+function giftPile(k: Kit) {
+  k.cyl(0.42, 0.03, 0, 0, 0, 'snow', { seg: 20 })
+  const gifts: [x: number, z: number, w: number, h: number, box: Paint, ribbon: Paint, turn: number][] = [
+    [-0.12, -0.08, 0.3, 0.24, 'red', 'sunny', 0.2],
+    [0.18, -0.1, 0.22, 0.3, 'blue', 'white', -0.3],
+    [0.05, 0.2, 0.24, 0.18, 'green', 'red', 0.6],
+    [-0.24, 0.2, 0.16, 0.16, 'purple', 'sunny', -0.1],
+    [0.28, 0.2, 0.14, 0.12, 'sunny', 'red', 0.4],
+  ]
+  const present = (x: number, y: number, z: number, w: number, h: number, box: Paint, ribbon: Paint, turn: number) => {
+    k.box(w, h, w, x, y, z, box, { bevel: 0.01, ry: turn })
+    // Two ribbons crossing over the top, and a bow.
+    k.box(w + 0.006, h + 0.006, 0.03, x, y, z, ribbon, { bevel: 0, ry: turn })
+    k.box(0.03, h + 0.006, w + 0.006, x, y, z, ribbon, { bevel: 0, ry: turn })
+    for (const s of [-1, 1]) k.ball(0.035, x + s * 0.03, y + h + 0.02, z, ribbon, { sy: 0.6 })
+  }
+  for (const [x, z, w, h, box, ribbon, turn] of gifts) present(x, 0.03, z, w, h, box, ribbon, turn)
+  // One more balanced on top of the big red one.
+  present(-0.12, 0.27, -0.08, 0.16, 0.14, 'white', 'red', 0.9)
+}
+
+// An arch wound with greenery and lights, a star at the top.
+function lightArch(k: Kit) {
+  k.box(1.9, 0.012, 0.5, 0, 0, 0, 'snow', { bevel: 0 })
+  k.box(0.5, 0.014, 0.5, 0, 0.01, 0, 'path', { bevel: 0 })
+  for (const s of [-1, 1]) {
+    k.box(0.1, 0.75, 0.1, s * 0.62, 0, 0, 'foliagedark', { bevel: 0.012 })
+    k.box(0.14, 0.05, 0.14, s * 0.62, 0, 0, 'stone', { bevel: 0.01 })
+    k.pine(s * 0.82, 0.05, 0.45, { snow: true })
+  }
+  k.ring(0.62, 0.06, 0, 0.75, 0, 'foliagedark', 'z', { arc: Math.PI, seg: 20 })
+  // Lights all the way round, in the same colors as the ones on the roofs
+  // (HolidayLights.ts), and a gold star at the top.
+  const bulbs: Paint[] = ['red', 'sunny', 'aqua', 'lime', 'violet']
+  for (let i = 0; i <= 18; i++) {
+    const a = (i / 18) * Math.PI
+    k.ball(0.03, Math.cos(a) * 0.62, 0.75 + Math.sin(a) * 0.62, 0.06, bulbs[i % bulbs.length], { finish: 'glow' })
+  }
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 6; i++) k.ball(0.028, s * 0.62 + (i % 2 ? 0.06 : -0.06), 0.1 + i * 0.12, 0.06, bulbs[(i + 2) % bulbs.length], { finish: 'glow' })
+  }
+  k.cyl(0.13, 0.05, 0, 1.4, 0.02, 'gold', { seg: 5, rTop: 0, finish: 'glow' })
+  k.cyl(0.13, 0.05, 0, 1.4, 0.02, 'gold', { seg: 5, rTop: 0, finish: 'glow', ry: Math.PI })
+  // A red bow where the arch meets each post.
+  for (const s of [-1, 1]) for (const d of [-1, 1]) k.ball(0.05, s * 0.62 + d * 0.04, 0.76, 0.07, 'red', { sy: 0.6 })
+}
+
+// The skating rink: ice (a rounded rectangle, SKATING_ICE in liveParts.ts,
+// where the skaters go round on it), low boards and lights strung overhead.
+function skatingRink(k: Kit) {
+  k.ground(1.95, 1.95, 'snow', 0.03)
+  const { w, d, y, z } = SKATING_ICE
+  // A rounded rectangle, as points round its edge (corner radius r).
+  const r = 0.2
+  const outline: [number, number][] = []
+  for (const [cx, cz, start] of [[w / 2 - r, d / 2 - r, 0], [-w / 2 + r, d / 2 - r, 0.5], [-w / 2 + r, -d / 2 + r, 1], [w / 2 - r, -d / 2 + r, 1.5]] as const) {
+    for (let i = 0; i <= 5; i++) {
+      const a = (start + i / 10) * Math.PI
+      outline.push([cx + Math.cos(a) * r, z + cz + Math.sin(a) * r])
+    }
+  }
+  k.slab(outline, 0.03, y - 0.03, 'concrete')
+  k.slab(outline, y - 0.004, 0.004, '#e8f6ff', { finish: 'shiny' })
+  // The boards: white, with a red rail along the top, all the way round.
+  for (let i = 0; i < outline.length; i++) {
+    const [ax, az] = outline[i]
+    const [bx, bz] = outline[(i + 1) % outline.length]
+    k.strut([ax, y + 0.04, az], [bx, y + 0.04, bz], 0.035, 'white', { seg: 6 })
+    k.strut([ax, y + 0.08, az], [bx, y + 0.08, bz], 0.014, 'red', { seg: 5 })
+  }
+  // Lamp posts at the corners, with lights strung between them over the ice.
+  const posts: [number, number][] = [[-0.86, -0.72], [0.86, -0.72], [0.86, 0.9], [-0.86, 0.9]]
+  for (const [x, pz] of posts) {
+    k.cyl(0.02, 0.7, x, 0.03, pz, 'charcoal', { seg: 6 })
+    k.ball(0.045, x, 0.75, pz, 'light', { finish: 'glow' })
+  }
+  const bulbs: Paint[] = ['red', 'sunny', 'aqua', 'lime', 'violet']
+  for (let p = 0; p < posts.length; p++) {
+    const [ax, az] = posts[p]
+    const [bx, bz] = posts[(p + 1) % posts.length]
+    for (let i = 1; i < 9; i++) {
+      const t = i / 9
+      // Hanging a little lower in the middle, as a string of lights does.
+      k.ball(0.022, ax + (bx - ax) * t, 0.7 - Math.sin(t * Math.PI) * 0.1, az + (bz - az) * t, bulbs[(i + p) % bulbs.length], { finish: 'glow' })
+    }
+  }
+  // A little hut selling hot chocolate at the back, and snowy pines.
+  k.box(0.36, 0.26, 0.2, 0.5, 0.03, -0.82, 'wood', { bevel: 0.01 })
+  k.gableRoof(0.36, 0.2, 0.1, 0.5, 0.29, -0.82, 'snow', 'wood', { overhang: 0.04 })
+  k.onFace('+z', -0.72, 0.5, 0.12, 0.24, 0.1, 0.02, 'butter', { finish: 'glow' })
+  k.awning('+z', -0.72, 0.5, 0.24, 0.3, ['red', 'white'], { depth: 0.08, stripes: 5 })
+  k.pine(-0.55, -0.84, 0.5, { snow: true })
+  k.pine(-0.8, 0.0, 0.4, { snow: true })
+  k.pine(0.82, 0.15, 0.45, { snow: true })
+}
+
 // ---- Highlands
 
 function mountainLodge(k: Kit) {
@@ -1651,6 +1771,10 @@ export const KIT_MODELS: Record<string, Builder> = {
   'ice-cream-cart': iceCreamCart,
   'pumpkin-patch': pumpkinPatch,
   'festive-fir': festiveFir,
+  snowman,
+  'gift-pile': giftPile,
+  'light-arch': lightArch,
+  'skating-rink': skatingRink,
   'mountain-lodge': mountainLodge,
   // The harbor district (harborModels.ts), and the ferry HarborView sails.
   ...HARBOR_MODELS,

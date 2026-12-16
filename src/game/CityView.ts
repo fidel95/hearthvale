@@ -64,6 +64,9 @@ export class CityView {
   // when it started, and its size then. They're out of the town already
   // (no taps, no shade, no smoke); only their look lingers a moment.
   private leaving: { obj: THREE.Object3D; start: number; scale: THREE.Vector3 }[] = []
+  // Called when a building's model loads, is replaced, goes, or is shown or
+  // hidden: for the holiday lights on its roof (HolidayLights.ts).
+  onModelChanged: ((id: number) => void) | null = null
 
   constructor(scene: THREE.Scene, city: City) {
     this.scene = scene
@@ -161,11 +164,17 @@ export class CityView {
     return this.chimneys.keys()
   }
 
+  // A building's 3D model, if it has one.
+  objectOf(id: number): THREE.Object3D | undefined {
+    return this.objects.get(id)
+  }
+
   // Used to hide a building while it's being carried during a move.
   setVisible(id: number, visible: boolean) {
     const obj = this.objects.get(id)
     if (obj) obj.visible = visible
     this.shadowsStale = true
+    this.onModelChanged?.(id)
   }
 
   isVisible(id: number): boolean {
@@ -256,7 +265,10 @@ export class CityView {
       obj.userData.ready.then(() => {
         this.bases.delete(b.id)
         this.shadowsStale = true
+        if (this.objects.get(b.id) === obj) this.onModelChanged?.(b.id)
       })
+    } else {
+      this.onModelChanged?.(b.id)
     }
     this.scene.add(obj)
     this.position(b)
@@ -368,6 +380,7 @@ export class CityView {
     this.tops.delete(id)
     this.bases.delete(id)
     this.removeCrop(id)
+    this.onModelChanged?.(id)
   }
 
   private removeCrop(id: number) {

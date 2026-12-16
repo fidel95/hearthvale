@@ -206,16 +206,20 @@ export class QuestsPanel {
   private renderEvents(): HTMLElement[] {
     if (!this.events.unlocked) return [el('p', 'muted', `Festivals and weekly challenges start at level ${EVENTS_UNLOCK_LEVEL}.`)]
     const parts: HTMLElement[] = []
-    const goals = (which: Which, list: Goal[], claimed: number[], card: HTMLElement) => {
+    // extras: a decoration that comes with each goal, by goal (festivals only, eventData.ts).
+    const goals = (which: Which, list: Goal[], claimed: number[], card: HTMLElement, extras: string[] = []) => {
       const reward = this.events.rewardFor(which)
       list.forEach((g, i) => {
+        const extra = extras[i] ? BUILDINGS_BY_ID.get(extras[i]) : undefined
+        const plus = extra ? ` + 🎁 ${extra.name}` : ''
         const p = this.events.progress(which, i)
         const done = p >= g.count
         const row = el('div', 'quest-task')
         row.append(el('span', done ? 'done' : '', `${done ? '✅' : '◻️'} ${g.label}`), el('span', 'muted', `${p.toLocaleString()}/${g.count.toLocaleString()}`))
         card.append(row, bar(p / g.count))
         if (claimed.includes(i)) card.append(el('p', 'muted event-claimed', 'Claimed ✓'))
-        else if (done) card.append(button(`Claim ${rewardText(reward)}`, () => this.events.claim(which, i)))
+        else if (done) card.append(button(`Claim ${rewardText(reward)}${plus}`, () => this.events.claim(which, i)))
+        else if (extra) card.append(el('p', 'muted event-claimed', `Comes with: 🎁 ${extra.name}`))
       })
     }
 
@@ -223,21 +227,25 @@ export class QuestsPanel {
     if (fest) {
       const { festival, period, endsAt } = fest
       const prize = BUILDINGS_BY_ID.get(festival.prize)!
+      // Its name, and the names of anything that comes with it ("Festive Fir and Skating Rink").
+      const prizeNames = [prize, ...(festival.morePrizes ?? []).map((id) => BUILDINGS_BY_ID.get(id)!)].map((b) => b.name).join(' and ')
       const card = el('section', 'quest event-card')
       card.append(el('strong', '', `${festival.icon} ${festival.name}`), el('p', 'muted', `${festival.intro} ${timeLeft(endsAt)}.`))
-      goals('festival', period.goals, period.claimed, card)
+      goals('festival', period.goals, period.claimed, card, festival.goalPrizes)
       const prizeRow = el('div', 'event-prize')
       const img = el('img', 'build-thumb')
       img.alt = ''
       thumbnail(prize).then((url) => (img.src = url))
       const text = el('div', '')
       text.append(
-        el('strong', '', `🏆 Prize: ${prize.name}`),
-        el('p', 'muted', period.bonus ? 'Won! Find it in your Inventory.' : 'Claim every goal to win it: only at this festival. It brightens the neighborhood and draws visitors.'),
+        el('strong', '', `🏆 Prize: ${prizeNames}`),
+        el('p', 'muted', festival.morePrizes?.length
+          ? period.bonus ? 'Won! Find them in your Inventory.' : 'Claim every goal to win them: only at this festival. They brighten the neighborhood and draw visitors.'
+          : period.bonus ? 'Won! Find it in your Inventory.' : 'Claim every goal to win it: only at this festival. It brightens the neighborhood and draws visitors.'),
       )
       prizeRow.append(img, text)
       card.append(prizeRow)
-      if (this.events.bonusReady('festival')) card.append(button(`🏆 Claim the ${prize.name}`, () => this.events.claimBonus('festival')))
+      if (this.events.bonusReady('festival')) card.append(button(`🏆 Claim the ${prizeNames}`, () => this.events.claimBonus('festival')))
       parts.push(card)
     }
 

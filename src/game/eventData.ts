@@ -30,6 +30,11 @@ export interface Festival {
   goals: Goal[]
   goalReward: Reward
   prize: string // the building type id of the decoration won by finishing every goal
+  // Decorations won along the way (building type ids): goalPrizes[i] comes
+  // with goal i's reward when it's claimed. Not every festival has them.
+  goalPrizes?: string[]
+  // More decorations that come with the prize, for finishing every goal.
+  morePrizes?: string[]
 }
 
 export const FESTIVALS: Record<FestivalId, Festival> = {
@@ -84,7 +89,16 @@ export const FESTIVALS: Record<FestivalId, Festival> = {
     ],
     goalReward: { coins: 150, xp: 20 },
     prize: 'festive-fir',
+    // The holiday decorations: one with each goal, and a skating rink
+    // (with skaters going round) beside the fir for finishing them all.
+    goalPrizes: ['snowman', 'gift-pile', 'light-arch'],
+    morePrizes: ['skating-rink'],
   },
+}
+
+// Every decoration a festival gives (its prize first), as building type ids.
+export function prizesOf(festival: Festival): string[] {
+  return [festival.prize, ...(festival.goalPrizes ?? []), ...(festival.morePrizes ?? [])]
 }
 
 // Which festival is on, from the real date (months 0-11): northern seasons,
