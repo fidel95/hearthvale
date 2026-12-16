@@ -422,6 +422,35 @@ out): 7 of 7 failed it.
 and 390 × 844, with no console errors. The pictures are drawn once, when
 the menu first opens; a road's scene is freed once drawn.
 
+## Sounds and town sounds — `src/ui/sound.test.ts`
+
+Tests run in Node, which has no Web Audio: the sounds' notes and the town
+sounds' mix are plain data and math, tested directly, and the Sound class
+plays into a pretend audio context that records each sound source started.
+
+| Plan item | How it's checked |
+|---|---|
+| New sounds | poof, pat, fanfare, gift, civic and ufo each exist, are short and audible, and no two sounds share notes; poof and pat are noise, the UFO's notes glide |
+| Chime | Quarter chime then the hour struck 1 to 12 times (1 pm once, midnight and noon 12); it strikes only as the hour passes in a small step, not on the first frame or in a time-lapse |
+| Day and night | Birds by day (some at golden hour, none at late dusk), crickets at night, the sea always |
+| Winter | Snowy winter (or snow lying in spring): no birds or crickets, wind on; fall fewer birds, spring nights fewer crickets |
+| Rain | Hushes birds and crickets |
+| Settings | `townSounds` on by default, with its row label |
+| Sound class | Plays each note (noise as noise); a burst of the same sound plays once; muted plays nothing; the chime is off with town sounds off |
+
+Each test was also run against a deliberate mistake (snow cover ignored, rain
+not hushing, no wind, midnight striking 0, time-lapse chiming, burst played
+over, chime ignoring the switch, noise played as a tone, poof not noise,
+birds at dusk, switch off by default): 11 of 11 failed it.
+
+**In the browser:** each sound rendered through the real Sound class into
+Chromium's offline audio and measured (peak on the master output): the old
+effects 0.07–0.09, poof 0.12, pat 0.10, fanfare 0.11, gift 0.10, civic 0.11,
+UFO 0.09; the chime 0.04, a bird 0.01, a cricket 0.006, the sea 0.015 (town
+sounds stay well under the effects); muted and switched off, 0. The Settings
+row switched off and on in the game at 1280 × 800 and 390 × 844, with the
+audio running, no console errors.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

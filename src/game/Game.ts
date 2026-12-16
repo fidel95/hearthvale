@@ -14,7 +14,7 @@ import { FranchisePanel } from '../ui/FranchisePanel'
 import { AdminPanel } from '../ui/AdminPanel'
 import { HelpPanel } from '../ui/HelpPanel'
 import { SettingsPanel } from '../ui/SettingsPanel'
-import { Sound } from '../ui/sound'
+import { ambienceMix, hourStruck, Sound } from '../ui/sound'
 import { QuestsPanel } from '../ui/QuestsPanel'
 import { el, outOfEnergyMessage } from '../ui/dom'
 import { Modal, Sheet, button } from '../ui/Sheet'
@@ -400,6 +400,7 @@ export class Game {
     this.settings.onChange((s) => {
       this.sound.setVolume(s.soundVolume)
       this.sound.setMusic(s.music)
+      this.sound.setAmbienceOn(s.townSounds)
       showGrid()
       landView.calmSea = s.reduceMotion
       this.peopleView.setVisible(s.showPeople)
@@ -643,6 +644,7 @@ export class Game {
       this.mountains.setSnow(this.weather.snowCover)
     }
     this.sound.setRain(this.weather.snow ? 0 : this.weather.intensity) // snow falls quietly
+    this.townSounds(look.glow)
     this.controls.update(Math.min(dt, 100) / 1000)
     this.mountains.update(this.camera, this.controls.target, Math.min(dt, 100) / 1000)
     // Development only: what's on the graphics card, for leak-hunting browser tests.
@@ -712,7 +714,7 @@ export class Game {
     const daily = this.state.daily
     const panel = new DailyPanel(container, daily, () => this.player.level)
     panel.onClaimed = (gift) => {
-      this.sound.play('levelup')
+      this.sound.play('gift')
       this.hud.toast(`🎁 Daily gift: +${gift.coins.toLocaleString()} coins, +${gift.xp} XP${gift.energy ? `, +${gift.energy} energy` : ''}`)
     }
     let offered: string | null = null
@@ -811,7 +813,7 @@ export class Game {
         buyCivic: (id) => {
           if (!this.state.civic.buy(id)) return
           const u = CIVIC_UPGRADES.find((x) => x.id === id)!
-          this.sound.play('levelup')
+          this.sound.play('civic')
           this.hud.toast(`🏛️ ${u.name}: ${u.describe(this.state.civic.effect(id))}`)
           this.buildingPanel.refresh()
         },
@@ -861,6 +863,21 @@ export class Game {
 
   private landPanel: LandPanel | null = null
 
+  // The town's own sounds (sound.ts), every frame: the mix of sea, wind,
+  // birds and crickets for the hour, season and weather, and the Clock
+  // Tower's chime on the hour, if there's one built. (glow: the windows'
+  // light, 0 by day to 1 at night.)
+  private lastHour = Number.NaN
+  private townSounds(glow: number) {
+    this.sound.setAmbience(
+      ambienceMix({ daylight: 1 - glow, season: this.state.season(), snowCover: this.weather.snowCover, raining: this.weather.isRaining && !this.weather.snow }),
+    )
+    const hour = this.timeOfDay.hour
+    const struck = hourStruck(this.lastHour, hour)
+    this.lastHour = hour
+    if (struck !== null && [...this.city.all()].some((b) => b.type.id === 'clock-tower' && this.city.isBuilt(b))) this.sound.chime(struck)
+  }
+
   // Sounds for what happens in the game, and a soft click for buttons.
   private setUpSounds(builder: Builder) {
     this.city.onChange((e) => {
@@ -869,6 +886,8 @@ export class Game {
       if (e.kind === 'added' && e.paid > 0) this.sound.play('place')
       if (e.kind === 'finished' || e.kind === 'upgraded') this.sound.play('place')
       if (e.kind === 'goodsIn') this.sound.play('ship')
+      if (e.kind === 'removed' || e.kind === 'stored') this.sound.play('poof')
+      if (e.kind === 'planted' && !e.auto) this.sound.play('pat') // (not the tractor's, all day long)
     })
     this.player.onChange((e) => e.kind === 'levelUp' && this.sound.play('levelup'))
     // The UFO's visitors leave a gift for whoever taps their ship.
@@ -876,7 +895,7 @@ export class Game {
       const gift = ufoGift(this.player.level)
       this.city.economy.award(gift.coins, 'A gift from the UFO')
       this.player.grantXp(gift.xp)
-      this.sound.play('levelup')
+      this.sound.play('ufo')
       this.hud.toast(`🛸 The visitors left a gift: +${gift.coins} coins, +${gift.xp} XP!`)
     }
     const notice = builder.onNotice
@@ -1293,7 +1312,10 @@ export class Game {
     // after the town loads, in start()).
     window.setInterval(() => events.refresh(), 60_000)
     this.quests.onChange((e) => {
-      if (e.kind === 'questDone') this.hud.toast(`📜 Quest complete: ${e.quest.title}! Claim your reward in Quests.`)
+      if (e.kind === 'questDone') {
+        this.sound.play('fanfare')
+        this.hud.toast(`📜 Quest complete: ${e.quest.title}! Claim your reward in Quests.`)
+      }
       if (e.kind === 'achievement') this.hud.toast(`${e.achievement.icon} Achievement: ${e.achievement.name} ${'★'.repeat(e.tier)}`)
       badge()
     })

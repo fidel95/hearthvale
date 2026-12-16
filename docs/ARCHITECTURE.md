@@ -183,7 +183,18 @@ drawing; the Stone Path is three of its tiles; the Dock adds PortView's
   `townBonus`; `PlacementSystem.check` is the one check for room, one of a
   kind and rating, used by the build menu and placement alike.
 - `sound.ts` synthesizes every sound with Web Audio oscillators and envelopes;
-  Game plays them from events.
+  Game plays them from events. A note can be `'noise'` (a hiss through a
+  band-pass filter: the poof, the pat) and can glide to another pitch (the
+  UFO). The same sound asked for again within 0.08 s is skipped. Town sounds
+  are separate: `ambienceMix` turns daylight (1 minus the window glow),
+  season, snow cover and rain into levels for the sea, wind, birds and
+  crickets; Game sets the mix every frame (the Sound acts only on a real
+  change). The sea and wind are looping hisses with a slow swell; birds and
+  crickets are calls picked four times a second, more often the louder they
+  are. `hourStruck` finds the moment the shown hour passes a whole hour,
+  small steps only, so the Settings time-lapse never sets it off; Game then
+  rings `chimeNotes(hour)` if a Clock Tower is built. Settings →
+  `townSounds` switches all of it, chime included.
 - `readSave` returns the newer of localStorage's save and IndexedDB's copy,
   nothing, or a problem; an unreadable save is moved to a backup key instead
   of being discarded. `importProblem` checks a file through `upgradeSave`

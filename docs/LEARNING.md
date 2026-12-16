@@ -965,7 +965,7 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 `scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`,
 `src/game/shopFronts.ts`, `src/game/soldiers.ts`, `src/game/ArmyView.ts`,
 `src/game/LeisureView.ts`, `src/game/wildlifeModels.ts`, `src/game/WildlifeView.ts`,
-`src/game/modelPaints.ts`, `src/game/palette.ts`, `src/ui/thumbnails.ts`
+`src/game/modelPaints.ts`, `src/game/palette.ts`, `src/ui/thumbnails.ts`, `src/ui/sound.ts`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -1095,6 +1095,13 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   depends on its neighbors, so alone it was a gray square. Rather than draw
   roads a second way for the menu, the picture hands RoadView a pretend
   town of three road tiles: the menu shows exactly what you'll build.
+- **Noise is a sound too.** A poof or a pat isn't a note: it's random
+  samples (a hiss) through a filter that keeps a slice of it. Slide the
+  filter from high to low and the hiss sounds like dust settling.
+- **Keep the decision apart from the speaker.** `ambienceMix` only decides
+  how loud the sea, wind, birds and crickets should be; Sound only plays.
+  So the rule "no crickets in a snowy winter" is a one-line test, no
+  speakers needed.
 
 **Try it:**
 
@@ -1195,6 +1202,12 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
     the road now turn a corner (see `roadMask`), and which test fails?
 25. Give the Railway Track a picture like the roads': it's drawn by
     `RailView`. What does its pretend town need that the roads' doesn't?
+26. In `SOUNDS`, change the poof's first note's wave from `'noise'` to
+    `'sine'` and remove a bench. Which test fails, and why does the sine
+    sound more like a slide whistle than dust?
+27. Make spring nights have frogs: add a `frogs` level to `AmbienceMix`
+    and a `frogCroak` (low notes, about 200 Hz, gliding down). Which
+    tests need a new line?
 
 ---
 

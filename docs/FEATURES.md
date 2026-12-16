@@ -168,6 +168,8 @@ with rewards; counts never go below 0; saved.
 | Feature | | Where |
 |---|---|---|
 | Original sounds and music | ✅ | Synthesized by the game (`sound.ts`), so nothing to license |
+| Sounds for more moments | ✅ | A puff of dust when you remove or store a building, a pat of soil when you plant, a fanfare when a quest is complete, a music box for the daily gift, a chord for a civic upgrade, sci-fi whoops for the UFO's gift; a burst of the same sound plays once (`sound.ts`, tested) |
+| Town sounds | ✅ | The sea always, songbirds by day, crickets at night, and the Clock Tower's chime on the hour when one is built; in a snowy winter no crickets or summer birds, a soft wind instead; rain hushes the birds and crickets. Quiet, under the volume slider and mute, with their own Settings switch (`sound.ts`, tested) |
 | Click, place, collect, level-up, error | ✅ | Plus harvest and ship |
 | Volume and mute | ✅ | Settings (0 mutes) |
 | Reduced motion | ✅ | Settings → Reduce motion; messages (toasts) still show, without sliding or fading |
