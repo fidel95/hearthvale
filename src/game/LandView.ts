@@ -17,7 +17,7 @@ import {
 } from './grid'
 import { Scenery, meadow, woodland } from './scenery'
 import { grassTint, leafTurn } from './seasons'
-import { RIVER, RIVER_HALF_WIDTH, coastZ, isRock, isWater, riverDistance } from './terrain'
+import { RIVER, RIVER_HALF_WIDTH, coastZ, isRock, isWater, riverDistance, underEastRange } from './terrain'
 import { icon, setText } from '../ui/icons'
 
 // Draws the ground: the whole world as muted land, the lots the town owns as
@@ -31,6 +31,18 @@ import { icon, setText } from '../ui/icons'
 // still clearly not yours.
 const GRID_FAINT = 0.28
 const GRID_STRONG = 0.6 // while building, so every tile is easy to see
+
+// Zoomed far out, the grid's thin lines crowd together closer than the
+// screen's pixels, and the screen draws them as a pattern of stripes across
+// the land (a "moiré"). So the lines fade out as the view zooms out: fully
+// there from GRID_FULL_ZOOM in, gone at GRID_GONE_ZOOM. While building they
+// never fade below half, so every tile can still be found.
+export const GRID_FULL_ZOOM = 0.8
+export const GRID_GONE_ZOOM = 0.35
+export function gridOpacity(strong: boolean, zoom: number): number {
+  const fade = THREE.MathUtils.smoothstep(zoom, GRID_GONE_ZOOM, GRID_FULL_ZOOM)
+  return strong ? GRID_STRONG * Math.max(0.5, fade) : GRID_FAINT * fade
+}
 const COLORS = { owned: ['#69c055', '#93db6e', '#4ea544'], grid: '#ffffff', river: '#3cb0e6', bank: '#d8c68e' }
 // The countryside: paler than the town's grass, a little darker and cooler
 // under the woods and lighter and warmer in the meadows (scenery.ts puts its
@@ -113,6 +125,7 @@ export class LandView {
   readonly unlitTint = new THREE.Color('#ffffff')
   private gridVisible = true
   private gridStrong = false
+  private gridZoom = 1 // the camera's zoom, for fading the grid (gridOpacity)
   // With reduced motion the sea holds still.
   calmSea = false
 
@@ -223,11 +236,16 @@ export class LandView {
     const lineGeometry = new THREE.BufferGeometry()
     lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(lines, 3))
     // Faint white lines: there to build by, not to look at.
-    this.grid = new THREE.LineSegments(lineGeometry, new THREE.LineBasicMaterial({ color: COLORS.grid, transparent: true, opacity: this.gridStrong ? GRID_STRONG : GRID_FAINT }))
+    this.grid = new THREE.LineSegments(lineGeometry, new THREE.LineBasicMaterial({ color: COLORS.grid, transparent: true, opacity: gridOpacity(this.gridStrong, this.gridZoom) }))
     this.grid.visible = this.gridVisible
     this.scene.add(this.owned, this.grid)
     // Scenery everywhere that isn't the town's, the sea or the beach.
-    this.scenery.rebuild((t) => !this.city.ownsTile(t) && t.z < coastZ(t.x) - 2 && !isRock(t) && riverDistance(t.x + 0.5, t.z + 0.5) > RIVER_HALF_WIDTH + 0.6)
+    // Past the east edge, the coast carries on as it was at the edge (as the
+    // sea is drawn), and nothing grows on the peaks of the range there.
+    this.scenery.rebuild((t) => {
+      const coast = coastZ(Math.min(t.x, GRID_SIZE - 1))
+      return !this.city.ownsTile(t) && t.z < coast - 2 && !isRock(t) && !underEastRange(t) && riverDistance(t.x + 0.5, t.z + 0.5) > RIVER_HALF_WIDTH + 0.6
+    })
     this.rebuildLawn()
 
     // A sign on every lot that could be bought next.
@@ -388,7 +406,14 @@ export class LandView {
     this.gridStrong = strong
     if (!this.grid) return
     this.grid.visible = visible
-    ;(this.grid.material as THREE.LineBasicMaterial).opacity = strong ? GRID_STRONG : GRID_FAINT
+    ;(this.grid.material as THREE.LineBasicMaterial).opacity = gridOpacity(strong, this.gridZoom)
+  }
+
+  // Every frame: the camera's zoom, so the grid fades as the view zooms out.
+  setGridZoom(zoom: number) {
+    if (zoom === this.gridZoom) return
+    this.gridZoom = zoom
+    if (this.grid) (this.grid.material as THREE.LineBasicMaterial).opacity = gridOpacity(this.gridStrong, zoom)
   }
 
   // Called every frame: the sea's swell and the foam move on (the graphics

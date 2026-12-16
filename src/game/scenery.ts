@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { forest, nature } from './buildings'
 import { GRID_SIZE, tileToWorld, type Tile } from './grid'
-import { nearMountain } from './terrain'
+import { nearMountain, underEastRange } from './terrain'
 import { loadMeshParts, NATURE_GREENS } from './models'
 
 // Trees, bushes, rocks and flowers scattered over land the town doesn't own
@@ -24,6 +24,10 @@ import { loadMeshParts, NATURE_GREENS } from './models'
 const CROWNS = ['#4caf50', '#3f9a45', '#66bb4a', '#2e8b57', '#f28cb1', '#f5a742'] // greens, with blossom and autumn trees
 const BLOOMS = ['#ff5c8a', '#ffd23f', '#ffffff', '#b46cf0', '#ff7043', '#4fc3f7']
 const LEAVES = ['#7ccf5a', '#6cc04a', '#8fd65f', '#5cb85c', '#a3d95a'] // the leafy trees' greens
+
+// How many tiles past the world's east edge the countryside's scenery reaches
+// (to the feet of the range of peaks there).
+export const EAST_COUNTRY = 24
 
 type Group = 'tree' | 'rock' | 'bush' | 'flower' | 'ground'
 interface Kind {
@@ -229,14 +233,17 @@ export class Scenery {
     }
     const bushes: { at: THREE.Vector3; size: number }[] = []
     const flowers: { at: THREE.Vector3; color: string }[] = []
-    for (let x = 0; x < GRID_SIZE; x++) {
+    // The countryside also carries on past the world's east edge, up to the
+    // range of peaks there (terrain.ts EAST_RANGE): open() says where.
+    const right = this.lawn ? GRID_SIZE : GRID_SIZE + EAST_COUNTRY
+    for (let x = 0; x < right; x++) {
       for (let z = 0; z < GRID_SIZE; z++) {
         if (!open({ x, z })) continue
         if (this.lawn) {
           if (loaded) this.lawnTile(x, z, put)
           continue
         }
-        const mountainside = nearMountain({ x, z }, 2.5)
+        const mountainside = nearMountain({ x, z }, 2.5) || (x >= GRID_SIZE && underEastRange({ x, z }, 3.5))
         // What grows here: trees mostly in groves, bushes round their edges,
         // flowers in meadows, a few rocks anywhere. Near the mountains, pine woods.
         const wood = woodland(x, z)

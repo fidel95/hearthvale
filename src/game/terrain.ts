@@ -71,6 +71,36 @@ export const PEAKS: Peak[] = [
   { x: 77.5, z: 38, radius: 2.5, height: 5 },
 ]
 
+// ---- The range past the east edge
+//
+// The Highlands don't stop at the world's edge: a row of tall peaks stands a
+// little way past it (MountainView draws them), with open country in
+// between that scenery.ts fills with woods and meadows, so looking east
+// shows more mountains rather than an empty plain. Each peak is placed by a
+// small "random" number generator with a fixed start, so every world has
+// the same range. In tiles, like PEAKS (x past 80 is beyond the edge).
+export const EAST_RANGE: Peak[] = (() => {
+  let seed = 4242
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const peaks: Peak[] = []
+  // From past the north edge down to the coast (about z = 45).
+  for (let z = -6; z < 42; z += 7 + rand() * 4) {
+    const height = 8 + rand() * 6
+    const x = GRID_SIZE + 15 + rand() * 6
+    const radius = height * (0.8 + rand() * 0.2)
+    // Its foot stays on dry land, short of the coast (about z = 45).
+    if (z + radius < 43) peaks.push({ x, z, radius, height })
+  }
+  return peaks
+})()
+
+// Whether a tile past the east edge lies under one of those peaks, or within
+// `reach` tiles of one's foot (scenery.ts keeps trees off the slopes, and
+// grows pine woods round their feet).
+export function underEastRange(tile: Tile, reach = 0): boolean {
+  return EAST_RANGE.some((p) => Math.hypot(tile.x + 0.5 - p.x, tile.z + 0.5 - p.z) < p.radius + reach)
+}
+
 // The peak covering this tile, if any (measured from the tile's middle).
 export function peakAt(tile: Tile): Peak | undefined {
   return PEAKS.find((p) => Math.hypot(tile.x + 0.5 - p.x, tile.z + 0.5 - p.z) < p.radius)

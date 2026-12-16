@@ -8,8 +8,11 @@ import { shoreZ } from './terrain'
 // the waves moving.
 
 const HALF = GRID_SIZE / 2
-// How far the sea reaches past the world's sides and south edge, so it fades into the haze.
-const BEYOND = 40
+// How far the sea, its beach and its foam reach past the world's sides and
+// south edge, so they fade into the haze: as far as the countryside does
+// (LandView's sheet past the edge), or the sea would stop in a straight line
+// when the view is zoomed out.
+const BEYOND = 90
 // The sea's resting height: a little above the ground (y = 0), so it covers the
 // land under it. Boats, swimmers and the port are made to sit at this height.
 export const SEA_LEVEL = 0.06
@@ -132,7 +135,7 @@ export function createBeach(): THREE.Mesh {
   const positions: number[] = []
   const colors: number[] = []
   let columns = 0
-  for (let x = 0; x <= GRID_SIZE; x += 0.25) {
+  for (let x = -BEYOND; x <= GRID_SIZE + BEYOND; x += 0.25) {
     const shore = shoreZ(x)
     for (const d of BEACH_ROWS) {
       positions.push(x - HALF, 0.012, shore + d - HALF)
@@ -167,7 +170,7 @@ export function createFoam(clock: WaveClock, tint = new THREE.Color('#ffffff')):
   const positions: number[] = []
   const across: number[] = []
   let columns = 0
-  for (let x = 0; x <= GRID_SIZE; x += 0.25) {
+  for (let x = -BEYOND; x <= GRID_SIZE + BEYOND; x += 0.25) {
     const shore = shoreZ(x)
     for (const d of [FOAM_FROM, -0.1, 0.1, 0.3, FOAM_TO]) {
       positions.push(x - HALF, SEA_LEVEL + SWELL + 0.004, shore + d - HALF)

@@ -4,13 +4,16 @@ import { sizeOf, type City } from './City'
 import { GRID_SIZE } from './grid'
 import { hillPart, mountainPart, type Part } from './mountainShape'
 import { seededRandom } from './neighborData'
-import { PEAKS, mountainHeight } from './terrain'
+import { EAST_RANGE, PEAKS, mountainHeight } from './terrain'
 
 // Mountains: a range of snow-capped peaks beyond the edge of the world along
-// the back (north and west, the far side from the usual view), and the
+// the back (north and west, the far side from the usual view) and past the
+// east edge, where the Highlands carry on (terrain.ts EAST_RANGE), and the
 // Highlands' peaks inside it (terrain.ts). Built once; never changes, except
-// that a peak standing between the camera and what you're looking at turns
-// see-through (the view can be turned to look from any side). Their shapes
+// that a peak standing between the camera and the town's buildings you're
+// looking at turns see-through (the view can be turned to look from any
+// side). A peak with nothing of yours behind it stays solid: a see-through
+// mountain over empty grass just looks like a ghost. Their shapes
 // come from mountainShape.ts: ridged, rough, faceted rock with snow up high
 // and grass low down. (The countryside under them is LandView's.)
 //
@@ -112,6 +115,20 @@ export class MountainView {
     }
     for (let x = -HALF - 10; x < HALF + 30; x += 6 + rand() * 4) peak(x, -HALF - 8 - rand() * 6)
     for (let z = -HALF; z < HALF - 4; z += 6 + rand() * 4) peak(-HALF - 8 - rand() * 6, z)
+    // Past the east edge: placed where terrain.ts says, so the countryside's
+    // trees (scenery.ts) keep off their slopes. Shaped like the back range.
+    for (const p of EAST_RANGE) {
+      const x = p.x - HALF
+      const z = p.z - HALF
+      const surface = (h: number, r: number) => (d: number) => h * Math.pow(Math.max(0, 1 - d / r), 1.4)
+      const parts: Part[] = [mountainPart({ x, z, height: p.height, radius: p.radius, surface: surface(p.height, p.radius), rand, ridges: 0.16, rough: 0.3, snowline: 0.5, treeline: 0.12, sides: 12, rings: 7 })]
+      // A lower second summit behind it (further east), so it reads as a range.
+      const h = p.height * (0.55 + rand() * 0.15)
+      const r = p.radius * 0.65
+      const a = (rand() - 0.5) * 1.6
+      parts.push(mountainPart({ x: x + Math.cos(a) * p.radius * 0.6, z: z + Math.sin(a) * p.radius * 0.6, height: h, radius: r, surface: surface(h, r), rand, ridges: 0.14, rough: 0.25, snowline: 0.55, treeline: 0.15, sides: 10, rings: 5 }))
+      this.add(scene, parts, new THREE.Vector3(x, 0, z), p.height, p.radius)
+    }
     this.setSnow(0)
     if (city) {
       // Whenever the town's buildings change (once a frame at most), and now.
@@ -123,12 +140,19 @@ export class MountainView {
         if (!stale) return
         stale = false
         this.clearFoothills(city)
+        // Where each building stands (its middle, a little off the ground),
+        // for telling which peaks hide one.
+        this.buildings = [...city.all()].map((b) => {
+          const size = sizeOf(b)
+          return new THREE.Vector3(b.tile.x + size.x / 2 - HALF, 0.5, b.tile.z + size.z / 2 - HALF)
+        })
       }
       this.refresh()
     }
   }
 
   private refresh: () => void = () => {}
+  private buildings: THREE.Vector3[] = []
 
   // One mesh per peak, colored by its points, so each can turn see-through on its own.
   private add(scene: THREE.Scene, parts: Part[], base: THREE.Vector3, height: number, radius: number, hills: { part: number; x: number; z: number; r: number; h: number }[] = []) {
@@ -220,7 +244,7 @@ export class MountainView {
         Math.abs(bx - middle.x) < p.radius + margin &&
         middle.y > by - p.radius * 0.6 - margin &&
         middle.y < topY + margin
-      const goal = inWay ? SEE_THROUGH : 1
+      const goal = inWay && this.hidesBuilding(view, bx, by, bz, topY, p.radius) ? SEE_THROUGH : 1
       if (p.opacity === goal) continue
       p.opacity = Math.abs(goal - p.opacity) < 0.01 ? goal : p.opacity + (goal - p.opacity) * Math.min(1, dt * 6)
       const material = p.mesh.material
@@ -232,5 +256,22 @@ export class MountainView {
       }
       material.opacity = p.opacity
     }
+  }
+
+  // Whether one of the town's buildings is behind this peak on screen. The
+  // peak is taken as a triangle in the view: as wide as its foot at its base
+  // (by, a little lower for the foot's near side), narrowing to its top
+  // (topY). bx, by, bz: its base in view space (z: nearer the camera is
+  // larger).
+  private hidesBuilding(view: THREE.Matrix4, bx: number, by: number, bz: number, topY: number, radius: number): boolean {
+    const at = new THREE.Vector3()
+    for (const b of this.buildings) {
+      at.copy(b).applyMatrix4(view)
+      if (at.z > bz - 0.5) continue // in front of the peak, or level with it
+      if (at.y < by - radius * 0.6 || at.y > topY) continue
+      const up = Math.max(0, (at.y - by) / (topY - by))
+      if (Math.abs(at.x - bx) < radius * (1 - up)) return true
+    }
+    return false
   }
 }

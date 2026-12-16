@@ -661,6 +661,7 @@ export class Game {
     const seconds = frameTime / 1000
     this.lotView.update()
     this.landView.update(seconds)
+    this.landView.setGridZoom(this.camera.zoom)
     this.shipView.update(life, this.lifeTime)
     // (The port's ships and crane keep to the docks' own timetable, and the
     // harbor's boats to the fishing piers' catch and the ferry's timetable.)
