@@ -451,6 +451,34 @@ sounds stay well under the effects); muted and switched off, 0. The Settings
 row switched off and on in the game at 1280 × 800 and 390 × 844, with the
 audio running, no console errors.
 
+## Icons and sharing — `src/tests/sharing.test.ts`
+
+The files are read through Vite (`?inline` for pictures, `?raw` for text),
+so the test needs no Node file access; a JPEG's size comes from its
+start-of-frame block, an icon file's sizes from its directory.
+
+| Plan item | How it's checked |
+|---|---|
+| Newer emoji | None of the 11 (🪙 🫙 🪵 🪨 🪑 🪴 🪣 🪧 🧊 🪂 🪸) appears in the game's code, data or page unless `withIcons` swaps it for an SVG icon; each of those six icons is drawn on the 24-unit grid |
+| Favicon fallback | `favicon.ico` is linked before `icon.svg` and holds 16, 32 and 48 px pictures |
+| Manifest | `id` is `./` (the same as `start_url`, so installed copies stay the same app); a wide and a narrow screenshot whose `sizes` match the files, long side at most 2.3 × the short |
+| Share card | `og:title`, `og:description`, `og:url`, `og:image` (the live game's full address) with width, height and alt, `twitter:card` large; the picture really is 1200 × 630 |
+| Download size | `keepOffline` leaves `share/` out of the offline copy and keeps the game's own files |
+
+The offline test's "nothing from another site" check skips the `og:` meta
+tags (the page never loads them). Each test was also run against a
+deliberate mistake (❄️ back to 🧊, 🌿 back to 🪴, coral's emoji not swapped,
+the coral drawing broken, no favicon link, no manifest id, a screenshot's
+size wrong, a relative og:image, a small card, share/ precached): 10 of 10
+failed it.
+
+**In the browser:** the Build menu's every tab, Inventory, Collections and
+Help at 1280 × 800 and 390 × 844 had none of the 11 emoji in any text or
+tooltip, and showed the coin, log, rock, jar, bucket and coral icons, with no
+console errors. On the production build (preview), `favicon.ico`, the share
+picture and both screenshots load, and the offline list has 209 files,
+none from `share/`.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

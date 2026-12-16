@@ -105,7 +105,7 @@ function details(type: BuildingType): string[] {
   if (type.id === 'pirate-ship-ride') lines.push('🏴‍☠️ A wooden galleon swings back and forth like a giant pendulum')
   if (type.id === 'driving-range') lines.push('⛳ Golfers tee off from a two-tier pavilion, launching balls onto target greens')
   if (type.id === 'ferris-wheel') lines.push('🎡 A giant spoked wheel turns with eight upright passenger gondolas')
-  if (type.id === 'reverse-bungee') lines.push('🪂 Twin towers catapult a passenger sphere up and down on elastic bungee cords')
+  if (type.id === 'reverse-bungee') lines.push('🎢 Twin towers catapult a passenger sphere up and down on elastic bungee cords')
   if (type.id === 'wave-pool') lines.push('🌊 Rolling waves sweep across a tropical lagoon while swimmers bob on inner tubes')
   if (type.id === 'sky-ride') lines.push('🚡 Colorful aerial cabins glide between terminal bullwheels along overhead cables')
   if (type.id === 'roller-coaster') lines.push('🎢 A three-car coaster train climbs the lift hill and races through a vertical loop')

@@ -965,7 +965,8 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 `scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`,
 `src/game/shopFronts.ts`, `src/game/soldiers.ts`, `src/game/ArmyView.ts`,
 `src/game/LeisureView.ts`, `src/game/wildlifeModels.ts`, `src/game/WildlifeView.ts`,
-`src/game/modelPaints.ts`, `src/game/palette.ts`, `src/ui/thumbnails.ts`, `src/ui/sound.ts`
+`src/game/modelPaints.ts`, `src/game/palette.ts`, `src/ui/thumbnails.ts`, `src/ui/sound.ts`, `src/ui/icons.ts`,
+`public/manifest.webmanifest`, `index.html`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -1102,6 +1103,13 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   how loud the sea, wind, birds and crickets should be; Sound only plays.
   So the rule "no crickets in a snowy winter" is a one-line test, no
   speakers needed.
+- **An emoji is a request, not a picture.** The device draws it, from its
+  own font. A phone older than the emoji gets a box. Swapping the newest
+  ones for drawings of your own (or older emoji) means everyone sees the
+  same thing.
+- **A share card is read by other sites.** `og:image` must be a full
+  address, because the app showing your link fetches it, not your page. And
+  since the game never shows it, it stays out of the offline download.
 
 **Try it:**
 
@@ -1208,6 +1216,11 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 27. Make spring nights have frogs: add a `frogs` level to `AmbienceMix`
     and a `frogCroak` (low notes, about 200 Hz, gliding down). Which
     tests need a new line?
+28. Add `'🪓'` (an axe, also from 2019) to a material's icon. Which test
+    fails, and what are your two ways to fix it?
+29. Paste the live game's link into a chat app (or an Open Graph preview
+    site). Where do the title, the line under it and the picture come from
+    in `index.html`?
 
 ---
 

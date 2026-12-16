@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Hearthvale",
   "short_name": "Hearthvale",
   "description": "Build a cozy town: homes, farms, shops and a harbor, with real-world US taxes. Plays offline.",
@@ -12,5 +13,9 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "screenshots": [
+    { "src": "share/screenshot-wide.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "A town by the sea, with the build menu open" },
+    { "src": "share/screenshot-narrow.jpg", "sizes": "780x1688", "type": "image/jpeg", "form_factor": "narrow", "label": "Hearthvale on a phone" }
   ]
 }

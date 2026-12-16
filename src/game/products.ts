@@ -45,7 +45,7 @@ const farm = (id: ProductId, name: string, icon: string, price: number): Product
 export const PRODUCTS: Record<ProductId, Product> = {
   preserves: { id: 'preserves', name: 'Preserves', icon: '🫙', goodsEach: 2 },
   clothes: { id: 'clothes', name: 'Clothes', icon: '👕', goodsEach: 3 },
-  furniture: { id: 'furniture', name: 'Furniture', icon: '🪑', goodsEach: 4 },
+  furniture: { id: 'furniture', name: 'Furniture', icon: '🛋️', goodsEach: 4 },
   eggs: farm('eggs', 'Eggs', '🥚', 6),
   milk: farm('milk', 'Milk', '🥛', 14),
   wool: farm('wool', 'Wool', '🧶', 18),

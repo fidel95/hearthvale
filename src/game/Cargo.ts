@@ -30,7 +30,7 @@ export const CARGO_ROUTES: CargoRoute[] = [
   { id: 'mountain', name: 'Mountain pass', icon: '🏔️', units: 220, cost: 990, seconds: 4 * 60, level: 15, reward: { material: 'bricks', count: 8 } },
   { id: 'island', name: 'Island hop', icon: '🏝️', units: 350, cost: 1500, seconds: 6 * 60, level: 17, reward: { material: 'glass', count: 8 } },
   { id: 'overseas', name: 'Overseas haul', icon: '🌏', units: 600, cost: 2500, seconds: 12 * 60, level: 15, reward: { material: 'steel', count: 10 } },
-  { id: 'polar', name: 'Polar freight', icon: '🧊', units: 1200, cost: 4500, seconds: 30 * 60, level: 18, reward: { material: 'steel', count: 20 } },
+  { id: 'polar', name: 'Polar freight', icon: '❄️', units: 1200, cost: 4500, seconds: 30 * 60, level: 18, reward: { material: 'steel', count: 20 } },
 ]
 
 export const CARGO_ROUTES_BY_ID = new Map(CARGO_ROUTES.map((r) => [r.id, r]))

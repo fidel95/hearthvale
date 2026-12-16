@@ -101,7 +101,11 @@ drawings, so they look the same on every device, where emoji differ from one
 brand of phone to the next. The coin, goods, energy and star emoji in any text
 become the same icons too: `el()` and `setText()` pass text through
 `withIcons()`, which swaps each of those emoji for its icon (with a label for
-screen readers). Everything else is a **Sheet** or a **Modal** (`ui/Sheet.ts`):
+screen readers). So do five newer emoji older devices draw as empty boxes
+(🪵 🪨 🫙 🪣 🪸, as log, rock, jar, bucket and coral); the game keeps them
+in its words and data, and `src/tests/sharing.test.ts` makes sure no other
+2019–2021 emoji appears. Text outside `el()` and `setText()` (tooltips,
+`<option>`s, the Studio) can't hold an icon, so it avoids them. Everything else is a **Sheet** or a **Modal** (`ui/Sheet.ts`):
 
 - A Sheet slides up from the bottom (a drawer on the right on wide screens)
   and leaves the city visible. Only one is open at a time, and tapping the map
@@ -513,7 +517,9 @@ line, the player's season.
 
 Everything under `public/` ships with the game, and the offline cache (`sw.js`,
 written by `scripts/serviceWorker.ts` at build time) downloads all of it on a
-player's first visit, used or not. So a model file has to earn its place:
+player's first visit, used or not, except `public/share/`: the share card's
+picture and the manifest's screenshots, which only other sites and install
+sheets fetch (`scripts/offlineFiles.ts`). So a model file has to earn its place:
 
 - **Spare models stay out.** Kenney models the game doesn't use yet live in
   `assets-src/spare-models/`, not `public/`, so nobody downloads them. Copying

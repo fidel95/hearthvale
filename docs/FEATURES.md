@@ -206,6 +206,8 @@ with rewards; counts never go below 0; saved.
 | Keyboard and mouse | ✅ | Camera keys, Esc, R, Home, P (photo mode); every control is a button |
 | Focus indicators | ✅ | `:focus-visible` rings |
 | Labels and tooltips for icons | ✅ | `aria-label` and `title` |
+| No empty boxes on older devices | ✅ | The 11 emoji from 2019–2021 that older phones and computers draw as boxes: 🪙 🪵 🪨 🫙 🪣 🪸 are swapped for the game's own SVG icons wherever text is shown (coin, log, rock, jar, bucket, coral in `icons.ts`); houseplant 🌿, furniture 🛋️, Polar freight ❄️, the Studio's groups 🏷️ and 🚏, and the bungee 🎢 use long-supported emoji; the storage tooltip names products in words (`sharing.test.ts`) |
+| Icon, install and share card | ✅ | `favicon.ico` (16, 32, 48 px) for browsers without SVG icons; the manifest's `id` and two screenshots (wide 1280 × 800, narrow 780 × 1688) for install sheets; a 1200 × 630 share picture with Open Graph and X tags, so a shared link shows the town. The share pictures (`public/share/`) stay out of the offline download (`scripts/offlineFiles.ts`) |
 | Contrast | ✅ | Dark text on light panels; light text on dark hints |
 | Scalable UI | ✅ | Settings → Interface size, 80–130% (bars, windows and the coach scale together) |
 | Not color alone | ✅ | Placement in words; shortages say "short"; debt says "owe"; bubbles have icons |

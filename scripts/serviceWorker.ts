@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import type { Plugin } from 'vite'
+import { keepOffline } from './offlineFiles.ts'
 
 // A small Vite plugin: after a production build, write dist/sw.js from
 // sw-template.js, listing every file in the build for the service worker to
-// keep, and a version made from their contents. (It's what libraries like
+// keep (offlineFiles.ts says which), and a version made from their contents. (It's what libraries like
 // Workbox do, in a few lines, so it's easy to read.)
 export function serviceWorker(): Plugin {
   let outDir = 'dist'
@@ -16,7 +17,7 @@ export function serviceWorker(): Plugin {
       outDir = config.build.outDir
     },
     closeBundle() {
-      const files = listFiles(outDir).filter((f) => f !== 'sw.js' && !f.endsWith('.txt') && !f.startsWith('.'))
+      const files = listFiles(outDir).filter(keepOffline)
       // Each file's own fingerprint, so an update can tell which files really
       // changed and download only those; and the version, from all of them.
       const hash = createHash('sha256')
