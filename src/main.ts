@@ -4,6 +4,7 @@ import './style.css'
 import { Game } from './game/Game'
 import { SaveVault, indexedDbStore, keepStorageQuietly } from './game/saveVault'
 import { clearOfflineCopy, registerServiceWorker } from './serviceWorker'
+import { keepPageInPlace } from './viewport'
 
 // If the game can't start, say so (with the error, and ways out) instead of
 // leaving a blank page. The saved town is never touched here.
@@ -29,6 +30,9 @@ function showCrash(error: unknown) {
 // While developing: when the Design Studio (npm run studio) saves a design,
 // start the game again so it's in (scripts/studioServer.ts sends the word).
 if (import.meta.hot) import.meta.hot.on('hearthvale:designs', () => location.reload())
+
+// Safari on iPhone can shift the page under its address bar: keep it in place (viewport.ts).
+keepPageInPlace()
 
 let started = false
 window.addEventListener('error', (e) => !started && showCrash(e.error ?? e.message))
