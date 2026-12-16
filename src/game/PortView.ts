@@ -184,6 +184,43 @@ function createCrane() {
   return { gantry, trolley, cables, spreader }
 }
 
+// What stands on a quay `depth` deep (from its seaward edge, x = 0, back to
+// x = -depth) and `length` long: the crane's rails, the harbor office at the
+// back corner, and lamps along the edge.
+function dressQuay(quay: THREE.Group, depth: number, length: number) {
+  for (const r of [-0.55, -0.05]) part(quay, box(0.05, 0.015, length * 0.98, r, DECK), '#55585e', false) // crane rails
+  part(quay, box(0.5, 0.4, 0.6, -depth + 0.4, DECK, length / 2 - 0.45), '#eef0f2')
+  part(quay, box(0.56, 0.05, 0.66, -depth + 0.4, DECK + 0.4, length / 2 - 0.45), '#2f6fbf')
+  part(quay, box(0.02, 0.15, 0.3, -depth + 0.66, DECK + 0.08, length / 2 - 0.45), '#2b3a4a', false) // its window
+  for (const zz of [-length / 2 + 0.15, length / 2 - 0.15]) {
+    part(quay, box(0.03, 0.7, 0.03, -0.12, DECK, zz), '#3a3d42')
+    const light = new THREE.Mesh(box(0.1, 0.05, 0.08, -0.12, DECK + 0.7, zz), new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd27a', emissiveIntensity: 0.6 }))
+    quay.add(light)
+  }
+}
+
+// A dock as a still picture, for the build menu (thumbnails.ts): what
+// stands on the quay, the crane, the containers waiting to go out and a
+// row coming in, as PortView lays them out, with a strip of sea along the
+// seaward side (+x; the origin is the middle of that edge). `ready`
+// resolves once the containers' models are in.
+export function harborPicture(depth: number, length: number): { object: THREE.Group; ready: Promise<unknown> } {
+  const object = new THREE.Group()
+  dressQuay(object, depth, length)
+  const crane = createCrane()
+  crane.gantry.position.y = DECK
+  crane.trolley.position.x = 0.6 // out over the ship's berth, as if about to lift
+  object.add(crane.gantry)
+  const boxes = [
+    ...EXPORT_SLOTS.map((s, i) => containerAt(object, KINDS[i % KINDS.length], { x: s.r, y: s.y, z: s.s })),
+    ...IMPORT_SLOTS.slice(0, 4).map((s, i) => containerAt(object, KINDS[(i + 1) % KINDS.length], { x: s.r, y: s.y, z: s.s })),
+  ]
+  for (const b of boxes) b.visible = true
+  part(object, box(1.2, 0.02, length + 0.4, 0.6, -0.04), '#38b6e0', false) // the sea
+  const ready = Promise.all(boxes.map((b) => b.children[0]?.userData.ready))
+  return { object, ready }
+}
+
 // A flatbed truck from the Car Kit, facing +x, with a container on its bed.
 function createTruck() {
   const g = makeKitCar('delivery-flat')
@@ -440,16 +477,7 @@ export class PortView {
 
     dispose(port.quay)
     port.quay.clear()
-    for (const r of [-0.55, -0.05]) part(port.quay, box(0.05, 0.015, length * 0.98, r, DECK), '#55585e', false) // crane rails
-    // The harbor office at the back corner, and lamps along the edge.
-    part(port.quay, box(0.5, 0.4, 0.6, -depth + 0.4, DECK, length / 2 - 0.45), '#eef0f2')
-    part(port.quay, box(0.56, 0.05, 0.66, -depth + 0.4, DECK + 0.4, length / 2 - 0.45), '#2f6fbf')
-    part(port.quay, box(0.02, 0.15, 0.3, -depth + 0.66, DECK + 0.08, length / 2 - 0.45), '#2b3a4a', false) // its window
-    for (const zz of [-length / 2 + 0.15, length / 2 - 0.15]) {
-      part(port.quay, box(0.03, 0.7, 0.03, -0.12, DECK, zz), '#3a3d42')
-      const light = new THREE.Mesh(box(0.1, 0.05, 0.08, -0.12, DECK + 0.7, zz), new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd27a', emissiveIntensity: 0.6 }))
-      port.quay.add(light)
-    }
+    dressQuay(port.quay, depth, length)
 
     this.planRoute(port)
   }

@@ -400,6 +400,28 @@ tower's yellow band glowed instead). The paint is a new copy of a palette
 picture per repainted file, made once: no new draw calls; each shed's sign
 is one more (two with its shadow).
 
+## Build menu pictures — `src/ui/thumbnails.test.ts`
+
+Tests can't draw, so they check what each picture's scene holds (models
+can't be fetched in tests: stand-in shapes, and no avenue lamps).
+
+| Plan item | How it's checked |
+|---|---|
+| Roads have real pictures | Each of the 5 roads is three tiles along x and one across, in more than two colors, and no two roads' colors are the same |
+| The lamps show | The middle tile is where RoadView puts a street lamp, a lantern and a highway gantry; the road's lamp, the cobbled street's lantern and the highway's green signs are in their pictures |
+| The Stone Path is a path | Three tiles at x −1, 0 and 1 |
+| The Dock is a harbor | The crane's yellow, seven containers all showing, and the sea beyond the quay's seaward edge |
+| Everything else as before | A bench's picture is the bench |
+
+Each test was also run against a deliberate mistake (roads back to squares,
+the tiles not in a row, the lamps' tile moved, one stone tile, the sea on top
+of the quay, the containers hidden as in an empty dock, the Dock's scene left
+out): 7 of 7 failed it.
+
+**In the game:** the Transport tab at 1280 × 800, and the town at 1280 × 800
+and 390 × 844, with no console errors. The pictures are drawn once, when
+the menu first opens; a road's scene is freed once drawn.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

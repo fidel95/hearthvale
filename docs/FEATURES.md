@@ -60,7 +60,7 @@ Every item in the design spec, with its status and where it lives.
 
 | Feature | | Where |
 |---|---|---|
-| Catalog by category with cost, unlock, footprint, effect | ✅ | `BuildMenu.ts`, cards with 3D thumbnails and a preview |
+| Catalog by category with cost, unlock, footprint, effect | ✅ | `BuildMenu.ts`, cards with 3D thumbnails and a preview; the 5 roads show a short straight stretch drawn by the town's own RoadView (markings, sidewalks, lamps, the highway's gantry), the Stone Path three tiles in a row, the Dock its crane, containers, office and the sea (`thumbnails.ts`, tested) |
 | Preview before placing | ✅ | |
 | Validate coins, materials, free and owned footprint | ✅ | `PlacementSystem.check`; materials at construction (`projects.ts`) |
 | Deduct only on success; cancel costs nothing | ✅ | Paid on ✓ only (`confirmPlacement`) |

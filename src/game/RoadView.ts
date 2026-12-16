@@ -79,6 +79,9 @@ export class RoadView {
   // The glow round every lamp at night (lampGlow.ts), and how lit they are.
   private lampGlow: LampGlow
   private glow = 0
+  // Resolves once the avenue lamps have loaded (or failed to): the build
+  // menu's pictures wait for it before drawing an avenue (thumbnails.ts).
+  readonly ready: Promise<void>
 
   constructor(scene: THREE.Scene, city: City) {
     this.scene = scene
@@ -90,7 +93,7 @@ export class RoadView {
         this.dirty = true
       }
     })
-    loadMeshParts(LAMP_URL, 'light_curvedDouble')
+    this.ready = loadMeshParts(LAMP_URL, 'light_curvedDouble')
       .then((parts) => {
         // The lamp heads glow.
         this.lampParts = parts.map(({ geometry, material }) => {

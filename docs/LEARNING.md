@@ -965,7 +965,7 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 `scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`,
 `src/game/shopFronts.ts`, `src/game/soldiers.ts`, `src/game/ArmyView.ts`,
 `src/game/LeisureView.ts`, `src/game/wildlifeModels.ts`, `src/game/WildlifeView.ts`,
-`src/game/modelPaints.ts`, `src/game/palette.ts`
+`src/game/modelPaints.ts`, `src/game/palette.ts`, `src/ui/thumbnails.ts`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -1091,6 +1091,10 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   night instead of the windows. Measuring the swatches found both.
 - **Color tells them apart, a sign says which is which.** Three gray sheds
   became blue, green and wood; a roof sign then names each one.
+- **Reuse the real drawing code with a pretend world.** A road's look
+  depends on its neighbors, so alone it was a gray square. Rather than draw
+  roads a second way for the menu, the picture hands RoadView a pretend
+  town of three road tiles: the menu shows exactly what you'll build.
 
 **Try it:**
 
@@ -1186,6 +1190,11 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
     `industrial/` model is still gray. Add it to `MODEL_PAINTS` with
     `shed(...)` in colors of your own. Which test should you extend so it
     can't share a color with the other three?
+24. Bend the road in its picture: in `thumbnails.ts`, make the third of
+    `ROAD_PICTURE_TILES` `{ x: 6, z: 7 }` and open the build menu. Why does
+    the road now turn a corner (see `roadMask`), and which test fails?
+25. Give the Railway Track a picture like the roads': it's drawn by
+    `RailView`. What does its pretend town need that the roads' doesn't?
 
 ---
 

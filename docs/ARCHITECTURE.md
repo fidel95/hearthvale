@@ -121,7 +121,13 @@ Placing is two steps: tap to put a ghost down, then ✓ to buy (Builder's
 The build menu's pictures are drawn by three.js (`ui/thumbnails.ts`): one
 small offscreen renderer draws each model once and keeps a data URL. Each
 building object exposes `userData.ready`, a promise for when its model has
-loaded.
+loaded. What has no model of its own gets a little scene (`pictureOf`): a
+road is drawn by a `RoadView` of its own over a pretend town holding just
+three road tiles in a row (`ROAD_PICTURE_TILES`, the middle one where the
+lamps and the highway's gantry go), whose meshes are freed after the
+drawing; the Stone Path is three of its tiles; the Dock adds PortView's
+`harborPicture` (the quay's office, lamps and crane rails from the same
+`dressQuay` the town uses, the crane, seven containers and a strip of sea).
 
 ## Construction, stock, upgrades and storing
 
