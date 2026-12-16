@@ -44,7 +44,11 @@ export class PostEffects {
   constructor(renderer: THREE.WebGLRenderer, options: PostOptions) {
     this.options = options
     const size = renderer.getDrawingBufferSize(new THREE.Vector2())
-    const smoothing = options.occlusion ? { depthTexture: new THREE.DepthTexture(size.x, size.y), samples: 0 } : { samples: 4 }
+    // The depth is kept as a full 32-bit decimal number (FloatType). Left to
+    // choose, iPhones and iPads store it with too few steps: the shade then
+    // reads the flat ground as a staircase and draws stripes across the
+    // land, the sea and the mountains.
+    const smoothing = options.occlusion ? { depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.FloatType), samples: 0 } : { samples: 4 }
     const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, ...smoothing })
     this.composer = new EffectComposer(renderer, target)
     // Which scene and camera it draws are set on every frame (your town, or a neighbor's).
