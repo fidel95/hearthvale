@@ -740,7 +740,24 @@ no beam.
 Animal pens are farm buildings with `animals` and `income`: they earn like
 shops (as farm income), while `isPlot()` picks out the crop plots wherever the
 code means "can grow crops". `AnimalView` walks each pen's animals to random
-spots in the yard and lets them eat. Snow mode is `WeatherView.snow`: showers
+spots in the yard and lets them eat.
+
+`WildlifeView` puts herds in the countryside, on land the town doesn't own
+(so they move off as it buys land; the same seeded spots each time): deer
+away from the mountains, goats near them, rabbits anywhere, and an eagle
+circling each of the three tallest peaks. Their shapes come from
+`wildlifeModels.ts`, built with the Kit (`buildWildModels`, shared through
+`wildModels()`) and downloaded once the game has started. An animal is a few
+pieces: a body, a head built round its neck joint (turned down by `graze`, an
+angle worked out from the shape so the lowest point just reaches the grass),
+and one leg shape for all four legs, hung from `hips` and swung about them,
+opposite corners together; an eagle is a body and one wing shape, the left
+wing the right turned half a turn. `placeAnimal` and `placeEagle` turn a pose
+into a matrix for each piece, and the view puts each piece's matrices into
+one `InstancedMesh` per shape (11 in all), leaving out animals outside the
+camera's view: however many animals, never more than 11 draw calls (and 9
+more for their shadows; the eagles cast none). With Reduce motion they stand
+where they are and the eagles hold their glide. Snow mode is `WeatherView.snow`: showers
 fall as snowflakes (points), `snowCover` eases to 1, and Game hands it to
 `LandView.setSnow` (a white sheet just above the grass, under roads and
 fields), the scenery trees and the hills. `Disasters.ts` is the rule: damaged

@@ -328,6 +328,44 @@ shadows; 4,000 to 18,000 more triangles; frame time within the runs' noise.
 The uniforms are their own 5 kB file (2 kB gzipped), fetched only for a town
 with an army base.
 
+## Wild animals — `src/game/wildlife.test.ts`
+
+The deer, stags, goats, rabbits and eagles are built from the Kit
+(`wildlifeModels.ts`) and posed by turning their pieces; the tests build
+them the same way and place every piece as the game does.
+
+| Plan item | How it's checked |
+|---|---|
+| They stand on the ground | Standing, every animal's lowest point is at the ground, and each hoof is on the ground right under its hip |
+| Legs and necks are joined on | Every hip and every neck joint is inside the body |
+| Grazing reaches the grass | Head down (`graze`), the head's lowest point is in the grass (within 2 thousandths of `GRASS`), nothing is under the ground, and the head is down in front of the front legs; head up, it's clear of the grass. A stag has antlers (its head more than 0.08 taller) and they stay out of the ground |
+| They walk | Opposite corners step together and the other pair the other way, all through the stride; at the top of it each leg is swung all the way; hooves stay out of the ground (a hoof's corner may dip under 2 thousandths, a fifth of the grass); standing, the legs hang straight down |
+| They face where they're going | Turned as WildlifeView turns them to walk somewhere, the head is on that side |
+| Nothing pops out at the screen's edge | Grazing or walking, mid-hop or mid-flap, every animal fits inside the ball the view checks against the camera (`REACH`) |
+| Eagles fly | Both wings flap alike, tips up for a positive flap; along their circle they face the way they're going, and the wing on the inside of the turn is the lower one |
+| Few draw calls | However many animals: 11 InstancedMeshes, one per shape; 21 deer with 7 stags, four legs each; nothing drawn outside the camera's view, and only the eagles when the town owns all the land |
+| Reduce motion | With it on nothing moves (every copy's matrix stays the same) and no rabbit is left in the air; off again, they move |
+
+Each test was also run against a deliberate mistake (legs too short, hips
+outside the body, grazing short of the grass, a stag without antlers, all
+legs swinging together, the animals turned the wrong way, a wing flapping the
+wrong way, eagles leaning out of the turn, nothing left out of view, Reduce
+motion ignored by the animals or the eagles, rabbits left in the air, room
+for one stag, a ball too small for a stag's antlers or an eagle's wings),
+and each mistake failed it.
+
+**In the game:** a new town's countryside, close on a deer herd at
+1280 × 800 and 390 × 844, with no console errors; with Reduce motion on,
+nothing moved for 2.5 s, and off again, they did. Measured with Math.random
+fixed, the same views back to back, before and after: a deer herd 393–397
+draw calls to 138–143, the goats under the Highlands 350–357 to 119–141, the
+countryside from afar 515–525 to 156–174. Hiding the animals showed what
+they cost: about 266, 250 and 380 draws before; after, 20 at most (11
+shapes and 9 shadows), too few to tell from the views' own ups and downs. Triangles
+went up 5,000 to 13,000 (the new animals have more shape), frame time within
+the runs' noise. The shapes' code is its own 5 kB file (2 kB gzipped),
+fetched once the game has started.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

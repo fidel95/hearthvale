@@ -601,7 +601,7 @@ export class Game {
     this.leisureView.update(life, this.camera)
     this.armyView.update(life, this.camera)
     this.animalView.update(life)
-    this.wildlifeView.update(life)
+    this.wildlifeView.update(life, this.camera)
     this.effects.update(Math.min(dt, 100) / 1000)
     // Road networks: while drawing or removing roads, or when switched on.
     const mode = this.builder.mode

@@ -964,7 +964,7 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 **Files:** `assets-src/spare-models/`, `src/game/farmModels.ts`, `src/game/TractorView.ts`,
 `scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`,
 `src/game/shopFronts.ts`, `src/game/soldiers.ts`, `src/game/ArmyView.ts`,
-`src/game/LeisureView.ts`
+`src/game/LeisureView.ts`, `src/game/wildlifeModels.ts`, `src/game/WildlifeView.ts`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -1053,6 +1053,30 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 - **Load it only for the towns that need it.** The uniforms' code is its own
   small file, fetched when a town has an army base (`import('./soldiers')`):
   most towns never download it.
+- **When a download fails, build it.** The plan was Quaternius's deer (the
+  same artist as the farm animals), but Google Drive, where he keeps them,
+  refused every file ("quota exceeded"), and no artist's own page had goats,
+  rabbits or eagles in the town's style. The Kit that builds the shops'
+  awnings built all four instead, in the town's own colors and bevels. A
+  rule like "only from the artist's own page" saves you from a copy someone
+  changed or relicensed, even when it costs a plan.
+- **One shape, many places, one draw call.** Every deer body in the
+  countryside is the same shape, so the game sends it to the graphics card
+  once, with a list of where each copy goes (an `InstancedMesh`), and draws
+  them all in one call. The stand-ins were up to fourteen meshes each, every
+  one a draw call (twice, with its shadow): forty animals cost about 380
+  calls; now all of them cost 11, and 9 more for their shadows.
+- **Moving parts are separate pieces.** One merged shape can't bend, so an
+  animal is a body, a head and one leg shape used four times. Each piece is
+  built round the joint it turns about (the head round the neck, a leg from
+  its hip down), so posing is just turning: a leg swings about its hip, a
+  head dips about its neck. Opposite corners step together, like a real
+  walk.
+- **Work numbers out from the shape.** How far must a deer's head dip to
+  reach the grass? Rather than guess an angle, `grazeAngle` turns the head
+  down a little at a time until its lowest corner touches the grass. Change
+  the neck, and the angle follows; the test checks the nose lands in the
+  grass, not under it.
 
 **Try it:**
 
@@ -1116,6 +1140,24 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
     in a bright color and put it on each swimmer with
     `person.hold('head', cap)`. How big must it be in the character's own
     units (`HEIGHT` tall), and how high above the head bone (at the neck)?
+16. Count the copies: in the browser console of the dev build, open the
+    countryside and run
+    `[...hearthvale.wildlifeView.parts.values()].map((m) => m.count)`. Which
+    number is the deer legs, and why is it four times another?
+17. Raise a neck: in `wildlifeModels.ts`, move the deer's neck joint up from
+    `DEER.neck`'s `0.22` to `0.27` and run
+    `npx vitest run src/game/wildlife.test.ts`. Why does the grazing test
+    fail, though `grazeAngle` tries every angle? (Compare how far the nose
+    is from the joint with how high the joint is.) Undo it.
+18. Make a black sheep of the goats: give one goat in each herd its own
+    head and body colors, the way a stag gets its own head (`stag` in
+    WildlifeView, `deerHead(k, true)`). How many more draw calls does it
+    cost, and why that many?
+19. Turn the eagles round: give `EAGLE_FLIGHT.speed` a minus sign and watch
+    them in the game: they fly backward round their circles. Which line in
+    `circling` assumes they go the other way? No test notices: write one in
+    `wildlife.test.ts` that would (hint: run the view for a moment and see
+    which way an eagle moved).
 
 ---
 
