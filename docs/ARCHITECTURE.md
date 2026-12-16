@@ -338,7 +338,8 @@ line, the player's season.
   `models.ts`), picked from its id so it never changes. The model pack paints
   all houses from one palette texture; for each scheme we copy the texture and
   repaint the roof and wall swatches, so the models are untouched and each
-  scheme costs one small texture. Owned grass alternates two greens (vertex
+  scheme costs one small texture. (`repaintSwatches` works on either kind of
+  palette picture, `PALETTE_GRIDS`: Kenney's 16 × 4 or our 16 × 8.) Owned grass alternates two greens (vertex
   colors), and `scenery.ts` scatters trees, bushes and flowers over land the
   town doesn't own, drawn with instancing so hundreds cost about one draw each.
   They grow in groves and meadows, not evenly: two smooth "value noise" maps
@@ -448,6 +449,19 @@ line, the player's season.
   per building, scales it to fit the footprint (capping height so trees stay
   tree-sized) and sits it on the ground. Until it loads, or if it fails, a
   placeholder shape built from boxes and cones is used.
+- **Shop fronts:** Kenney's shop models have their doors and shop windows on
+  the far side (−z), so `fitToFootprint` turns the ten shops half round (a
+  half turn keeps width and depth, so each still fits its lot). Then
+  `shopFronts.ts` adds striped awnings over the ground floor and a sign on
+  the roof's front edge showing what the shop sells, on both faces (a shop
+  can face any way, so the back is often the side in view). The awnings and
+  the sign are Kit shapes, built once per kind of shop (`loadShopFront`) and
+  merged into one mesh, so a shop costs one more draw call (two with its
+  shadow). `SHOP_FRONTS` holds where each part goes, measured on each model
+  (how deep its walls are, where its roof's edge is), and the tests cast
+  rays at the real model files to keep those numbers true. `shopFronts.ts`
+  imports the Kit's types only and loads the Kit itself with `import()`, so
+  the Kit stays in its own file, downloaded when first needed.
 - **Labels:** bubbles, pop-ups and the info card are HTML elements placed by
   `CSS2DRenderer`, which converts a 3D point to screen pixels every frame. Two
   gotchas found the hard way, both commented in `style.css`:
@@ -807,7 +821,24 @@ no beam.
 Animal pens are farm buildings with `animals` and `income`: they earn like
 shops (as farm income), while `isPlot()` picks out the crop plots wherever the
 code means "can grow crops". `AnimalView` walks each pen's animals to random
-spots in the yard and lets them eat. Winter's snow is `WeatherView.snow`
+spots in the yard and lets them eat.
+
+`WildlifeView` puts herds in the countryside, on land the town doesn't own
+(so they move off as it buys land; the same seeded spots each time): deer
+away from the mountains, goats near them, rabbits anywhere, and an eagle
+circling each of the three tallest peaks. Their shapes come from
+`wildlifeModels.ts`, built with the Kit (`buildWildModels`, shared through
+`wildModels()`) and downloaded once the game has started. An animal is a few
+pieces: a body, a head built round its neck joint (turned down by `graze`, an
+angle worked out from the shape so the lowest point just reaches the grass),
+and one leg shape for all four legs, hung from `hips` and swung about them,
+opposite corners together; an eagle is a body and one wing shape, the left
+wing the right turned half a turn. `placeAnimal` and `placeEagle` turn a pose
+into a matrix for each piece, and the view puts each piece's matrices into
+one `InstancedMesh` per shape (11 in all), leaving out animals outside the
+camera's view: however many animals, never more than 11 draw calls (and 9
+more for their shadows; the eagles cast none). With Reduce motion they stand
+where they are and the eagles hold their glide. Winter's snow is `WeatherView.snow`
 (set by the season): showers fall as snowflakes (points), with light flurries
 between them, `snowCover` eases to 1 (or starts at 1 when the game opens in
 winter), and Game hands it to `LandView.setSnow` (a white sheet just above
@@ -826,21 +857,41 @@ coast) and asks `Disasters` what each one hits.
 operating expense), adds +10% to all rent and sales for three minutes (through
 `Services.extraTownBonus`), and needs a ten-minute rest before the next; it's
 saved as `army.lastParadeAt`. `ArmyView` is the life of each base, for looks:
-soldiers with jointed arms and legs run a drill (march, form up, salute while
-the flag is raised, jumping jacks, push-ups, a run, at ease), easing from one
-part to the next; the flag's cloth ripples vertex by vertex; a sentry scans
-from the tower; a helicopter spins up, circles the town and lands; and during a
-parade the squad marches out along the roads behind a flag bearer and a
-drummer and comes home when it ends. Positions on the base (`ARMY_BASE` in
-models.ts) are shared with the model.
+a squad of six runs a drill (march, form up, salute while the flag is raised,
+jumping jacks, push-ups, a run, at ease), easing from one part to the next;
+the flag's cloth ripples vertex by vertex (still with Reduce motion); a sentry
+scans from the tower; a helicopter spins up, circles the town and lands; and
+during a parade the squad marches out along the roads behind a flag bearer
+and a drummer and comes home when it ends. Positions on the base
+(`ARMY_BASE` in models.ts) are shared with the model, and the formation and
+push-up numbers (`FORMATION`, `PUSH_UP`) are tested against the real models.
+
+The soldiers are townspeople in uniform (`soldiers.ts`, its own small
+download, fetched once a base exists): five of the twelve characters whose
+skin is one swatch of the atlas, given new UVs so their clothes point at
+olive swatches painted into a copy of the atlas (`repaintSwatches`), their
+hair dropped and a helmet joined to the head's geometry, so a soldier is
+still two draws. Walking and running are the characters' own animations,
+sped up to the squad's pace; the rest is the idle animation with arms set by
+hand on top (`strikePose`), and props held on bones (`Character.hold`).
+Until the uniforms load, simple figures stand in. The helicopter is the Oil
+Refinery's model, turned to fly nose first along +x and painted from a copy
+of our palette with olive where it's hazard yellow and red (`HELICOPTER_PAINT`,
+checked against hv.py's color list). Out of the camera's view, soldiers aren't
+drawn or animated, and smudges stand in for their shadows.
 
 ## Leisure, mountains and weather
 
 `LeisureView` adds people having fun, for looks only: sunbathers on each
 Public Beach's towels and swimmers off whichever side faces the sea, and
 skiers who zigzag down the Ski Resort's mountain and ride the chairlift up.
-The mountain's shape (`SKI_SLOPE`, `slopeHeight` in models.ts) is shared by
-the model and the skiers, so they stay on the snow. `MountainView` builds the
+They're the townspeople, posed: lying on their backs (`lieOnTowel`), treading
+water with their shoulders at the sea's resting height (`SWIMMER`; they hold
+still with Reduce motion), standing on skis, and sitting on the lift's chairs,
+whose hangers rise behind their heads (`LIFT_CHAIR`). Simple figures stand in
+until the characters load. The mountain's shape (`SKI_SLOPE`, `slopeHeight` in
+models.ts) is shared by the model and the skiers, so they stay on the snow,
+and the umbrellas and towels (`BEACH`) by the beach model and the sunbathers. `MountainView` builds the
 countryside and snowy peaks beyond the world's edge once. `WeatherView` runs
 the showers: a schedule from the season (`SEASON_WEATHER`: the most showers
 in spring, the fewest in summer, the longest in fall), an intensity that
@@ -864,7 +915,10 @@ Each character comes in seven outfits (`characters.ts`): copies of its body
 whose clothes point at other color swatches in the shared texture (only the
 UVs differ; the rest of the geometry is shared). Anyone out of the camera's
 view isn't drawn or animated, and a soft smudge under each walker stands in
-for a sun shadow (`groundShadows.ts`).
+for a sun shadow (`groundShadows.ts`). The same characters are the beach and
+ski people (LeisureView) and, in uniform, the soldiers (ArmyView):
+`makeCharacter` can be asked for a given one and outfit, and `hold` puts a
+thing (a drum, a flag) on one of its bones.
 
 ## XP, levels and energy
 
@@ -1027,7 +1081,9 @@ A tool for making the game, served only by the development server
 - **A new building:** add an entry to `BUILDING_TYPES` in `buildings.ts`, with
   an optional `model: suburban('…')` from `public/models/suburban/`. The
   catalog, placement, income, property tax and depreciation all pick it up
-  automatically.
+  automatically. A new shop on one of Kenney's commercial models needs its
+  front in `SHOP_FRONTS` (`shopFronts.ts`) too: `shopFronts.test.ts` fails
+  until it has one, and checks its awnings and sign against the model.
 - **A new crop:** add an entry to `CROP_TYPES` in `crops.ts` with its timings,
   prices and `look` (one of the plant shapes in `createCropObject`). The
   picker, bubbles, growth stages and taxes pick it up. `crops.test.ts` checks

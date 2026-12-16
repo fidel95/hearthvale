@@ -962,7 +962,9 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 ## Assets and download size
 
 **Files:** `assets-src/spare-models/`, `src/game/farmModels.ts`, `src/game/TractorView.ts`,
-`scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`
+`scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`,
+`src/game/shopFronts.ts`, `src/game/soldiers.ts`, `src/game/ArmyView.ts`,
+`src/game/LeisureView.ts`, `src/game/wildlifeModels.ts`, `src/game/WildlifeView.ts`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -1007,6 +1009,74 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   honest. The same test found a quiet gap: Vitest hands tests empty text for
   `.css` files unless told otherwise, so an older test that "checked the
   styles" had been checking nothing.
+- **Check which way a model faces before you dress it.** Kenney built the
+  shops with their doors and shop windows on the far side, so in town every
+  shop showed the camera its back. Half a turn in `fitToFootprint` fixes all
+  ten for free: a half turn keeps width and depth, so each still fits its lot.
+- **A picture, not words.** The shop signs show what each shop sells (a
+  croissant from five squashed balls, a cup on a saucer, a cart) instead of
+  its name: no font to load, any language, readable when it's tiny. And the
+  product is on both faces, because a shop can be built facing any way and
+  the camera turns.
+- **Many shapes, one draw.** A shop front is 24 to 50 boxes, balls and
+  cylinders. Drawn one by one, each would be a draw call (two with its
+  shadow). The Kit merges them all into one mesh colored per corner, so the
+  whole front costs one call. Where nobody looks closely (a product on a
+  roof), fewer slices round each ball (`ROUND`) roughly halve the triangles.
+- **Numbers measured on a model need a test that measures again.** Each
+  awning starts at a different depth on each building (ledges, bands, a
+  canopy of the model's own). The numbers in `SHOP_FRONTS` came from casting
+  rays at the real model files, and `shopFronts.test.ts` casts the same rays:
+  if a model or a number changes, the test says which awning came away from
+  its wall.
+- **Reuse a model by changing what it points at.** A soldier is a townsperson
+  whose corners point at different squares of the color picture (new "UVs"):
+  the clothes at olive, the shoes at black boots. The shape, the bones and
+  the animations are all shared, so soldiers walk, run and stand like
+  everyone else for the cost of one list of numbers per kind. The olives
+  themselves are painted into a copy of the picture, so the townspeople keep
+  their colors.
+- **One color per triangle.** The graphics card blends a triangle's color
+  between its three corners. If one corner pointed at olive and another at
+  skin, the triangle would be painted with every square between them. So
+  `soldiers.ts` moves whole squares (every corner that was in a square goes
+  to the same new square), and a test checks every triangle.
+- **Toys aren't built like people.** Kenney's characters have big heads and
+  short arms: hands can't reach a helmet's brim, and seen from above, raised
+  arms hide under the head. A push-up tips the body over its feet, which
+  pushes the boots' toes into the ground, so the body is lifted until the toes
+  rest on it. These numbers were measured on the real models, and the tests
+  measure them again for all twelve.
+- **Bigger can read better.** At the camera's distance, soldiers the
+  townspeople's size were olive blobs on a dark parade ground. A third taller,
+  with their files spaced for the helmets' width, the drill reads.
+- **Load it only for the towns that need it.** The uniforms' code is its own
+  small file, fetched when a town has an army base (`import('./soldiers')`):
+  most towns never download it.
+- **When a download fails, build it.** The plan was Quaternius's deer (the
+  same artist as the farm animals), but Google Drive, where he keeps them,
+  refused every file ("quota exceeded"), and no artist's own page had goats,
+  rabbits or eagles in the town's style. The Kit that builds the shops'
+  awnings built all four instead, in the town's own colors and bevels. A
+  rule like "only from the artist's own page" saves you from a copy someone
+  changed or relicensed, even when it costs a plan.
+- **One shape, many places, one draw call.** Every deer body in the
+  countryside is the same shape, so the game sends it to the graphics card
+  once, with a list of where each copy goes (an `InstancedMesh`), and draws
+  them all in one call. The stand-ins were up to fourteen meshes each, every
+  one a draw call (twice, with its shadow): forty animals cost about 380
+  calls; now all of them cost 11, and 9 more for their shadows.
+- **Moving parts are separate pieces.** One merged shape can't bend, so an
+  animal is a body, a head and one leg shape used four times. Each piece is
+  built round the joint it turns about (the head round the neck, a leg from
+  its hip down), so posing is just turning: a leg swings about its hip, a
+  head dips about its neck. Opposite corners step together, like a real
+  walk.
+- **Work numbers out from the shape.** How far must a deer's head dip to
+  reach the grass? Rather than guess an angle, `grazeAngle` turns the head
+  down a little at a time until its lowest corner touches the grass. Change
+  the neck, and the angle follows; the test checks the nose lands in the
+  grass, not under it.
 
 **Try it:**
 
@@ -1041,6 +1111,53 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
    though only the school was rebuilt? (Search `assets-src/blender/models/`
    for `roofred`.) Undo it with
    `git checkout assets-src/blender/hv.py public/models/hearthvale/`.
+8. Repaint a shop: in `shopFronts.ts`, give the bakery
+   `stripes: ['sunny', 'white']` and `frame: 'sunny'`, and open the game.
+   (`Paint` takes a name from the Kit's `PALETTE` or a `'#rrggbb'` color.)
+   Why does the bakery's model itself keep its colors?
+9. Pull an awning off its wall: change the deli's `wall` from `0.61` to
+   `0.7` and run `npx vitest run src/game/shopFronts.test.ts`. What does the
+   message say, and what would the awning look like in the game? Undo it.
+10. Draw a product of your own: add `'cake'` to `Product` and to `PRODUCTS`
+    (a few `kit.cyl` layers and a `kit.ball` cherry on top) and give it to
+    the café. Which test makes sure it fits on the board?
+11. See the half turn: in `fitToFootprint` (models.ts), put `//` before the
+    line that sets `wrapper.rotation.y = Math.PI`, then run the shop front
+    tests and look at the shops in the game. Which tests fail, and why
+    those? Take the `//` out again.
+12. Change the uniform: in `soldiers.ts`, set `UNIFORM.shirt.color` to a
+    desert tan (`'#c2a46e'`) and open a town with an Army Base. Why do the
+    townspeople in the streets keep their own shirts?
+13. Take off the helmet: in `dressHead`, return `dressed` instead of joining
+    the helmet, and run `npx vitest run src/game/soldiers.test.ts`. Which test
+    fails? Then put the helmet back and see what the head looks like without
+    its hair in the game.
+14. Drop a push-up on the ground: in `ArmyView.ts`, change `PUSH_UP.lift` to
+    `[0.05, 0.07]` and run `npx vitest run src/game/armyAndLeisure.test.ts`.
+    How far into the ground do the boots go? Undo it.
+15. Give the swimmers caps: in `LeisureView.planBeach`, make a small half
+    ball (`new THREE.SphereGeometry(r, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2)`)
+    in a bright color and put it on each swimmer with
+    `person.hold('head', cap)`. How big must it be in the character's own
+    units (`HEIGHT` tall), and how high above the head bone (at the neck)?
+16. Count the copies: in the browser console of the dev build, open the
+    countryside and run
+    `[...hearthvale.wildlifeView.parts.values()].map((m) => m.count)`. Which
+    number is the deer legs, and why is it four times another?
+17. Raise a neck: in `wildlifeModels.ts`, move the deer's neck joint up from
+    `DEER.neck`'s `0.22` to `0.27` and run
+    `npx vitest run src/game/wildlife.test.ts`. Why does the grazing test
+    fail, though `grazeAngle` tries every angle? (Compare how far the nose
+    is from the joint with how high the joint is.) Undo it.
+18. Make a black sheep of the goats: give one goat in each herd its own
+    head and body colors, the way a stag gets its own head (`stag` in
+    WildlifeView, `deerHead(k, true)`). How many more draw calls does it
+    cost, and why that many?
+19. Turn the eagles round: give `EAGLE_FLIGHT.speed` a minus sign and watch
+    them in the game: they fly backward round their circles. Which line in
+    `circling` assumes they go the other way? No test notices: write one in
+    `wildlife.test.ts` that would (hint: run the view for a moment and see
+    which way an eagle moved).
 
 ---
 

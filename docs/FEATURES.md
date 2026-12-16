@@ -12,7 +12,7 @@ Every item in the design spec, with its status and where it lives.
 | 3. Resource trade-offs | Coins vs. materials vs. energy vs. land; quick vs. slow crops; power plant vs. solar; stocking shops vs. selling at market; decorations vs. community buildings |
 | 4. Low-friction offline play | No server or account; a service worker keeps every file, so after the first visit the game opens and plays with no connection, and it installs like an app |
 | 5. Recoverable progress | Autosave on every change and when the page is hidden, with a warning if the browser won't store it; a second copy in IndexedDB, with a backup from each of the last 3 days played that Settings can restore; versioned saves with upgrades; unreadable saves kept as a backup; export and import |
-| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 663 tests, including the full test plan ([TESTING.md](TESTING.md)) |
+| 6. Modular implementation | One home per responsibility: Grid, PlacementSystem, Economy, ProductionSystem, quests, progression, UnlockSystem, SaveSystem, typed events, and UI panels that only show and ask ([ARCHITECTURE.md](ARCHITECTURE.md#systems-and-who-owns-what)); 698 tests, including the full test plan ([TESTING.md](TESTING.md)) |
 
 ## 4.1 City map and camera
 
@@ -43,6 +43,7 @@ Every item in the design spec, with its status and where it lives.
 | Businesses: sales cycle, stock, state | ✅ | 6 shops; shelves, Restock, timers, 📦 when out of stock |
 | Businesses: road access | ✅ | `requiresRoad`; 🚧 when cut off |
 | Businesses: nearby population | ✅ | Each shop needs residents within 8 tiles for full sales; fewer still sells, down to 60% (`demand.ts`); shown when placing and in details |
+| Businesses: shop fronts | ✅ | The 10 shops face the camera (Kenney built their doors on the far side), with striped awnings in their own color and a roof sign showing what they sell on both faces: a croissant, a coffee cup, a jar of jam, a flower, a T-shirt, a crate of apples, a plate, an armchair, a cart, shopping bags. Kit shapes, one mesh per shop, so one draw call more (two with its shadow) (`shopFronts.ts`) |
 | Farms: crop choice, cost, time, reward, states | ✅ | 6 crops; empty → growing → ripe → withered (`crops.ts`) |
 | Harvest grants goods, coins, XP, quests | ✅ | |
 | Crop seasons | ✅ | Each crop has a best season: planted then, it's ready 20% sooner and gives 25% more, settled at planting; never blocked or slowed otherwise (`seasons.ts`, `ProductionSystem.plant`) |
@@ -79,14 +80,15 @@ Every item in the design spec, with its status and where it lives.
 | Consistent adjacency rule | ✅ | A road on any tile touching one side (`City.hasRoadAccess`) |
 | Warn before a removal breaks access | ✅ | The Remove window lists what it cuts off |
 | Connectivity visualization | ✅ | Each road network tinted its own color, cut-off buildings in red; shown while drawing or removing roads, or always (Settings) (`RoadNetworkView.ts`) |
-| Parks, beach, ski resort | ✅ | Playground, Sports Field, Central Park, Public Beach (on the shore), Ski Resort; beach goers and skiers (`LeisureView.ts`) |
+| Parks, beach, ski resort | ✅ | Playground, Sports Field, Central Park, Public Beach (on the shore), Ski Resort; the townspeople at play: sunbathers lying on the beach's towels, swimmers treading water (still with Reduce motion), skiers on skis and riders sitting on the chairlift (`LeisureView.ts`, tested) |
 | Miniature look | ✅ | Optional (Settings, off by default): the top and bottom of the screen softly blurred, like a tilt-shift photo of a model village (`tiltShift.ts`, `postEffects.ts`) |
 | Time of day | ✅ | Follows the player's clock: dawn, day, golden hour, dusk and a moonlit night (`timeOfDay.ts`), with lit windows (`windowGlow.ts`) and glowing street lamps (`lampGlow.ts`); or held at day, golden hour or night (Settings) |
 | Mountains and weather | ✅ | Snowy mountains beyond the edge (`MountainView.ts`); rain showers with umbrellas and rain sound, more in spring and fewer in summer, snow in winter (`WeatherView.ts`), switchable in Settings |
 | Feedback animations | ✅ | Collect icons fly to the HUD and the counter rolls up as they land, bounce, dust, sparkles, confetti, fireworks, cranes, smoke from real chimneys (factories only while they work), crops springing up, removed buildings shrinking away, a Clock Tower that shows the time, a Lighthouse beam at night, ducks swimming round the Duck Pond, the Fountain's water falling and rippling, birds, cloud shadows, swaying trees, camera glide (`EffectsView.ts`, `AmbientView.ts`, `chimneys.ts`, `liveParts.ts`, `flyToHud.ts`, `rollingNumber.ts`); off with Reduce motion |
 | Farm animals | ✅ | Four pens with wandering, grazing animals (`AnimalView.ts`), earning farm income |
+| Wild animals | ✅ | Deer (a stag with antlers in each herd) and rabbits in the meadows, mountain goats on the Highlands' slopes, eagles circling the tallest peaks; built from the Kit's parts, legs that walk, heads that dip to the grass, rabbits that hop, wings that flap; all of them 11 draw calls at most, and 9 for their shadows (`wildlifeModels.ts`, `WildlifeView.ts`, tested); still with Reduce motion |
 | Winter snow, disasters | ✅ | Snow cover and snowfall in winter (`WeatherView.ts`; Settings → Season can hold winter, as the old Snow mode did); tornado, lightning, flood, tsunami (`DisasterView.ts`) that damage, never destroy; repairs (`Disasters.ts`, tested) |
-| Army | ✅ | Daily drill with animated soldiers, waving flag, sentry, helicopter (`ArmyView.ts`); 🎖️ Parade for a timed town-wide bonus (`Army.ts`, tested) |
+| Army | ✅ | Daily drill by townspeople in olive uniforms and helmets (`soldiers.ts`, tested), posed for the salute, jumping jacks, push-ups and binoculars; waving flag, sentry, and the Oil Refinery's helicopter painted olive (`ArmyView.ts`, tested); 🎖️ Parade for a timed town-wide bonus (`Army.ts`, tested) |
 | Traffic | ✅ | Cars on roads; buses between Bus Stops; trains on railway track from the Train Station; the Army Base's squad and jeep (`TrafficView.ts`, `routes.ts`); planes at the Airport (`FlightView.ts`); headlights, a pool of light ahead and red taillights after dark (`vehicleLights.ts`) |
 
 ## 4.5 Economy and resources

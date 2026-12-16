@@ -269,6 +269,103 @@ same from ten cameras; a first visit downloads 6.6 MB instead of 19.4 MB.
 The page asks for one font file (the latin one), `document.fonts` shows it
 loaded, and the buttons' words look exactly as before, pixel for pixel.
 
+## Shop fronts — `src/game/shopFronts.test.ts`
+
+| Plan item | How it's checked |
+|---|---|
+| Every shop has a front, and only shops | The businesses on Kenney's commercial models are exactly the 10 ids in `SHOP_FRONTS` |
+| One mesh, on its lot | Each front builds as one mesh, on or above the ground and inside its lot (the footprint, measured from the middle) |
+| Every product fits its square | The 10 products each stay inside x −0.5 to 0.5, y 0 to 1, z −0.01 to 0.4 (the sizes `drawSign` shrinks from). This caught a saucer, a jar, a pot, a fork and a cart handle poking out |
+| Every sign fits on its building | The board's edges are inside the building's width, and it's wider than tall |
+| The product shows on both sides | Something stands out more than 0.05 from the sign's middle, in front and behind, across the board. Taking out the back product fails it |
+| Every awning hangs on its wall | On the real model file, turned and fitted as the game shows it: rays from the street just under each awning's top edge, at both ends and the middle, meet the wall within 0.03 of where the awning starts; and a quarter, half, three quarters and all the way out, the building stays behind the awning (it doesn't cut into a ledge, a lamp or the model's own canopy) |
+| Every sign stands on its roof | Rays straight down onto each of its two feet meet the roof's edge within 0.03 of the sign's height |
+| The shops are turned | Without the half turn in `fitToFootprint`, the awning and sign tests fail (the bakery's wall and the café's roof aren't where they should be) |
+
+**In the game:** the ten shops show their doors and windows to the camera,
+each under its awnings with its sign on the roof, in the asset town from
+both the game's angle and head on, at 1280 × 800 and 390 × 844, with no
+console errors. With the camera turned or a shop built facing sideways, the
+sign's back shows the product too. The build menu's Businesses pictures show
+the fronts. Measured in the asset town, Math.random fixed, the same views
+back to back: the shop streets draw about 20 to 25 more calls (271–277 to
+291–295, and 274–284 to 299–313; one mesh and its shadow per shop in view),
+22,000 to 48,000 more triangles (shadows included), and the frame time stays
+within the runs' noise (means of 22.4 to 22.5 ms, 22.9 to 22.8 ms and 21.8 to
+22.3 ms). The main script grows by about 6 kB (2 kB gzipped); the Kit stays
+in its own file.
+
+## Soldiers, the beach and the ski slope — `src/game/soldiers.test.ts`, `src/game/armyAndLeisure.test.ts`
+
+Both load the real character files (and the refinery's helicopter) the way
+the game does.
+
+| Plan item | How it's checked |
+|---|---|
+| The five soldiers can wear a uniform | Each one's skin is one swatch, on the face and both hands; every body swatch becomes skin, boots, trousers or the shirt, and each has a shirt and trousers |
+| Every triangle stays one color | In each dressed body and head, for every skin tone, a triangle's three corners point at one swatch, and only the uniform's, the tone's and charcoal ones |
+| The hands and face keep the tone | Skin the arms move is in the tone; skin the torso moves (a bare middle) is shirt; every skin triangle of the head is still there |
+| The helmet fits | Its corners follow the head bone alone; rays from the middle of its bottom edge out to every corner of the head above it meet the helmet past the corner (nothing pokes through). Shrinking the helmet front to back or top to bottom fails it, and so does keeping the hair |
+| Poses do what they say | A push-up's arms point straight down at any lean, as ArmyView leans them; jumping jacks open evenly; a salute moves only the right arm; the flag bearer's pole stands upright |
+| Push-ups rest on the ground | On the real models, helmeted, at both ends of the push-up: the lowest point is within a few millimetres of the ground and is the boots; each rank's push-up ends before the next rank's heels, and the front rank's stays on the parade ground |
+| The formation fits | Every spot is on the parade ground, the two files a soldier's width apart |
+| The helicopter is painted where it's hazard and red | `HELICOPTER_PAINT`'s swatches match where hv.py's color list puts `hazard` and `roofred` (16 to a row); the model's tail is at −z |
+| Sunbathers lie on their towels | Laid by `lieOnTowel` on each of the beach's towels (`BEACH`, which the model uses too): flat, face up, head at the pillow end, down the middle |
+| Chairlift riders fit their chairs | For all twelve characters, sitting: the seat is where they sit, their feet are clear of the snow, and the hanger rises behind their heads and hair |
+| Swimmers float | For all twelve, the shoulders are just above the sea's resting height and below the top of a wave |
+
+**In the game:** the drill, the parade along the roads (flag and drum), the
+helicopter on its pad and in the air, the sunbathers, swimmers, skiers and
+chairlift riders, close up at 3× to 5× and in the asset town at 1280 × 800
+and 390 × 844, with no console errors; again with the character files
+blocked (the simple figures stand in, no other errors); and with Reduce
+motion, the swimmers and the flag's cloth hold still. Measured in the asset
+town, Math.random fixed, the same views back to back: about 130 fewer draws
+round the army base and the ski resort (373–379 to 240–255, 353–367 to
+217–230) and 25 fewer at the beach (292–306 to 265–279), as a character is
+two meshes casting no sun shadow where a figure was four to seven casting
+shadows; 4,000 to 18,000 more triangles; frame time within the runs' noise.
+The uniforms are their own 5 kB file (2 kB gzipped), fetched only for a town
+with an army base.
+
+## Wild animals — `src/game/wildlife.test.ts`
+
+The deer, stags, goats, rabbits and eagles are built from the Kit
+(`wildlifeModels.ts`) and posed by turning their pieces; the tests build
+them the same way and place every piece as the game does.
+
+| Plan item | How it's checked |
+|---|---|
+| They stand on the ground | Standing, every animal's lowest point is at the ground, and each hoof is on the ground right under its hip |
+| Legs and necks are joined on | Every hip and every neck joint is inside the body |
+| Grazing reaches the grass | Head down (`graze`), the head's lowest point is in the grass (within 2 thousandths of `GRASS`), nothing is under the ground, and the head is down in front of the front legs; head up, it's clear of the grass. A stag has antlers (its head more than 0.08 taller) and they stay out of the ground |
+| They walk | Opposite corners step together and the other pair the other way, all through the stride; at the top of it each leg is swung all the way; hooves stay out of the ground (a hoof's corner may dip under 2 thousandths, a fifth of the grass); standing, the legs hang straight down |
+| They face where they're going | Turned as WildlifeView turns them to walk somewhere, the head is on that side |
+| Nothing pops out at the screen's edge | Grazing or walking, mid-hop or mid-flap, every animal fits inside the ball the view checks against the camera (`REACH`) |
+| Eagles fly | Both wings flap alike, tips up for a positive flap; along their circle they face the way they're going, and the wing on the inside of the turn is the lower one |
+| Few draw calls | However many animals: 11 InstancedMeshes, one per shape; 21 deer with 7 stags, four legs each; nothing drawn outside the camera's view, and only the eagles when the town owns all the land |
+| Reduce motion | With it on nothing moves (every copy's matrix stays the same) and no rabbit is left in the air; off again, they move |
+
+Each test was also run against a deliberate mistake (legs too short, hips
+outside the body, grazing short of the grass, a stag without antlers, all
+legs swinging together, the animals turned the wrong way, a wing flapping the
+wrong way, eagles leaning out of the turn, nothing left out of view, Reduce
+motion ignored by the animals or the eagles, rabbits left in the air, room
+for one stag, a ball too small for a stag's antlers or an eagle's wings),
+and each mistake failed it.
+
+**In the game:** a new town's countryside, close on a deer herd at
+1280 × 800 and 390 × 844, with no console errors; with Reduce motion on,
+nothing moved for 2.5 s, and off again, they did. Measured with Math.random
+fixed, the same views back to back, before and after: a deer herd 393–397
+draw calls to 138–143, the goats under the Highlands 350–357 to 119–141, the
+countryside from afar 515–525 to 156–174. Hiding the animals showed what
+they cost: about 266, 250 and 380 draws before; after, 20 at most (11
+shapes and 9 shadows), too few to tell from the views' own ups and downs. Triangles
+went up 5,000 to 13,000 (the new animals have more shape), frame time within
+the runs' noise. The shapes' code is its own 5 kB file (2 kB gzipped),
+fetched once the game has started.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |
