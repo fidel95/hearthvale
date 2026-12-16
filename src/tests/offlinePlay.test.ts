@@ -38,7 +38,10 @@ describe('Offline', () => {
 
   it('loads nothing from another site: no remote URLs in the code, styles or page', () => {
     for (const [file, text] of Object.entries({ ...source, ...html })) {
-      expect(text, file).not.toMatch(/(https?:)?\/\/[a-z0-9-]+\.[a-z]{2,}/i)
+      // The share card's tags (og:url, og:image) hold the live game's full
+      // address for other sites to read; the page itself never loads them.
+      const loaded = text.replace(/<meta property="og:[a-z:]+" content="[^"]*" \/>/g, '')
+      expect(loaded, file).not.toMatch(/(https?:)?\/\/[a-z0-9-]+\.[a-z]{2,}/i)
     }
   })
 

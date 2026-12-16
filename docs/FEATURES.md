@@ -44,6 +44,7 @@ Every item in the design spec, with its status and where it lives.
 | Businesses: road access | ✅ | `requiresRoad`; 🚧 when cut off |
 | Businesses: nearby population | ✅ | Each shop needs residents within 8 tiles for full sales; fewer still sells, down to 60% (`demand.ts`); shown when placing and in details |
 | Businesses: shop fronts | ✅ | The 10 shops face the camera (Kenney built their doors on the far side), with striped awnings in their own color and a roof sign showing what they sell on both faces: a croissant, a coffee cup, a jar of jam, a flower, a T-shirt, a crate of apples, a plate, an armchair, a cart, shopping bags. Kit shapes, one mesh per shop, so one draw call more (two with its shadow) (`shopFronts.ts`) |
+| One stone grey, white pickets, sheds you can tell apart | ✅ | Every rock is one warm stone grey (the Boulders, Stone Pile and Stone Path, the rocks in the countryside and the wilds, and the Kit's rocks); the Picket Fence is painted white; the Warehouse (blue, a sign of boxes), the Recycling Center (green, the recycling arrows) and the Furniture Workshop (wood, a saw) each have their own colors and roof sign. Repainted once as each file loads, no new draw calls for the paint (`modelPaints.ts`, `palette.ts`, tested) |
 | Farms: crop choice, cost, time, reward, states | ✅ | 6 crops; empty → growing → ripe → withered (`crops.ts`) |
 | Harvest grants goods, coins, XP, quests | ✅ | |
 | Crop seasons | ✅ | Each crop has a best season: planted then, it's ready 20% sooner and gives 25% more, settled at planting; never blocked or slowed otherwise (`seasons.ts`, `ProductionSystem.plant`) |
@@ -59,7 +60,7 @@ Every item in the design spec, with its status and where it lives.
 
 | Feature | | Where |
 |---|---|---|
-| Catalog by category with cost, unlock, footprint, effect | ✅ | `BuildMenu.ts`, cards with 3D thumbnails and a preview |
+| Catalog by category with cost, unlock, footprint, effect | ✅ | `BuildMenu.ts`, cards with 3D thumbnails and a preview; the 5 roads show a short straight stretch drawn by the town's own RoadView (markings, sidewalks, lamps, the highway's gantry), the Stone Path three tiles in a row, the Dock its crane, containers, office and the sea (`thumbnails.ts`, tested) |
 | Preview before placing | ✅ | |
 | Validate coins, materials, free and owned footprint | ✅ | `PlacementSystem.check`; materials at construction (`projects.ts`) |
 | Deduct only on success; cancel costs nothing | ✅ | Paid on ✓ only (`confirmPlacement`) |
@@ -82,7 +83,7 @@ Every item in the design spec, with its status and where it lives.
 | Connectivity visualization | ✅ | Each road network tinted its own color, cut-off buildings in red; shown while drawing or removing roads, or always (Settings) (`RoadNetworkView.ts`) |
 | Parks, beach, ski resort | ✅ | Playground, Sports Field, Central Park, Public Beach (on the shore), Ski Resort; the townspeople at play: sunbathers lying on the beach's towels, swimmers treading water (still with Reduce motion), skiers on skis and riders sitting on the chairlift (`LeisureView.ts`, tested) |
 | Miniature look | ✅ | Optional (Settings, off by default): the top and bottom of the screen softly blurred, like a tilt-shift photo of a model village (`tiltShift.ts`, `postEffects.ts`) |
-| Time of day | ✅ | Follows the player's clock: dawn, day, golden hour, dusk and a moonlit night (`timeOfDay.ts`), with lit windows (`windowGlow.ts`) and glowing street lamps (`lampGlow.ts`); or held at day, golden hour or night (Settings) |
+| Time of day | ✅ | Follows the player's clock: dawn, day, golden hour, dusk and a moonlit night (`timeOfDay.ts`), with lit windows (`windowGlow.ts`; the industrial kit's windows too, whose glass is a swatch of its own) and glowing street lamps (`lampGlow.ts`); or held at day, golden hour or night (Settings) |
 | Mountains and weather | ✅ | Snowy mountains beyond the edge (`MountainView.ts`); rain showers with umbrellas and rain sound, more in spring and fewer in summer, snow in winter (`WeatherView.ts`), switchable in Settings |
 | Feedback animations | ✅ | Collect icons fly to the HUD and the counter rolls up as they land, bounce, dust, sparkles, confetti, fireworks, cranes, smoke from real chimneys (factories only while they work), crops springing up, removed buildings shrinking away, a Clock Tower that shows the time, a Lighthouse beam at night, ducks swimming round the Duck Pond, the Fountain's water falling and rippling, birds, cloud shadows, swaying trees, camera glide (`EffectsView.ts`, `AmbientView.ts`, `chimneys.ts`, `liveParts.ts`, `flyToHud.ts`, `rollingNumber.ts`); off with Reduce motion |
 | Farm animals | ✅ | Four pens with wandering, grazing animals (`AnimalView.ts`), earning farm income |
@@ -167,6 +168,8 @@ with rewards; counts never go below 0; saved.
 | Feature | | Where |
 |---|---|---|
 | Original sounds and music | ✅ | Synthesized by the game (`sound.ts`), so nothing to license |
+| Sounds for more moments | ✅ | A puff of dust when you remove or store a building, a pat of soil when you plant, a fanfare when a quest is complete, a music box for the daily gift, a chord for a civic upgrade, sci-fi whoops for the UFO's gift; a burst of the same sound plays once (`sound.ts`, tested) |
+| Town sounds | ✅ | The sea always, songbirds by day, crickets at night, and the Clock Tower's chime on the hour when one is built; in a snowy winter no crickets or summer birds, a soft wind instead; rain hushes the birds and crickets. Quiet, under the volume slider and mute, with their own Settings switch (`sound.ts`, tested) |
 | Click, place, collect, level-up, error | ✅ | Plus harvest and ship |
 | Volume and mute | ✅ | Settings (0 mutes) |
 | Reduced motion | ✅ | Settings → Reduce motion; messages (toasts) still show, without sliding or fading |
@@ -203,6 +206,8 @@ with rewards; counts never go below 0; saved.
 | Keyboard and mouse | ✅ | Camera keys, Esc, R, Home, P (photo mode); every control is a button |
 | Focus indicators | ✅ | `:focus-visible` rings |
 | Labels and tooltips for icons | ✅ | `aria-label` and `title` |
+| No empty boxes on older devices | ✅ | The 11 emoji from 2019–2021 that older phones and computers draw as boxes: 🪙 🪵 🪨 🫙 🪣 🪸 are swapped for the game's own SVG icons wherever text is shown (coin, log, rock, jar, bucket, coral in `icons.ts`); houseplant 🌿, furniture 🛋️, Polar freight ❄️, the Studio's groups 🏷️ and 🚏, and the bungee 🎢 use long-supported emoji; the storage tooltip names products in words (`sharing.test.ts`) |
+| Icon, install and share card | ✅ | `favicon.ico` (16, 32, 48 px) for browsers without SVG icons; the manifest's `id` and two screenshots (wide 1280 × 800, narrow 780 × 1688) for install sheets; a 1200 × 630 share picture with Open Graph and X tags, so a shared link shows the town. The share pictures (`public/share/`) stay out of the offline download (`scripts/offlineFiles.ts`) |
 | Contrast | ✅ | Dark text on light panels; light text on dark hints |
 | Scalable UI | ✅ | Settings → Interface size, 80–130% (bars, windows and the coach scale together) |
 | Not color alone | ✅ | Placement in words; shortages say "short"; debt says "owe"; bubbles have icons |

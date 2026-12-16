@@ -250,8 +250,10 @@ export class Hud {
       this.goodsRoll.set(city.inStorage)
       this.goods.extra.textContent = `/${city.storageCapacity}`
       this.goods.button.classList.toggle('bad', city.inStorage >= city.storageCapacity)
-      const made = PRODUCT_IDS.filter((id) => city.products[id] > 0).map((id) => `${PRODUCTS[id].icon} ${city.products[id]}`)
-      this.goods.button.title = `📦 ${city.goods} goods${made.length ? ` · ${made.join(' · ')}` : ''} · room for ${city.storageCapacity}`
+      // (A tooltip is plain text, so it can't show the game's own icons, and
+      // older devices can't draw some product emoji: products go by name.)
+      const made = PRODUCT_IDS.filter((id) => city.products[id] > 0).map((id) => `${city.products[id]} ${PRODUCTS[id].name.toLowerCase()}`)
+      this.goods.button.title = `${city.goods} goods${made.length ? ` · ${made.join(' · ')}` : ''} · room for ${city.storageCapacity}`
     }
     const showPeople = () => {
       const r = services.report

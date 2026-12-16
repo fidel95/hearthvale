@@ -4,7 +4,8 @@ import type { BuildingType } from './buildings'
 import { isSharedGeometry, loadModel, markShared, modelCopy } from './modelLoading'
 import type { CropState, CropType } from './crops'
 import { lightWindows, paletteOf } from './windowGlow'
-import { SHOP_FRONTS, loadShopFront } from './shopFronts'
+import { repaintSwatches } from './palette'
+import { SHOP_FRONTS, hasFront, loadShopFront } from './shopFronts'
 import { shadedMaterial } from './occlusion'
 import { buildCoalMine, buildLandfill, buildOilRefinery } from './quarryModels'
 import { buildCableCar, buildLodge, buildSpaceport, buildTunnelWorks } from './frontierModels'
@@ -109,68 +110,10 @@ function repaintTexture(base: THREE.Texture, colors: { roof: string; walls: stri
   ])
 }
 
-// The two kinds of palette picture, both 16 swatches across: the Kenney
-// kits' (and the townspeople's) is 4 swatches down, with its top row black;
-// ours (made by assets-src/blender/hv.py) is 8 down, with its last row
-// empty (black). `blank` is the row that's black.
-export const PALETTE_GRIDS = {
-  kenney: { rows: 4, blank: 0 },
-  hearthvale: { rows: 8, blank: 7 },
-}
-export type PaletteGrid = (typeof PALETTE_GRIDS)['kenney']
-
-// A copy of a palette texture with some swatches repainted.
-export function repaintSwatches(
-  base: THREE.Texture,
-  paints: { swatch: { column: number; row: number }; color: string; shading: boolean }[],
-  grid: PaletteGrid = PALETTE_GRIDS.kenney,
-): THREE.Texture {
-  const image = base.image as CanvasImageSource & { width: number; height: number }
-  const canvas = document.createElement('canvas')
-  canvas.width = image.width
-  canvas.height = image.height
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-  ctx.drawImage(image, 0, 0)
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
-  // One row of the palette is black (grid.blank). Some browsers hand the
-  // loader the picture upside down; if that row isn't black where it should
-  // be, rows count from the bottom. (Checked a few pixels into its first swatch.)
-  const blankY = grid.blank * (canvas.height / grid.rows) + 4
-  const flipped = pixels.data[(blankY * canvas.width + 4) * 4] > 16
-  for (const p of paints) repaintSwatch(pixels, p.swatch, new THREE.Color(p.color), flipped, p.shading, grid.rows)
-  ctx.putImageData(pixels, 0, 0)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.flipY = base.flipY
-  texture.colorSpace = base.colorSpace
-  texture.magFilter = base.magFilter
-  texture.minFilter = base.minFilter
-  texture.wrapS = base.wrapS
-  texture.wrapT = base.wrapT
-  return texture
-}
-
-// Recolor one swatch. Keeping its shading, each pixel gets the new color
-// scaled by how light that pixel was compared with the swatch's average.
-function repaintSwatch(pixels: ImageData, swatch: { column: number; row: number }, color: THREE.Color, flipped: boolean, shading: boolean, rows: number) {
-  const w = pixels.width / 16
-  const h = pixels.height / rows
-  const x0 = swatch.column * w
-  const y0 = flipped ? pixels.height - (swatch.row + 1) * h : swatch.row * h
-  const target = color.clone().convertLinearToSRGB() // THREE.Color holds linear values; pixels are sRGB
-  const lightness = (i: number) => (pixels.data[i] + pixels.data[i + 1] + pixels.data[i + 2]) / 3
-  let total = 0
-  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) total += lightness((y * pixels.width + x) * 4)
-  const average = total / (w * h) || 1
-  for (let y = y0; y < y0 + h; y++) {
-    for (let x = x0; x < x0 + w; x++) {
-      const i = (y * pixels.width + x) * 4
-      const shade = shading ? lightness(i) / average : 1
-      pixels.data[i] = Math.min(255, target.r * 255 * shade)
-      pixels.data[i + 1] = Math.min(255, target.g * 255 * shade)
-      pixels.data[i + 2] = Math.min(255, target.b * 255 * shade)
-    }
-  }
-}
+// The palette pictures, and repainting their swatches, are in palette.ts
+// (shared with modelLoading.ts, which can't import this file). Other files
+// still find them here.
+export { PALETTE_GRIDS, repaintSwatches, type PaletteGrid } from './palette'
 
 // The meshes of one part of a model (found by name; the whole model without
 // one), each with its shape baked into the part's own coordinates: for
@@ -300,9 +243,10 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
       .then(async (model) => {
         if (!type.modelLive) {
           fill(model.userData.trueSize ? model.clone() : fitToFootprint(model.clone(), type))
-          // A shop's front: its awnings and the sign on its roof (shopFronts.ts).
-          // (If it can't be built, the shop just goes without.)
-          if (SHOP_FRONTS[type.id]) {
+          // A shop's front (its awnings and the sign on its roof), or the sign
+          // on a shed's roof (shopFronts.ts). (If it can't be built, the
+          // building just goes without.)
+          if (hasFront(type.id)) {
             const front = await loadShopFront(type.id).catch(() => null)
             if (front) fill(front)
           }

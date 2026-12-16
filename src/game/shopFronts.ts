@@ -46,14 +46,19 @@ export interface Sign {
 }
 
 // The things a sign can show (PRODUCTS, below, draws them).
-export type Product = 'croissant' | 'coffee' | 'jar' | 'flower' | 'shirt' | 'crate' | 'plate' | 'armchair' | 'cart' | 'bags'
+export type Product = 'croissant' | 'coffee' | 'jar' | 'flower' | 'shirt' | 'crate' | 'plate' | 'armchair' | 'cart' | 'bags' | 'boxes' | 'recycle' | 'saw'
 
-export interface ShopFront {
-  stripes: [Paint, Paint] // the awnings' two colors
-  awnings: Awning[]
+// A sign on a roof, and what it shows.
+export interface RoofSign {
   sign: Sign
   frame: Paint // the sign's border (the board inside it is white)
   product: Product
+}
+
+// A shop's front: its sign, and awnings over its windows.
+export interface ShopFront extends RoofSign {
+  stripes: [Paint, Paint] // the awnings' two colors
+  awnings: Awning[]
 }
 
 // The ten shops, by building id (buildings.ts). Each one's color is its
@@ -152,6 +157,22 @@ export const SHOP_FRONTS: Record<string, ShopFront> = {
     frame: '#e0663a',
     product: 'bags',
   },
+}
+
+// ---- The sheds' signs
+//
+// The Warehouse, the Recycling Center and the Furniture Workshop are
+// Kenney's industrial sheds. Each is painted in colors of its own
+// (modelPaints.ts), and has a sign on the front edge of its flat roof saying
+// what it does: boxes, the recycling arrows, a saw. Their models already
+// face +z, so they aren't turned. The numbers were measured on the models as
+// the game fits them to their lots (shopFronts.test.ts checks them).
+export const SHED_SIGNS: Record<string, RoofSign> = {
+  // On the taller block's front edge.
+  warehouse: { sign: { x: -0.55, y: 0.895, z: 0.86, w: 0.7 }, frame: '#3a6ea8', product: 'boxes' },
+  'recycling-center': { sign: { x: -0.2, y: 0.92, z: 0.69, w: 0.8 }, frame: '#3f8a55', product: 'recycle' },
+  // On the flat-roofed front corner, beside the big gable roof.
+  'furniture-workshop': { sign: { x: -0.62, y: 0.66, z: 0.795, w: 0.5 }, frame: '#6e4a2f', product: 'saw' },
 }
 
 // ---- The products on the signs
@@ -271,6 +292,51 @@ export const PRODUCTS: Record<Product, (kit: Kit) => void> = {
     for (const x of [-0.26, 0.3]) kit.ball(0.075, x, 0.1, 0.12, 'charcoal', { seg: ROUND }) // the wheels
   },
 
+  // Cardboard boxes, two with one on top, each with tape down its front.
+  boxes(kit) {
+    const boxes: [number, number][] = [[-0.22, 0], [0.22, 0], [0, 0.38]] // (across, up)
+    for (const [x, y] of boxes) {
+      kit.box(0.42, 0.36, 0.24, x, y, 0.13, '#c9965b', { bevel: 0.015 })
+      kit.box(0.07, 0.36, 0.012, x, y, 0.256, '#e8d3a5', { bevel: 0 }) // the tape
+    }
+  },
+
+  // The recycling sign: three green arrows chasing each other round a triangle.
+  recycle(kit) {
+    // The triangle's corners, on a circle (cos and sin go round it): the
+    // first at the top, then a third of the way round each time.
+    const corner = (i: number): [number, number] => {
+      const a = Math.PI / 2 + (i * 2 * Math.PI) / 3
+      return [Math.cos(a) * 0.48, 0.5 + Math.sin(a) * 0.48]
+    }
+    for (let i = 0; i < 3; i++) {
+      const [ax, ay] = corner(i)
+      const [bx, by] = corner(i + 1)
+      // A point `along` the way from corner a to corner b (0 to 1), moved
+      // `out` across the side (toward the outside of the triangle).
+      const length = Math.hypot(bx - ax, by - ay)
+      const at = (along: number, out: number): [number, number] => [ax + (bx - ax) * along + ((by - ay) / length) * out, ay + (by - ay) * along - ((bx - ax) / length) * out]
+      // The arrow: a band from its tail to its head, then the head, pointing at the next corner.
+      kit.prism([at(0.16, -0.05), at(0.62, -0.05), at(0.62, 0.05), at(0.16, 0.05)], 0.06, 0, 0, 0.12, '#2f9e5a')
+      kit.prism([at(0.62, -0.13), at(0.86, 0), at(0.62, 0.13)], 0.06, 0, 0, 0.12, '#2f9e5a')
+    }
+  },
+
+  // A carpenter's saw: a steel blade with teeth along its edge, and a wooden handle.
+  saw(kit) {
+    // The blade's outline: along its back from the tip to the handle, then
+    // back along its edge, every other point dipping down to make a tooth.
+    const blade: [number, number][] = [[-0.47, 0.5], [0.12, 0.66], [0.12, 0.3]]
+    for (let i = 1; i <= 10; i++) {
+      const t = i / 11 // from the handle (0) toward the tip (1)
+      blade.push([0.12 - 0.59 * t, 0.3 + 0.2 * t - (i % 2 ? 0.06 : 0)])
+    }
+    kit.prism(blade, 0.03, 0, 0, 0.1, 'steel')
+    // The handle: a wooden grip with a dark hole for the hand.
+    kit.box(0.3, 0.42, 0.08, 0.25, 0.26, 0.1, 'rust', { bevel: 0.02 })
+    kit.box(0.14, 0.2, 0.02, 0.27, 0.37, 0.145, 'darkwood', { bevel: 0 })
+  },
+
   // Three shopping bags with handles, in three colors.
   bags(kit) {
     const bags: [number, number, number, Paint][] = [
@@ -303,7 +369,7 @@ const FEET = 0.05
 // built facing any way, and the camera turns, so the back of the sign is
 // often the side you see. With the product on both, every shop still
 // reads at a glance.)
-function drawSign(kit: Kit, front: ShopFront) {
+export function drawSign(kit: Kit, front: RoofSign) {
   const { x, y, z, w } = front.sign
   const h = w * SIGN_HEIGHT
   for (const side of [-1, 1]) kit.box(0.04, FEET + 0.02, 0.04, x + side * w * 0.3, y, z, 'charcoal', { bevel: 0 })
@@ -319,16 +385,25 @@ function drawSign(kit: Kit, front: ShopFront) {
   kit.within(x, bottom + h * 0.1, z - 0.04, Math.PI, () => PRODUCTS[front.product](kit), size)
 }
 
-// A copy of a shop's front, ready to add to the building (models.ts). The
+// Draw a building's front into a kit: a shop's awnings and sign, or a shed's sign.
+export function drawFront(kit: Kit, id: string) {
+  if (SHOP_FRONTS[id]) drawShopFront(kit, SHOP_FRONTS[id])
+  else drawSign(kit, SHED_SIGNS[id])
+}
+
+// Has this building (by id) a front to build: a shop, or one of the sheds?
+export const hasFront = (id: string) => id in SHOP_FRONTS || id in SHED_SIGNS
+
+// A copy of a building's front, ready to add to the building (models.ts). The
 // modelling kit is downloaded the first time one is wanted (it's in a file
-// of its own); each kind of shop's front is built once and shared.
+// of its own); each kind of building's front is built once and shared.
 const built = new Map<string, Promise<THREE.Group>>()
 export function loadShopFront(id: string): Promise<THREE.Group> {
   let model = built.get(id)
   if (!model) {
     model = import('./kit').then(({ Kit }) => {
       const kit = new Kit()
-      drawShopFront(kit, SHOP_FRONTS[id])
+      drawFront(kit, id)
       return kit.build()
     })
     built.set(id, model)

@@ -11,6 +11,9 @@
 // The class .icon in style.css makes an icon as big as the text around it, so
 // a font-size sizes it, just as it sized the emoji before.
 
+// The coral's branches (used twice, see coral below).
+const CORAL = 'M12 20.4V14M12 14 8 9.6V5.6M8 9.6 5 7.6V4.6M12 14l4-4V5M16 10l3-2.4V4.6M12 17.4l-3.4-2.4M12 16.2l3.6-2'
+
 const ICONS = {
   // ---- The counters in the top bar
   coin: `
@@ -103,9 +106,44 @@ const ICONS = {
   tag: `
     <path d="M3.5 12.2V5A1.5 1.5 0 0 1 5 3.5h7.2a1.5 1.5 0 0 1 1.06.44l7.3 7.3a1.5 1.5 0 0 1 0 2.12l-7.2 7.2a1.5 1.5 0 0 1-2.12 0l-7.3-7.3A1.5 1.5 0 0 1 3.5 12.2z" fill="#ff9d3b" stroke="#9a4d0b" stroke-width="1.5"/>
     <circle cx="8" cy="8" r="1.8" fill="#fff6e0" stroke="#9a4d0b" stroke-width="1.2"/>`,
+
+  // ---- Things whose emoji are new (2019 to 2021): older phones and
+  // computers show them as empty boxes, so the game draws its own.
+  // A log (lumber, an old stump): bark along it, rings on its cut end.
+  log: `
+    <rect x="2.5" y="7.5" width="16" height="10" rx="2" fill="#b0743c" stroke="#5e3514" stroke-width="1.5"/>
+    <path d="M5 10.6h7.6M6.4 14.4h6.4" stroke="#7e4a20" stroke-width="1.2"/>
+    <ellipse cx="18.4" cy="12.5" rx="3.2" ry="5" fill="#ecc98a" stroke="#5e3514" stroke-width="1.5"/>
+    <ellipse cx="18.4" cy="12.5" rx="1.3" ry="2.3" fill="none" stroke="#b0743c" stroke-width="1.1"/>`,
+  // A boulder: the game's stone grey (modelPaints.ts), lit from the top left.
+  rock: `
+    <path d="M3 18.6 5.2 10.4 10 5.6l6.2 1.2 4.3 5.6.5 6.2a1.2 1.2 0 0 1-1.2 1.2H4.2A1.2 1.2 0 0 1 3 18.6z" fill="#a39d91" stroke="#55514a" stroke-width="1.5"/>
+    <path d="M7 11.2 10.4 8l4.2.8" fill="none" stroke="#dcd7cd" stroke-width="1.4"/>
+    <path d="M12.6 19.6l1.4-5.4 4.2-1.9" fill="none" stroke="#7c776d" stroke-width="1.2"/>`,
+  // A jar of preserves: a red lid, orange jam and a paper label.
+  jar: `
+    <path d="M6 7.4h12v11.4a2.4 2.4 0 0 1-2.4 2.4H8.4A2.4 2.4 0 0 1 6 18.8z" fill="#f29a3a" stroke="#9a4d0b" stroke-width="1.5"/>
+    <rect x="8.6" y="11.2" width="6.8" height="5.2" rx="1" fill="#fff6e0" stroke="#9a4d0b" stroke-width="1"/>
+    <path d="M7.6 9.4v9" stroke="#ffc98a" stroke-width="1.2"/>
+    <rect x="5.6" y="3" width="12.8" height="4" rx="1.2" fill="#e5533f" stroke="#8f2a1c" stroke-width="1.4"/>`,
+  // A pail with a wire handle.
+  bucket: `
+    <path d="M5.6 9.6a6.4 7 0 0 1 12.8 0" fill="none" stroke="#3f4a57" stroke-width="1.6"/>
+    <path d="M4 9.6h16l-2 10.1a1.6 1.6 0 0 1-1.6 1.3H7.6A1.6 1.6 0 0 1 6 19.7z" fill="#4f9be3" stroke="#21588f" stroke-width="1.5"/>
+    <ellipse cx="12" cy="9.6" rx="8" ry="1.6" fill="#8cc6f5" stroke="#21588f" stroke-width="1.3"/>
+    <path d="M6.9 13.6h10.2" stroke="#8cc6f5" stroke-width="1.2"/>`,
+  // Branching pink coral on the sand: each branch drawn twice, a thick dark
+  // line and a thinner light one on top, so it has an outline.
+  coral: `
+    <path d="${CORAL}" fill="none" stroke="#a83a52" stroke-width="4.4"/>
+    <path d="${CORAL}" fill="none" stroke="#f47c96" stroke-width="2.4"/>
+    <path d="M6.5 21.2h11" stroke="#c99a5c" stroke-width="2"/>`,
 }
 
 export type IconName = keyof typeof ICONS
+
+// Each icon's markup, for tests (and nothing else: use icon() to show one).
+export const ICON_MARKUP: Readonly<Record<IconName, string>> = ICONS
 
 // Each icon is read from its text once, then copied: copying a finished
 // element is quicker than reading the text again, and bubbles and coins
@@ -134,12 +172,19 @@ export function icon(name: IconName, label?: string): SVGSVGElement {
 }
 
 // The emoji in the game's words that have an icon of their own, and what a
-// screen reader says for each.
-const EMOJI_ICONS: Record<string, [IconName, string]> = {
+// screen reader says for each. The last five are new emoji (like 🪙, from
+// 2020 or 2021) that older devices can't draw; the game keeps them in its
+// words and swaps in its own picture wherever they're shown.
+export const EMOJI_ICONS: Record<string, [IconName, string]> = {
   '🪙': ['coin', 'coins'],
   '📦': ['crate', 'goods'],
   '⚡': ['bolt', 'energy'],
   '⭐': ['star', 'star'],
+  '🪵': ['log', 'log'],
+  '🪨': ['rock', 'rock'],
+  '🫙': ['jar', 'preserves'],
+  '🪣': ['bucket', 'bucket'],
+  '🪸': ['coral', 'coral'],
 }
 // Splits text around those emoji. The parentheses keep each emoji as a piece
 // of its own; an invisible "show as emoji" mark after one (U+FE0F) is dropped.

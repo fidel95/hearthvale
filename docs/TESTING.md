@@ -366,6 +366,119 @@ went up 5,000 to 13,000 (the new animals have more shape), frame time within
 the runs' noise. The shapes' code is its own 5 kB file (2 kB gzipped),
 fetched once the game has started.
 
+## Model paints — `src/game/modelPaints.test.ts`
+
+The tests measure the real model files: how much of each one's surface
+samples each palette swatch (by area, from each triangle's middle) or each
+plain-colored material.
+
+| Plan item | How it's checked |
+|---|---|
+| One stone grey | Every model file named for rocks or stones (four of them) is repainted `STONE_GREY` over all its surface but the Nature Kit rock's grassy top; the Boulders, Stone Pile and Stone Path use them; the Kit's `stonedark` is the same grey |
+| White pickets | All of the Picket Fence's surface is repainted `PICKET_WHITE` |
+| Sheds told apart | Each shed's repainted grays cover over 94% of it, and no two of the three share a color |
+| Industrial windows light | The warehouse's glass samples only swatch (9, 3), its palette is `'industrial'`, and that palette's night mask lights (9, 3), not the Kenney kits' (11, 1) |
+| Painted once, on load | A stand-in rock gets the grey and turns matte, its grass untouched; a shed's picture is repainted once though two materials share it; other models are left alone |
+| Repainting a palette | On a small made-up palette: one swatch changes, flat or keeping its shading (top and bottom in proportion); an upside-down picture counts rows from the bottom; a top row with colors at its start (the industrial kit's) isn't taken for upside down |
+
+The shed signs are in the shop front tests (`shopFronts.test.ts`): three
+sheds, none turned, each sign one mesh on its lot, its product on both sides,
+standing on the roof's edge (rays down onto its feet).
+
+Each test was also run against a deliberate mistake (the wrong swatch for the
+stones or the pickets, the Stone Path left out, the rock left metal, two
+sheds sharing a color, the picture repainted twice, the upside-down check
+back at the first swatch, the shading dropped, the industrial glass swatch
+wrong, a sign off its roof, the saw swapped for a shop's armchair): 11 of 11
+failed it.
+
+**In the game:** the asset town at 1280 × 800 and 390 × 844, with no console
+errors, in summer, fall and winter (the land's rocks take the snow, and the
+Nature Kit rock's grassy top turns with the leaves in fall, as before) and at
+night, when the sheds' windows and skylights now light up (before, the water
+tower's yellow band glowed instead). The paint is a new copy of a palette
+picture per repainted file, made once: no new draw calls; each shed's sign
+is one more (two with its shadow).
+
+## Build menu pictures — `src/ui/thumbnails.test.ts`
+
+Tests can't draw, so they check what each picture's scene holds (models
+can't be fetched in tests: stand-in shapes, and no avenue lamps).
+
+| Plan item | How it's checked |
+|---|---|
+| Roads have real pictures | Each of the 5 roads is three tiles along x and one across, in more than two colors, and no two roads' colors are the same |
+| The lamps show | The middle tile is where RoadView puts a street lamp, a lantern and a highway gantry; the road's lamp, the cobbled street's lantern and the highway's green signs are in their pictures |
+| The Stone Path is a path | Three tiles at x −1, 0 and 1 |
+| The Dock is a harbor | The crane's yellow, seven containers all showing, and the sea beyond the quay's seaward edge |
+| Everything else as before | A bench's picture is the bench |
+
+Each test was also run against a deliberate mistake (roads back to squares,
+the tiles not in a row, the lamps' tile moved, one stone tile, the sea on top
+of the quay, the containers hidden as in an empty dock, the Dock's scene left
+out): 7 of 7 failed it.
+
+**In the game:** the Transport tab at 1280 × 800, and the town at 1280 × 800
+and 390 × 844, with no console errors. The pictures are drawn once, when
+the menu first opens; a road's scene is freed once drawn.
+
+## Sounds and town sounds — `src/ui/sound.test.ts`
+
+Tests run in Node, which has no Web Audio: the sounds' notes and the town
+sounds' mix are plain data and math, tested directly, and the Sound class
+plays into a pretend audio context that records each sound source started.
+
+| Plan item | How it's checked |
+|---|---|
+| New sounds | poof, pat, fanfare, gift, civic and ufo each exist, are short and audible, and no two sounds share notes; poof and pat are noise, the UFO's notes glide |
+| Chime | Quarter chime then the hour struck 1 to 12 times (1 pm once, midnight and noon 12); it strikes only as the hour passes in a small step, not on the first frame or in a time-lapse |
+| Day and night | Birds by day (some at golden hour, none at late dusk), crickets at night, the sea always |
+| Winter | Snowy winter (or snow lying in spring): no birds or crickets, wind on; fall fewer birds, spring nights fewer crickets |
+| Rain | Hushes birds and crickets |
+| Settings | `townSounds` on by default, with its row label |
+| Sound class | Plays each note (noise as noise); a burst of the same sound plays once; muted plays nothing; the chime is off with town sounds off |
+
+Each test was also run against a deliberate mistake (snow cover ignored, rain
+not hushing, no wind, midnight striking 0, time-lapse chiming, burst played
+over, chime ignoring the switch, noise played as a tone, poof not noise,
+birds at dusk, switch off by default): 11 of 11 failed it.
+
+**In the browser:** each sound rendered through the real Sound class into
+Chromium's offline audio and measured (peak on the master output): the old
+effects 0.07–0.09, poof 0.12, pat 0.10, fanfare 0.11, gift 0.10, civic 0.11,
+UFO 0.09; the chime 0.04, a bird 0.01, a cricket 0.006, the sea 0.015 (town
+sounds stay well under the effects); muted and switched off, 0. The Settings
+row switched off and on in the game at 1280 × 800 and 390 × 844, with the
+audio running, no console errors.
+
+## Icons and sharing — `src/tests/sharing.test.ts`
+
+The files are read through Vite (`?inline` for pictures, `?raw` for text),
+so the test needs no Node file access; a JPEG's size comes from its
+start-of-frame block, an icon file's sizes from its directory.
+
+| Plan item | How it's checked |
+|---|---|
+| Newer emoji | None of the 11 (🪙 🫙 🪵 🪨 🪑 🪴 🪣 🪧 🧊 🪂 🪸) appears in the game's code, data or page unless `withIcons` swaps it for an SVG icon; each of those six icons is drawn on the 24-unit grid |
+| Favicon fallback | `favicon.ico` is linked before `icon.svg` and holds 16, 32 and 48 px pictures |
+| Manifest | `id` is `./` (the same as `start_url`, so installed copies stay the same app); a wide and a narrow screenshot whose `sizes` match the files, long side at most 2.3 × the short |
+| Share card | `og:title`, `og:description`, `og:url`, `og:image` (the live game's full address) with width, height and alt, `twitter:card` large; the picture really is 1200 × 630 |
+| Download size | `keepOffline` leaves `share/` out of the offline copy and keeps the game's own files |
+
+The offline test's "nothing from another site" check skips the `og:` meta
+tags (the page never loads them). Each test was also run against a
+deliberate mistake (❄️ back to 🧊, 🌿 back to 🪴, coral's emoji not swapped,
+the coral drawing broken, no favicon link, no manifest id, a screenshot's
+size wrong, a relative og:image, a small card, share/ precached): 10 of 10
+failed it.
+
+**In the browser:** the Build menu's every tab, Inventory, Collections and
+Help at 1280 × 800 and 390 × 844 had none of the 11 emoji in any text or
+tooltip, and showed the coin, log, rock, jar, bucket and coral icons, with no
+console errors. On the production build (preview), `favicon.ico`, the share
+picture and both screenshots load, and the offline list has 209 files,
+none from `share/`.
+
 ## Offline — `src/tests/offlinePlay.test.ts` and `scripts/offline-check.mjs`
 
 | Plan item | How it's checked |

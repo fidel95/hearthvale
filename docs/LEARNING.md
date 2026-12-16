@@ -964,7 +964,9 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
 **Files:** `assets-src/spare-models/`, `src/game/farmModels.ts`, `src/game/TractorView.ts`,
 `scripts/compress-models.mjs`, `src/game/modelLoading.ts`, `src/font.css`,
 `src/game/shopFronts.ts`, `src/game/soldiers.ts`, `src/game/ArmyView.ts`,
-`src/game/LeisureView.ts`, `src/game/wildlifeModels.ts`, `src/game/WildlifeView.ts`
+`src/game/LeisureView.ts`, `src/game/wildlifeModels.ts`, `src/game/WildlifeView.ts`,
+`src/game/modelPaints.ts`, `src/game/palette.ts`, `src/ui/thumbnails.ts`, `src/ui/sound.ts`, `src/ui/icons.ts`,
+`public/manifest.webmanifest`, `index.html`
 
 - **What's in `public/` is what players download.** The offline cache keeps
   every file there on a first visit, so a model nobody sees still costs every
@@ -1077,6 +1079,37 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   down a little at a time until its lowest corner touches the grass. Change
   the neck, and the angle follows; the test checks the nose lands in the
   grass, not under it.
+- **Fix it once, where it loads.** The rocks came from three kits in three
+  colors. Instead of repainting them in the scenery, the wilds and the
+  buildings separately, `paintModel` repaints each file once as it loads;
+  everything made from it shows the fix, the build menu's pictures included.
+- **"Doesn't say" isn't "zero".** The Nature Kit's files don't say how
+  metallic a material is, and glTF's rule is that unsaid means fully metal.
+  The same grey drew darker on that rock until it was made matte.
+- **Same kit maker, different palette.** Kenney's industrial kit lists its
+  swatches in another order. Code that assumed the other kits' order looked
+  for a black row that isn't there, and lit the water tower's yellow band at
+  night instead of the windows. Measuring the swatches found both.
+- **Color tells them apart, a sign says which is which.** Three gray sheds
+  became blue, green and wood; a roof sign then names each one.
+- **Reuse the real drawing code with a pretend world.** A road's look
+  depends on its neighbors, so alone it was a gray square. Rather than draw
+  roads a second way for the menu, the picture hands RoadView a pretend
+  town of three road tiles: the menu shows exactly what you'll build.
+- **Noise is a sound too.** A poof or a pat isn't a note: it's random
+  samples (a hiss) through a filter that keeps a slice of it. Slide the
+  filter from high to low and the hiss sounds like dust settling.
+- **Keep the decision apart from the speaker.** `ambienceMix` only decides
+  how loud the sea, wind, birds and crickets should be; Sound only plays.
+  So the rule "no crickets in a snowy winter" is a one-line test, no
+  speakers needed.
+- **An emoji is a request, not a picture.** The device draws it, from its
+  own font. A phone older than the emoji gets a box. Swapping the newest
+  ones for drawings of your own (or older emoji) means everyone sees the
+  same thing.
+- **A share card is read by other sites.** `og:image` must be a full
+  address, because the app showing your link fetches it, not your page. And
+  since the game never shows it, it stays out of the offline download.
 
 **Try it:**
 
@@ -1158,6 +1191,36 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
     `circling` assumes they go the other way? No test notices: write one in
     `wildlife.test.ts` that would (hint: run the view for a moment and see
     which way an eagle moved).
+20. Pick your own stone: set `STONE_GREY` in `modelPaints.ts` to a sandy
+    `'#c8b48a'` and open the game. Which buildings change besides the
+    Boulders and the Stone Pile, and why do the Kit-built models' rocks
+    change too?
+21. Find a swatch: in `modelPaints.test.ts`, print `await paintedAreas(...)`
+    for `'/public/models/suburban/fence-1x2.glb'`. Which swatch is the fence,
+    and what share of it? Paint the Picket Fence red instead of white.
+22. Break the upside-down check: in `repaintPixels` (palette.ts), look at
+    `x = 4` instead of the row's last swatch and run the tests. Which fail,
+    and what would the sheds have looked like in the game?
+23. Paint a fourth shed: the Textile Mill or another factory on an
+    `industrial/` model is still gray. Add it to `MODEL_PAINTS` with
+    `shed(...)` in colors of your own. Which test should you extend so it
+    can't share a color with the other three?
+24. Bend the road in its picture: in `thumbnails.ts`, make the third of
+    `ROAD_PICTURE_TILES` `{ x: 6, z: 7 }` and open the build menu. Why does
+    the road now turn a corner (see `roadMask`), and which test fails?
+25. Give the Railway Track a picture like the roads': it's drawn by
+    `RailView`. What does its pretend town need that the roads' doesn't?
+26. In `SOUNDS`, change the poof's first note's wave from `'noise'` to
+    `'sine'` and remove a bench. Which test fails, and why does the sine
+    sound more like a slide whistle than dust?
+27. Make spring nights have frogs: add a `frogs` level to `AmbienceMix`
+    and a `frogCroak` (low notes, about 200 Hz, gliding down). Which
+    tests need a new line?
+28. Add `'🪓'` (an axe, also from 2019) to a material's icon. Which test
+    fails, and what are your two ways to fix it?
+29. Paste the live game's link into a chat app (or an Open Graph preview
+    site). Where do the title, the line under it and the picture come from
+    in `index.html`?
 
 ---
 

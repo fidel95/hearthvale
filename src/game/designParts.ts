@@ -678,9 +678,9 @@ export const GROUPS: Group[] = [
   { id: 'walls', name: 'Walls & floors', icon: '🧱' },
   { id: 'roofs', name: 'Roofs', icon: '🏠' },
   { id: 'facade', name: 'Windows & doors', icon: '🪟' },
-  { id: 'details', name: 'Signs & details', icon: '🪧' },
+  { id: 'details', name: 'Signs & details', icon: '🏷️' },
   { id: 'garden', name: 'Garden', icon: '🌳' },
-  { id: 'street', name: 'Street & yard', icon: '🪑' },
+  { id: 'street', name: 'Street & yard', icon: '🚏' },
   { id: 'shapes', name: 'Shapes', icon: '🔷' },
   { id: 'ready', name: 'Ready-made', icon: '⛲' },
 ]

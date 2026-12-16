@@ -12,6 +12,7 @@ export interface Settings {
   confirmPurchases: boolean // the ✓ step before buying a building
   reduceMotion: boolean // no bobbing bubbles, floating pop-ups or waves
   music: boolean // gentle background music
+  townSounds: boolean // the sea, birds, crickets, winter wind and the Clock Tower's chime (sound.ts)
   weather: boolean // rain (and in winter, snow) showers now and then
   disasters: boolean // tornados, lightning, floods, tsunamis and fires now and then
   roadOverlay: boolean // always show road networks (they show while building roads anyway)
@@ -100,6 +101,7 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmPurchases: true,
   reduceMotion: false,
   music: false,
+  townSounds: true,
   weather: true,
   disasters: true,
   roadOverlay: false,
@@ -120,6 +122,7 @@ export const SETTING_LABELS: Record<SwitchSetting, string> = {
   confirmPurchases: 'Confirm (✓) before buying a building',
   reduceMotion: 'Reduce motion',
   music: 'Background music',
+  townSounds: '🌊 Town sounds (sea, birds, crickets, the Clock Tower chime)',
   weather: 'Rain and snow showers',
   disasters: 'Disasters and fires (they damage, never destroy)',
   roadOverlay: '🛣️ Always show road networks',

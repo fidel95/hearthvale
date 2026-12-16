@@ -3,6 +3,7 @@ import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { chimneyMarker, type ChimneyTop } from './chimneys'
 import { markShared } from './modelLoading'
+import { STONE_GREY } from './modelPaints'
 import { lightWindows } from './windowGlow'
 
 // Hearthvale's modelling kit in code: the same look as the Blender kit
@@ -30,7 +31,7 @@ export const PALETTE = {
   slate2: '#666b80', bluegray: '#8e95b3', ink: '#38383d', leaf: '#3da679',
   // Our buildings
   glass: '#5b8fd6', glassdark: '#3e5f96', brick: '#b9503e', brickdark: '#8f3b30',
-  wood: '#9a6a43', wooddark: '#6e4a2f', stone: '#c9c3b6', stonedark: '#a39d91',
+  wood: '#9a6a43', wooddark: '#6e4a2f', stone: '#c9c3b6', stonedark: STONE_GREY, // (the one stone grey of every rock: modelPaints.ts)
   concrete: '#b8bcc4', asphalt: '#5a5e66', roofred: '#c8463a', roofblue: '#3f6fc4',
   roofgreen: '#3f9a6a', roofgray: '#6d7380', gold: '#f2c14e', firered: '#d83a33',
   navy: '#2f4f8a', mint: '#cdeee0', butter: '#ffe9b0', snow: '#f6f7fb',

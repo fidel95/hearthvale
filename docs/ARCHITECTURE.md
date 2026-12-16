@@ -101,7 +101,11 @@ drawings, so they look the same on every device, where emoji differ from one
 brand of phone to the next. The coin, goods, energy and star emoji in any text
 become the same icons too: `el()` and `setText()` pass text through
 `withIcons()`, which swaps each of those emoji for its icon (with a label for
-screen readers). Everything else is a **Sheet** or a **Modal** (`ui/Sheet.ts`):
+screen readers). So do five newer emoji older devices draw as empty boxes
+(🪵 🪨 🫙 🪣 🪸, as log, rock, jar, bucket and coral); the game keeps them
+in its words and data, and `src/tests/sharing.test.ts` makes sure no other
+2019–2021 emoji appears. Text outside `el()` and `setText()` (tooltips,
+`<option>`s, the Studio) can't hold an icon, so it avoids them. Everything else is a **Sheet** or a **Modal** (`ui/Sheet.ts`):
 
 - A Sheet slides up from the bottom (a drawer on the right on wide screens)
   and leaves the city visible. Only one is open at a time, and tapping the map
@@ -121,7 +125,13 @@ Placing is two steps: tap to put a ghost down, then ✓ to buy (Builder's
 The build menu's pictures are drawn by three.js (`ui/thumbnails.ts`): one
 small offscreen renderer draws each model once and keeps a data URL. Each
 building object exposes `userData.ready`, a promise for when its model has
-loaded.
+loaded. What has no model of its own gets a little scene (`pictureOf`): a
+road is drawn by a `RoadView` of its own over a pretend town holding just
+three road tiles in a row (`ROAD_PICTURE_TILES`, the middle one where the
+lamps and the highway's gantry go), whose meshes are freed after the
+drawing; the Stone Path is three of its tiles; the Dock adds PortView's
+`harborPicture` (the quay's office, lamps and crane rails from the same
+`dressQuay` the town uses, the crane, seven containers and a strip of sea).
 
 ## Construction, stock, upgrades and storing
 
@@ -177,7 +187,18 @@ loaded.
   `townBonus`; `PlacementSystem.check` is the one check for room, one of a
   kind and rating, used by the build menu and placement alike.
 - `sound.ts` synthesizes every sound with Web Audio oscillators and envelopes;
-  Game plays them from events.
+  Game plays them from events. A note can be `'noise'` (a hiss through a
+  band-pass filter: the poof, the pat) and can glide to another pitch (the
+  UFO). The same sound asked for again within 0.08 s is skipped. Town sounds
+  are separate: `ambienceMix` turns daylight (1 minus the window glow),
+  season, snow cover and rain into levels for the sea, wind, birds and
+  crickets; Game sets the mix every frame (the Sound acts only on a real
+  change). The sea and wind are looping hisses with a slow swell; birds and
+  crickets are calls picked four times a second, more often the louder they
+  are. `hourStruck` finds the moment the shown hour passes a whole hour,
+  small steps only, so the Settings time-lapse never sets it off; Game then
+  rings `chimeNotes(hour)` if a Clock Tower is built. Settings →
+  `townSounds` switches all of it, chime included.
 - `readSave` returns the newer of localStorage's save and IndexedDB's copy,
   nothing, or a problem; an unreadable save is moved to a backup key instead
   of being discarded. `importProblem` checks a file through `upgradeSave`
@@ -461,7 +482,25 @@ line, the player's season.
   (how deep its walls are, where its roof's edge is), and the tests cast
   rays at the real model files to keep those numbers true. `shopFronts.ts`
   imports the Kit's types only and loads the Kit itself with `import()`, so
-  the Kit stays in its own file, downloaded when first needed.
+  the Kit stays in its own file, downloaded when first needed. The three
+  look-alike industrial sheds (Warehouse, Recycling Center, Furniture
+  Workshop) get a roof sign the same way (`SHED_SIGNS`: boxes, the recycling
+  arrows, a saw), but aren't turned: their doors already face +z.
+- **Model paints:** a few model files' colors are put right once, as the file
+  loads (`paintModel` in `modelLoading.ts`, the table in `modelPaints.ts`,
+  keyed `'kit/name'` like the chimneys). Textured Kenney models get swatches
+  of their palette picture repainted (`palette.ts`: `repaintSwatches` on a
+  canvas copy, `repaintPixels` the pixel arithmetic the tests run); the Nature
+  Kit's plain-colored rock gets its material's color, made matte (glTF counts
+  a material that doesn't say as metal). That gives every rock one
+  `STONE_GREY` (also the Kit's `stonedark`), white pickets, and the three
+  sheds their own walls, roofs and bands. Since it's the cached original that
+  changes, scenery, the wilds, buildings and the build menu's pictures all
+  agree, and the season tints (snow, fall leaves) still work on top. The
+  industrial kit's palette has its swatches in another order: its top row
+  isn't all black (the upside-down check looks at the row's last swatch), and
+  its glass is column 9 of row 3, which `windowGlow.ts` lights as the
+  `'industrial'` palette.
 - **Labels:** bubbles, pop-ups and the info card are HTML elements placed by
   `CSS2DRenderer`, which converts a 3D point to screen pixels every frame. Two
   gotchas found the hard way, both commented in `style.css`:
@@ -478,7 +517,9 @@ line, the player's season.
 
 Everything under `public/` ships with the game, and the offline cache (`sw.js`,
 written by `scripts/serviceWorker.ts` at build time) downloads all of it on a
-player's first visit, used or not. So a model file has to earn its place:
+player's first visit, used or not, except `public/share/`: the share card's
+picture and the manifest's screenshots, which only other sites and install
+sheets fetch (`scripts/offlineFiles.ts`). So a model file has to earn its place:
 
 - **Spare models stay out.** Kenney models the game doesn't use yet live in
   `assets-src/spare-models/`, not `public/`, so nobody downloads them. Copying

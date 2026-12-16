@@ -8,6 +8,8 @@ describe('Window glow', () => {
   it("knows which models are painted from which palette", () => {
     expect(paletteOf('/hearthvale/models/suburban/building-type-a.glb')).toBe('kenney')
     expect(paletteOf('/hearthvale/models/commercial/building-a.glb')).toBe('kenney')
+    // The City Kit Industrial's palette has its swatches in another order.
+    expect(paletteOf('/hearthvale/models/industrial/building-q.glb')).toBe('industrial')
     expect(paletteOf('/hearthvale/models/hearthvale/school.glb')).toBe('hearthvale')
     // Trees have no windows to light.
     expect(paletteOf('/hearthvale/models/forest/tree.glb')).toBeNull()

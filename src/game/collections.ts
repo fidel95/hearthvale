@@ -28,7 +28,7 @@ export const COLLECTIONS: Collection[] = [
       item('teddy-bear', 'Teddy Bear', '🧸'),
       item('candle', 'Candle', '🕯️'),
       item('picture-frame', 'Picture Frame', '🖼️'),
-      item('houseplant', 'Houseplant', '🪴'),
+      item('houseplant', 'Houseplant', '🌿'),
       item('house-key', 'House Key', '🔑'),
     ],
     reward: { coins: 300, xp: 25, energy: 5 },

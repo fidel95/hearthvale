@@ -9,8 +9,9 @@ import * as THREE from 'three'
 // Most buildings are painted from a palette texture (models.ts): a grid of
 // color swatches, and every surface samples one. Window glass is one swatch:
 // the pale blue one in the Kenney kits' palette (16 swatches across, 4 down:
-// column 11 in row 1), 'glass' and 'glassdark' in our Blender kit's (16 × 8:
-// columns 8 and 9 in row 1). So a building's windows can glow on their own,
+// column 11 in row 1; the City Kit Industrial has its swatches in another
+// order, and its glass is column 9 in row 3), 'glass' and 'glassdark' in our
+// Blender kit's (16 × 8: columns 8 and 9 in row 1). So a building's windows can glow on their own,
 // and not its walls, with an "emissive map": a tiny picture with one pixel
 // per swatch, black except the windows'. The glow shows only where it's white.
 //
@@ -38,19 +39,21 @@ export function windowGlow(): number {
   return glow
 }
 
-// Which palette a texture is: the Kenney kits' or our Blender kit's.
-export type Palette = 'kenney' | 'hearthvale'
+// Which palette a texture is: the Kenney kits', the industrial kit's, or our Blender kit's.
+export type Palette = 'kenney' | 'industrial' | 'hearthvale'
 
 // The palette's grid, and where the window glass is in it ([column, row],
 // counting rows from the top of the picture, as the models' UVs do).
 const WINDOWS: Record<Palette, { rows: number; swatches: [number, number][] }> = {
   kenney: { rows: 4, swatches: [[11, 1]] },
+  industrial: { rows: 4, swatches: [[9, 3]] },
   hearthvale: { rows: 8, swatches: [[8, 1], [9, 1]] },
 }
 
 // The palette a model at this address is painted with, if it has windows to light.
 export function paletteOf(url: string): Palette | null {
-  if (/\/models\/(suburban|commercial|industrial)\//.test(url)) return 'kenney'
+  if (/\/models\/(suburban|commercial)\//.test(url)) return 'kenney'
+  if (url.includes('/models/industrial/')) return 'industrial'
   if (url.includes('/models/hearthvale/')) return 'hearthvale'
   return null
 }
