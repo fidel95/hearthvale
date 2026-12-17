@@ -1,5 +1,6 @@
 import { Emitter } from './events'
-import { BUILDING_TYPES, type BuildingType } from './buildings'
+import { BUILDING_TYPES, BUILDINGS_BY_ID, type BuildingType } from './buildings'
+import { AMBITIONS_LEVEL, HAPPY_TOWN_PEOPLE, newlyReached, type Ambition, type AmbitionFacts } from './ambitions'
 import { CROP_TYPES, type CropType } from './crops'
 import type { City } from './City'
 import type { Player } from './Player'
@@ -16,7 +17,10 @@ import type { Services } from './Services'
 //   ladder (10, 20, 30, 50, 100, …). Population also names the town: a Hamlet
 //   grows into a Village, a Town, a City…
 //
-// Both are paid as they're reached, with a toast; the Goals tab in Quests
+// - Ambitions (ambitions.ts): ten big goals from level 15, each paid once,
+//   three of them with a monument for a prize.
+//
+// All are paid as they're reached, with a toast; the Goals tab in Quests
 // shows what's next.
 
 // ---- Mastery
@@ -115,17 +119,20 @@ export interface GoalsSave {
   counts: [string, number][] // mastery key and collections so far
   stars: [string, number][] // mastery key and stars earned
   steps: [string, number][] // milestone id and steps reached
+  ambitions?: string[] // ambitions reached (saves from before them have none)
 }
 
 export type GoalsEvent =
   | { kind: 'changed' }
   | { kind: 'mastery'; mastery: Mastery; stars: number; coins: number; xp: number }
   | { kind: 'milestone'; milestone: MilestoneKind; goal: number; coins: number; xp: number; title?: string } // title: the town's new name, if it changed
+  | { kind: 'ambition'; ambition: Ambition; trophy?: string } // trophy: the monument's name, if it came with one
 
 export class Goals {
   private counts = new Map<string, number>()
   private stars = new Map<string, number>()
   private steps = new Map<string, number>()
+  private ambitions = new Set<string>()
   private city: City
   private player: Player
   private services: Services
@@ -146,7 +153,13 @@ export class Goals {
       }
       if (e.kind === 'harvested') this.count(`c:${e.crop.id}`)
     })
-    services.onChange(() => this.checkMilestones())
+    services.onChange(() => {
+      this.checkMilestones()
+      this.checkAmbitions()
+    })
+    // Quests keep the counts the ambitions measure (and change with the town).
+    quests.onChange(() => this.checkAmbitions())
+    player.onChange((e) => e.kind === 'levelUp' && this.checkAmbitions())
   }
 
   onChange(listener: (event: GoalsEvent) => void) {
@@ -186,8 +199,53 @@ export class Goals {
     return townTitle(this.services.report.population)
   }
 
+  // ---- Ambitions
+
+  // What the ambitions measure, from the town as it is now.
+  facts(): AmbitionFacts {
+    const q = (id: Parameters<Quests['stat']>[0]) => this.quests.stat(id)
+    let mastered = 0
+    for (const n of this.stars.values()) if (n >= 3) mastered++
+    const population = this.services.report.population
+    // (Happiness takes a look at every home: only worth it while it could count.)
+    const happiness = population >= HAPPY_TOWN_PEOPLE && !this.ambitions.has('happy') ? this.services.averageHappiness() : 0
+    return {
+      population,
+      happiness,
+      earned: q('earned'),
+      lots: [...this.city.ownedLots()].length,
+      mastered,
+      upgrades: q('upgrades'),
+      harvests: q('harvests'),
+      made: q('made'),
+      helps: q('helps'),
+      sets: q('sets'),
+    }
+  }
+
+  reached(a: Ambition): boolean {
+    return this.ambitions.has(a.id)
+  }
+
+  get ambitionsOpen(): boolean {
+    return this.player.level >= AMBITIONS_LEVEL
+  }
+
+  private checkAmbitions() {
+    if (this.paused || !this.ambitionsOpen) return
+    for (const a of newlyReached(this.player.level, this.ambitions, this.facts())) {
+      // Written down first: the XP can level you up, which checks again.
+      this.ambitions.add(a.id)
+      this.city.economy.award(a.coins, `Ambition: ${a.name}`)
+      const trophy = a.trophy ? BUILDINGS_BY_ID.get(a.trophy) : undefined
+      if (trophy) this.city.gift(trophy)
+      this.player.grantXp(a.xp)
+      this.emit({ kind: 'ambition', ambition: a, trophy: trophy?.name })
+    }
+  }
+
   toSave(): GoalsSave {
-    return { counts: [...this.counts], stars: [...this.stars], steps: [...this.steps] }
+    return { counts: [...this.counts], stars: [...this.stars], steps: [...this.steps], ambitions: [...this.ambitions] }
   }
 
   pause() {
@@ -199,6 +257,7 @@ export class Goals {
     this.counts = new Map(save.counts)
     this.stars = new Map(save.stars)
     this.steps = new Map(save.steps)
+    this.ambitions = new Set(save.ambitions ?? [])
     this.emit({ kind: 'changed' })
   }
 

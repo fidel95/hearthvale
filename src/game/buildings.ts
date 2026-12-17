@@ -2073,6 +2073,22 @@ export const PRIZE_TYPES: BuildingType[] = [
     amenity: { bonus: 0.08, radius: 3 },
     visitors: 12,
   }),
+  // Monuments for the big late-game ambitions (ambitions.ts): one each, never sold.
+  prize('founders-statue', "Founder's Statue", 'Ambitions', { x: 1, z: 1 }, { shape: 'statue', color: '#c9c3b6', accent: '#b8642e', height: 1.2 }, {
+    cost: 2000,
+    amenity: { bonus: 0.12, radius: 3 },
+    visitors: 20,
+  }),
+  prize('golden-obelisk', 'Golden Obelisk', 'Ambitions', { x: 1, z: 1 }, { shape: 'statue', color: '#f4efe6', accent: '#f2c14e', height: 1.8 }, {
+    cost: 2000,
+    amenity: { bonus: 0.12, radius: 3 },
+    visitors: 20,
+  }),
+  prize('grand-arch', 'Grand Arch', 'Ambitions', { x: 2, z: 1 }, { shape: 'arch', color: '#e9e2d3', accent: '#f2c14e', height: 1.6 }, {
+    cost: 3000,
+    amenity: { bonus: 0.15, radius: 4 },
+    visitors: 30,
+  }),
 ]
 
 // A road bridge over the railway (bridges.ts): one tile that's both road and

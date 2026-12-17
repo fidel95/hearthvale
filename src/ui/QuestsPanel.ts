@@ -7,6 +7,7 @@ import type { Player } from '../game/Player'
 import { NEARBY_COLLECT_LEVEL, collectReach, unlocksAt, xpForLevel } from '../game/progression'
 import { MASTERIES, MASTERY_XP, MILESTONES, TOWN_TITLES, milestoneGoal, milestoneReward, type Goals } from '../game/goals'
 import { ACHIEVEMENTS, ACHIEVEMENT_XP, type Quests, type Reward } from '../game/quests'
+import { AMBITIONS, AMBITIONS_LEVEL, ambitionProgress } from '../game/ambitions'
 import { coins, el } from './dom'
 import { Sheet, button } from './Sheet'
 
@@ -179,6 +180,7 @@ export class QuestsPanel {
       row.append(el('span', 'muted achievement-detail', `${value.toLocaleString()}/${goal.toLocaleString()} · ${rewardText(milestoneReward(step))}`), bar(value / goal))
       parts.push(row)
     }
+    parts.push(...this.renderAmbitions())
     parts.push(el('h3', 'goals-heading', 'Mastery'), el('p', 'muted', 'Collect from each kind of building, and harvest each crop, to earn its three stars.'))
     const level = this.player.level
     const open = MASTERIES.filter((m) => (m.building ? m.building.unlockLevel : 1) <= level || this.goals.countOf(m) > 0)
@@ -198,6 +200,30 @@ export class QuestsPanel {
       row.append(icon, el('strong', '', m.name), el('span', 'achievement-stars', '★'.repeat(stars) + '☆'.repeat(3 - stars)))
       const detail = stars < 3 ? `${count}/${m.goals[stars]} for the next star · ${rewardText({ coins: m.coins[stars], xp: MASTERY_XP[stars] })}` : `${count} · mastered`
       row.append(el('span', 'muted achievement-detail', detail), bar(stars < 3 ? count / m.goals[stars] : 1))
+      parts.push(row)
+    }
+    return parts
+  }
+
+  // The big late-game goals (ambitions.ts): the ones still to reach first.
+  private renderAmbitions(): HTMLElement[] {
+    const parts: HTMLElement[] = [el('h3', 'goals-heading', 'Ambitions')]
+    if (!this.goals.ambitionsOpen) {
+      parts.push(el('p', 'muted', `From level ${AMBITIONS_LEVEL}: ten big goals for a grown town, three of them with a monument you can't get anywhere else.`))
+      return parts
+    }
+    parts.push(el('p', 'muted', 'Big goals for a grown town. Each pays once; three come with a monument.'))
+    const facts = this.goals.facts()
+    const sorted = [...AMBITIONS].sort((a, b) => Number(this.goals.reached(a)) - Number(this.goals.reached(b)) || ambitionProgress(b, facts) / b.goal - ambitionProgress(a, facts) / a.goal)
+    for (const a of sorted) {
+      const done = this.goals.reached(a)
+      const value = done ? a.goal : ambitionProgress(a, facts)
+      const trophy = a.trophy ? BUILDINGS_BY_ID.get(a.trophy) : undefined
+      const row = el('section', 'achievement')
+      row.append(el('span', 'achievement-icon', a.icon), el('strong', '', a.name), el('span', 'achievement-stars', done ? '✅' : ''))
+      const reward = `${rewardText({ coins: a.coins, xp: a.xp })}${trophy ? ` + 🏆 ${trophy.name}` : ''}`
+      const detail = done ? `${a.text} · reached` : `${a.text} · ${value.toLocaleString()}/${a.goal.toLocaleString()} · ${reward}`
+      row.append(el('span', 'muted achievement-detail', detail), bar(value / a.goal))
       parts.push(row)
     }
     return parts

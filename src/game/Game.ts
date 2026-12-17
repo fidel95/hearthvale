@@ -1480,6 +1480,10 @@ export class Game {
         this.hud.toast(`${e.milestone.icon} ${e.milestone.label} ${e.goal.toLocaleString()}! +${e.coins} coins, +${e.xp} XP`)
         if (e.title) this.hud.toast(`🏘️ Your town is now a ${e.title}!`)
       }
+      if (e.kind === 'ambition') {
+        this.hud.toast(`${e.ambition.icon} Ambition reached: ${e.ambition.name}! +${e.ambition.coins.toLocaleString()} coins, +${e.ambition.xp} XP`)
+        if (e.trophy) this.hud.toast(`🏆 The ${e.trophy} is in your Inventory, ready to place.`)
+      }
     })
     badge()
   }

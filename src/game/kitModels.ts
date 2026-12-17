@@ -1648,6 +1648,68 @@ function festiveFir(k: Kit) {
   }
 }
 
+// ---- Monuments for the ambitions (ambitions.ts)
+
+// The town's founder in bronze, one arm raised, on a stone plinth with a
+// gold plaque, in a ring of flowers.
+function foundersStatue(k: Kit) {
+  k.cyl(0.44, 0.03, 0, 0, 0, 'stone', { seg: 24 })
+  k.flowerBed(0.18, 0.1, 0, 0.36, ['rose', 'sunny', 'white'])
+  k.box(0.46, 0.08, 0.46, 0, 0.03, 0, 'stonedark', { bevel: 0.01 })
+  k.box(0.36, 0.4, 0.36, 0, 0.11, 0, 'stone', { bevel: 0.015 })
+  k.box(0.42, 0.05, 0.42, 0, 0.51, 0, 'stonedark', { bevel: 0.01 })
+  k.onFace('+z', 0.18, 0, 0.24, 0.2, 0.12, 0.012, 'gold')
+  // The figure (in their own height: about 0.5 tall), standing on the plinth.
+  const y = 0.56
+  k.box(0.05, 0.2, 0.05, -0.04, y, 0, 'rust', { bevel: 0.01 })
+  k.box(0.05, 0.2, 0.05, 0.04, y, 0, 'rust', { bevel: 0.01 })
+  k.box(0.17, 0.2, 0.1, 0, y + 0.19, 0, 'rust', { bevel: 0.02 })
+  k.prism([[-0.09, 0], [0.09, 0], [0.12, -0.18], [-0.12, -0.18]], 0.12, 0, y + 0.39, 0, 'rust', 'z') // a long coat
+  k.ball(0.065, 0, y + 0.47, 0, 'rust')
+  k.strut([0.09, y + 0.36, 0], [0.16, y + 0.58, 0.04], 0.025, 'rust', { seg: 6 }) // the raised arm
+  k.ball(0.03, 0.165, y + 0.6, 0.04, 'rust')
+  k.strut([-0.09, y + 0.36, 0], [-0.11, y + 0.2, 0.02], 0.025, 'rust', { seg: 6 })
+  k.cyl(0.07, 0.015, 0, y + 0.52, 0, 'rust', { seg: 12 }) // a hat's brim
+  k.cyl(0.045, 0.06, 0, y + 0.53, 0, 'rust', { seg: 12 })
+}
+
+// A tall white obelisk with a gold tip and gold bands, on stepped stone.
+function goldenObelisk(k: Kit) {
+  k.box(0.8, 0.04, 0.8, 0, 0, 0, 'stone', { bevel: 0.01 })
+  k.box(0.56, 0.06, 0.56, 0, 0.04, 0, 'stonedark', { bevel: 0.01 })
+  k.box(0.38, 0.1, 0.38, 0, 0.1, 0, 'stone', { bevel: 0.012 })
+  // The shaft: a four-sided column narrowing upward, and its pyramid tip.
+  k.cyl(0.17, 1.2, 0, 0.2, 0, 'cream', { seg: 4, rTop: 0.11, start: Math.PI / 4 })
+  k.cyl(0.115, 0.18, 0, 1.4, 0, 'gold', { seg: 4, rTop: 0, start: Math.PI / 4, finish: 'shiny' })
+  for (const y of [0.32, 0.92]) {
+    const r = 0.17 - ((y - 0.2) / 1.2) * 0.06 + 0.008
+    k.cyl(r, 0.035, 0, y, 0, 'gold', { seg: 4, rTop: r - 0.002, start: Math.PI / 4, finish: 'shiny' })
+  }
+  // Lamps at the corners of the base.
+  for (const [x, z] of [[-0.33, -0.33], [0.33, -0.33], [-0.33, 0.33], [0.33, 0.33]]) k.lamp(x, z, 0.32)
+}
+
+// A triumphal arch across a 2 by 1 lot: two piers, the arch between them,
+// gold trim and a gold laurel at the top.
+function grandArch(k: Kit) {
+  k.ground(1.9, 0.9, 'stone', 0.03)
+  for (const s of [-1, 1]) {
+    k.box(0.5, 1.05, 0.62, s * 0.62, 0.03, 0, 'cream', { bevel: 0.015 })
+    k.box(0.56, 0.08, 0.68, s * 0.62, 0.03, 0, 'stonedark', { bevel: 0.01 })
+    // A niche on the front of each pier.
+    k.onFace('+z', 0.31, s * 0.62, 0.3, 0.2, 0.38, 0.03, 'khaki')
+  }
+  // The arch: a half ring between the piers, and the attic block on top.
+  k.ring(0.37, 0.08, 0, 0.7, 0, 'cream', 'z', { arc: Math.PI, seg: 20 })
+  k.box(0.76, 0.32, 0.62, 0, 0.83, 0, 'cream', { bevel: 0.012 })
+  k.box(1.78, 0.32, 0.64, 0, 1.08, 0, 'cream', { bevel: 0.015 })
+  k.box(1.84, 0.05, 0.7, 0, 1.08, 0, 'gold', { bevel: 0.008, finish: 'shiny' })
+  k.box(1.84, 0.06, 0.7, 0, 1.4, 0, 'stonedark', { bevel: 0.01 })
+  k.onFace('+z', 0.32, 0, 1.17, 0.9, 0.14, 0.012, 'gold')
+  // The laurel wreath at the top.
+  k.ring(0.13, 0.03, 0, 1.6, 0.05, 'gold', 'z', { seg: 18, finish: 'shiny' })
+}
+
 // ---- More Winter Lights decorations (one with each goal: eventData.ts)
 
 // A snowman in a top hat and scarf, on a patch of snow.
@@ -1849,6 +1911,9 @@ export const KIT_MODELS: Record<string, Builder> = {
   'pumpkin-patch': pumpkinPatch,
   'festive-fir': festiveFir,
   snowman,
+  'founders-statue': foundersStatue,
+  'golden-obelisk': goldenObelisk,
+  'grand-arch': grandArch,
   'gift-pile': giftPile,
   'light-arch': lightArch,
   'skating-rink': skatingRink,
