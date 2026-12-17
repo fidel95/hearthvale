@@ -114,6 +114,10 @@ export function paintModel(model: THREE.Object3D, url: string, repaint = repaint
 const DECK_SWATCH = { column: 3, row: 2 }
 export const ROOF_DECK_SWATCH = { column: 5, row: 2 }
 export const ROOF_GRAVEL = '#c8c1b3'
+// And the dark swatch itself (shop windows, ground floors, side walls) is
+// lifted from near-black to a deep slate blue, so it reads as glass and
+// painted wall, not a hole.
+export const SHOP_GLASS = '#6f8ea6'
 // The palette is 16 swatches across and 4 down.
 const COLUMNS = 16
 const ROWS = 4
@@ -168,12 +172,20 @@ export function dressFlatRoofs(model: THREE.Object3D, repaint = repaintSwatches)
       deck.bounds.expandByPoint(a).expandByPoint(b).expandByPoint(c)
       decks.set(key, deck)
     }
-    if (!changed) return
-    uv.needsUpdate = true
+    if (changed) uv.needsUpdate = true
+    // Every part of the model gets the new palette (not only the parts with a
+    // deck: the dark side walls can be in a part of their own).
     const material = mesh.material as THREE.MeshStandardMaterial
     if (material.map) {
       let painted = textures.get(material.map)
-      if (!painted) textures.set(material.map, (painted = repaint(material.map, [{ swatch: ROOF_DECK_SWATCH, color: ROOF_GRAVEL, shading: false }])))
+      if (!painted)
+        textures.set(
+          material.map,
+          (painted = repaint(material.map, [
+            { swatch: ROOF_DECK_SWATCH, color: ROOF_GRAVEL, shading: false },
+            { swatch: DECK_SWATCH, color: SHOP_GLASS, shading: false },
+          ])),
+        )
       material.map = painted
     }
   })
