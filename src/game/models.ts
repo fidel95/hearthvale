@@ -4,6 +4,8 @@ import type { BuildingType } from './buildings'
 import { isSharedGeometry, loadModel, markShared, modelCopy } from './modelLoading'
 import type { CropState, CropType } from './crops'
 import { lightWindows, paletteOf } from './windowGlow'
+import { detailBuilding, wallStyleOf } from './buildingDetail'
+import { buildYard, HOME_FILL, HOME_SETBACK, yardKind } from './yards'
 import { repaintSwatches } from './palette'
 import { SHOP_FRONTS, hasFront, loadShopFront } from './shopFronts'
 import { shadedMaterial } from './occlusion'
@@ -206,6 +208,8 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
   const scheme = kind === 'shop' ? colorKey % SHOP_SCHEMES.length : kind === 'home' ? colorKey % HOME_SCHEMES.length : null
   // Which palette its model is painted from, to light its windows at night.
   const palette = type.model ? paletteOf(type.model) : null
+  // And the surface detail its walls get, if it's a bought-in model.
+  const wallStyle = wallStyleOf(type.model)
 
   const fill = (content: THREE.Object3D) => {
     // The see-through ghost leaves out the machines at work (they load in later, solid).
@@ -232,6 +236,8 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
         else if (!obj.material.map && WINDOW_COLORS.has(obj.material.color.getHexString())) lightWindows(obj.material, null)
       }
     })
+    // Boards, bricks and shingles on the bought-in models (buildingDetail.ts).
+    if (wallStyle && !overrideMaterial) detailBuilding(content, wallStyle)
     group.add(content)
   }
 
@@ -242,7 +248,12 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
     group.userData.ready = loadModel(url)
       .then(async (model) => {
         if (!type.modelLive) {
-          fill(model.userData.trueSize ? model.clone() : fitToFootprint(model.clone(), type))
+          const fitted = model.userData.trueSize ? model.clone() : fitToFootprint(model.clone(), type)
+          // Its yard or street props, fitted round it (yards.ts), measured before
+          // it joins the group.
+          const yard = overrideMaterial ? null : buildYard(type, fitted, colorKey)
+          fill(fitted)
+          if (yard) fill(yard)
           // A shop's front (its awnings and the sign on its roof), or the sign
           // on a shed's roof (shopFronts.ts). (If it can't be built, the
           // building just goes without.)
@@ -295,13 +306,18 @@ export function fitToFootprint(model: THREE.Object3D, type: BuildingType): THREE
   // Fill 90% of the footprint, but don't let tall, thin models (trees) tower
   // over everything: cap the height relative to the footprint too.
   const maxHeight = Math.max(type.size.x, type.size.z) * (type.heightLimit ?? MAX_HEIGHT_PER_TILE)
-  const scale = Math.min((type.size.x / size.x) * 0.9, (type.size.z / size.z) * 0.9, maxHeight / size.y)
+  // (Houses fill a little less, to leave room for their yards: yards.ts.)
+  const home = yardKind(type) === 'home'
+  const fillShare = home ? HOME_FILL : 0.9
+  const scale = Math.min((type.size.x / size.x) * fillShare, (type.size.z / size.z) * fillShare, maxHeight / size.y)
 
   const wrapper = new THREE.Group()
   wrapper.add(model)
   wrapper.scale.setScalar(scale)
   // (Half round about the lot's middle: it still fits, just the other way about.)
   if (SHOP_FRONTS[type.id]) wrapper.rotation.y = Math.PI
+  // A house stands back a little from the street, behind its front yard.
+  if (home) wrapper.position.z = -HOME_SETBACK
   return wrapper
 }
 

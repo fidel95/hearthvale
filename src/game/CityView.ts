@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { dustWithSnow } from './snowCover'
-import { detailBuilding, wallStyleOf } from './buildingDetail'
 import { sizeOf, type City, type PlacedBuilding } from './City'
 import { cropState } from './crops'
 import { footprintCenter, GRID_SIZE } from './grid'
@@ -259,9 +258,6 @@ export class CityView {
       obj.traverse((o) => o.name === CHIMNEY && chimneys.push(o))
       if (chimneys.length) this.chimneys.set(b.id, chimneys)
       else this.chimneys.delete(b.id)
-      // Boards, bricks and shingles on the bought-in models (buildingDetail.ts).
-      const style = wallStyleOf(b.type.model)
-      if (style) detailBuilding(obj, style)
       // Let winter snow settle on its roof and lawns (snowCover.ts).
       dustWithSnow(obj)
     }

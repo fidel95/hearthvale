@@ -13,22 +13,27 @@ import * as THREE from 'three'
 //   - bricks: rows of mortar, each row's joints shifted by half a brick,
 //     and every brick a touch lighter or darker than its neighbours (shops),
 //   - shingles on every sloping roof, in staggered rows,
-//   - and every wall a little darker near the ground.
+//   - every wall a little darker near the ground,
+//   - the factories' near-black walls lifted to a warm brick red (with
+//     bricks), so the industrial corner isn't a row of black boxes,
+//   - and any near-black flat roof high up (the Modern House's) turned to
+//     pale gravel, like the shops' roofs (modelPaints.ts).
 // Windows are left clear: they're the parts that light up at night, so the
 // same night-light map (windowGlow.ts) tells us where they are.
 
-export type WallStyle = 'boards' | 'bricks' | 'plain'
+export type WallStyle = 'boards' | 'bricks' | 'factory'
 
 // Which style a model gets, from where its file is.
 export function wallStyleOf(url: string | undefined): WallStyle | null {
   if (!url) return null
   if (url.includes('/models/suburban/')) return 'boards'
   if (url.includes('/models/commercial/')) return 'bricks'
-  if (url.includes('/models/industrial/')) return 'plain'
+  // (Not the water tower: its legs are steel, not brick.)
+  if (url.includes('/models/industrial/') && !url.includes('water-tower')) return 'factory'
   return null
 }
 
-const STYLE_NUMBER: Record<WallStyle, number> = { boards: 0, bricks: 1, plain: 2 }
+const STYLE_NUMBER: Record<WallStyle, number> = { boards: 0, bricks: 1, factory: 2 }
 
 // Vertex shader: the point's place in the world and which way it faces there.
 export const DETAIL_VERTEX = /* glsl */ `
@@ -56,7 +61,15 @@ export const DETAIL_FRAGMENT = /* glsl */ `
       // Boards: a soft dark line at the bottom edge of each board.
       float board = fract(y * 11.0);
       detail -= wall * (1.0 - smoothstep(0.0, 0.16, board)) * 0.17;
-    #elif DETAIL_STYLE == 1
+    #endif
+    // How light this pixel's paint is (0 black, 1 white), for the next steps.
+    float light = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+    #if DETAIL_STYLE == 2
+      // Factories: near-black walls become warm brick (the bricks come next).
+      float sooty = (1.0 - smoothstep(0.02, 0.1, light)) * wall * (1.0 - isWindow);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.12, 0.08), sooty);
+    #endif
+    #if DETAIL_STYLE == 1 || DETAIL_STYLE == 2
       // Bricks: mortar lines between rows, joints shifted every other row,
       // and each brick its own shade.
       float row = y * 16.0;
@@ -65,6 +78,10 @@ export const DETAIL_FRAGMENT = /* glsl */ `
       float brick = fract(sin(dot(floor(vec2(along * 8.0 + shift, row)), vec2(12.9898, 78.233))) * 43758.5453);
       detail -= wall * (mortar * 0.1 + (brick - 0.5) * 0.07);
     #endif
+    // A near-black flat roof high up turns to pale gravel, speckled.
+    float flatTop = smoothstep(0.95, 0.98, n.y) * step(0.45, y) * (1.0 - smoothstep(0.06, 0.16, light));
+    float grit = fract(sin(dot(floor(vDetailPos.xz * 40.0), vec2(12.9898, 78.233))) * 43758.5453);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.51, 0.45) * (0.92 + 0.16 * grit), flatTop);
     // Shingles: rows up the roof, each row's tabs shifted by half.
     float shingleRow = y * 14.0;
     float tab = fract(along * 7.0 + 0.5 * mod(floor(shingleRow), 2.0));

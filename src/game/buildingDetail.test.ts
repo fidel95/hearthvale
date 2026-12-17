@@ -6,7 +6,7 @@ describe('building surface detail', () => {
   it('picks boards for houses, bricks for shops, plain for factories, nothing for our own models', () => {
     expect(wallStyleOf('/models/suburban/building-type-a.glb')).toBe('boards')
     expect(wallStyleOf('/models/commercial/building-a.glb')).toBe('bricks')
-    expect(wallStyleOf('/models/industrial/building-c.glb')).toBe('plain')
+    expect(wallStyleOf('/models/industrial/building-c.glb')).toBe('factory')
     expect(wallStyleOf('/models/hearthvale/library.glb')).toBeNull()
     expect(wallStyleOf('kit:barn')).toBeNull()
     expect(wallStyleOf(undefined)).toBeNull()
