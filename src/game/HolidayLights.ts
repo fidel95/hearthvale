@@ -33,7 +33,10 @@ export const ROOF_FROM = 0.4
 const LIFT = 0.025
 // Sizes on screen, in pixels at the closest zoom (1), like the lamps' halos.
 const BULB_SIZE = 3.5
-const HALO_SIZE = 8
+const HALO_SIZE = 6
+// How bright the glows get, at most: enough to sparkle, not so much that the
+// halos run together into one blurred rope along the roof.
+const HALO_STRENGTH = 0.6
 // Up close, walking about (WalkMode.ts), they're smaller: real bulbs.
 const WALKING_SIZE = 0.22
 // One twinkle (the two sets of glows swapping), in seconds.
@@ -178,8 +181,8 @@ export class HolidayLights {
     if (this.stale) this.rebuild()
     // Twinkle: one half of the glows brightens as the other dims.
     const swap = this.still ? 0.5 : 0.5 + 0.5 * Math.sin((this.time / TWINKLE_SECONDS) * Math.PI * 2)
-    this.haloMaterials[0].opacity = this.glow * (0.45 + 0.55 * swap)
-    this.haloMaterials[1].opacity = this.glow * (0.45 + 0.55 * (1 - swap))
+    this.haloMaterials[0].opacity = this.glow * HALO_STRENGTH * (0.45 + 0.55 * swap)
+    this.haloMaterials[1].opacity = this.glow * HALO_STRENGTH * (0.45 + 0.55 * (1 - swap))
     for (const halo of this.halos) halo.visible = this.glow > 0.01 && halo.geometry.getAttribute('position')?.count > 0
   }
 

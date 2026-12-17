@@ -83,19 +83,21 @@ const DUSK: Stage = {
   glow: 0.8,
 }
 
-// Night: cool blue moonlight from high up, a deep navy sky, every light on.
-// Blue and dim, but never so dark that the town is hard to see.
+// Night: silver moonlight from high up, a deep navy sky, every light on.
+// The moon is the brightest light and nearly white, and the sky light is a
+// soft gray-blue, so the town reads as moonlit (snow stays white, grass stays
+// green) instead of drowned in one blue. Never so dark it's hard to see.
 const NIGHT: Stage = {
-  sun: '#9fb6ff',
-  sunPower: 0.9,
+  sun: '#c4d2f2',
+  sunPower: 1.15,
   sunHeight: 60,
-  fill: '#7f95d6',
-  fillPower: 0.35,
-  sky: '#7e95d8',
-  ground: '#2e4a3e',
-  skyPower: 0.9,
-  background: '#1d2a4f',
-  unlit: '#7d8db8',
+  fill: '#7584ac',
+  fillPower: 0.3,
+  sky: '#8c98ba',
+  ground: '#2c3832',
+  skyPower: 0.75,
+  background: '#1b2440',
+  unlit: '#8a96b8',
   glow: 1,
 }
 

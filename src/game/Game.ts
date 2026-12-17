@@ -613,7 +613,7 @@ export class Game {
     // street lamps lighting up in the evening. Rain clouds dim the light too.
     this.timeOfDay.update(Math.min(dt, 100) / 1000)
     const look = this.timeOfDay.look
-    this.lights.setLook(look, this.weather.dimming)
+    this.lights.setLook(look, this.weather.dimming, this.weather.snowCover)
     this.weather.clearSky.copy(look.background)
     // Things drawn without light (rain, foam, smoke) are tinted to match.
     this.weather.tint.copy(look.unlit)

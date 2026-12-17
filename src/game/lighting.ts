@@ -46,6 +46,9 @@ const SHADOW_REACH = 24
 // a crisp edge; much more and the spread shows as fine speckle.
 const SHADOW_SOFTNESS = 3
 
+// Reused by setLook, so no new color is made every frame.
+const SNOW_BOUNCE = new THREE.Color()
+
 export class TownLights {
   readonly sun = new THREE.DirectionalLight(LIGHT.sun.color, LIGHT.sun.intensity)
   readonly fill = new THREE.DirectionalLight(LIGHT.fill.color, LIGHT.fill.intensity)
@@ -82,8 +85,10 @@ export class TownLights {
   }
 
   // Light the town for a time of day (timeOfDay.ts). dim (0 to 1) takes that
-  // share of the light away, for rain clouds.
-  setLook(look: Look, dim = 0) {
+  // share of the light away, for rain clouds. snow (0 to 1): how much snow
+  // lies on the ground. Snow throws light back up, so the shade under eaves
+  // and trees is a bright cool blue instead of the grass's dark green.
+  setLook(look: Look, dim = 0, snow = 0) {
     const keep = 1 - dim
     this.sun.color.copy(look.sun.color)
     this.sun.intensity = look.sun.intensity * keep
@@ -91,6 +96,8 @@ export class TownLights {
     this.fill.intensity = look.fill.intensity * keep
     this.sky.color.copy(look.sky.color)
     this.sky.groundColor.copy(look.sky.ground)
+    // The bounce off snow: the sky light's own color, a little dimmer.
+    if (snow > 0) this.sky.groundColor.lerp(SNOW_BOUNCE.copy(look.sky.color).multiplyScalar(0.8), snow)
     this.sky.intensity = look.sky.intensity * keep
     // Still on the viewer's left, just higher or lower: the same direction
     // along the ground, tipped up by the sun's height (an angle).
