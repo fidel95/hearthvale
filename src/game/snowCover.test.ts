@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { dustWithSnow, SNOW_FRAGMENT, SNOW_VERTEX } from './snowCover'
+import { dustWithSnow, isSnowPatched, SNOW_FRAGMENT, SNOW_VERTEX } from './snowCover'
 
 // A pretend shader, shaped like three.js's own, to run the patch on.
 function fakeShader() {
@@ -28,6 +28,6 @@ describe('snow on buildings', () => {
   it('leaves plain glowing materials alone', () => {
     const glow = new THREE.MeshBasicMaterial()
     dustWithSnow(new THREE.Mesh(new THREE.BoxGeometry(), glow))
-    expect(glow.userData.snowPatched).toBeUndefined()
+    expect(isSnowPatched(glow)).toBe(false)
   })
 })

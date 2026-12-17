@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { afterEach, describe, expect, it } from 'vitest'
-import { lightWindows, paletteOf, setWindowGlow } from './windowGlow'
+import { lightWindows, paletteOf, setWindowGlow, WINDOW_ORDER_FRAGMENT, WINDOW_ORDER_VERTEX } from './windowGlow'
 
 describe('Window glow', () => {
   afterEach(() => setWindowGlow(0))
@@ -52,5 +52,21 @@ describe('Window glow', () => {
     lightWindows(sign, null)
     setWindowGlow(1)
     expect(sign.emissive.getHexString()).toBe('ff0000')
+  })
+
+  it('gives each window its own turn to switch on', () => {
+    const material = new THREE.MeshStandardMaterial()
+    lightWindows(material, 'kenney')
+    const shader = {
+      uniforms: {} as Record<string, { value: number }>,
+      vertexShader: '#include <common>\n#include <project_vertex>',
+      fragmentShader: '#include <common>\n#include <emissivemap_fragment>',
+    }
+    material.onBeforeCompile(shader as never, null as never)
+    expect(shader.vertexShader).toContain(WINDOW_ORDER_VERTEX)
+    expect(shader.fragmentShader).toContain(WINDOW_ORDER_FRAGMENT)
+    setWindowGlow(0.4)
+    expect(shader.uniforms.uDusk.value).toBe(0.4)
+    expect(material.customProgramCacheKey()).toContain('windows')
   })
 })

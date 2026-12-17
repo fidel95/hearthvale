@@ -45,9 +45,15 @@ function canSnow(material: THREE.Material): material is THREE.MeshStandardMateri
 
 // Add the snow step to one material (once: materials shared by many
 // buildings are patched only the first time).
+// The materials already patched. (A set kept here, not a mark on the
+// material: copying a material copies its marks, but not its shader change.)
+const patched = new WeakSet<THREE.Material>()
+export function isSnowPatched(material: THREE.Material) {
+  return patched.has(material)
+}
 export function patchMaterialForSnow(material: THREE.Material) {
-  if (!canSnow(material) || material.userData.snowPatched) return
-  material.userData.snowPatched = true
+  if (!canSnow(material) || patched.has(material)) return
+  patched.add(material)
   // Keep any shader change the material already had, and run it first.
   const before = material.onBeforeCompile
   const beforeKey = material.customProgramCacheKey
