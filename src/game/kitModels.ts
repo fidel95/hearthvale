@@ -104,6 +104,7 @@ function pen(w: number, d: number, animal: 'chicken' | 'pig' | 'sheep' | 'cow'):
       k.ball(0.04, x, 0.03, z, 'foliage', { lumpy: true })
       k.ball(0.018, x + 0.02, 0.07, z + 0.02, 'sunny')
     }
+    pasture(k, w, d, animal)
     // The fence, with a gate in the front.
     const X = w / 2 - 0.05
     const Z = d / 2 - 0.05
@@ -180,6 +181,82 @@ function pen(w: number, d: number, animal: 'chicken' | 'pig' | 'sheep' | 'cow'):
       k.cyl(0.05, 0.13, sx + 0.42, 0.03, sz + 0.25, 'pipe', { seg: 10 })
       k.cyl(0.03, 0.04, sx + 0.42, 0.16, sz + 0.25, 'pipe', { seg: 10 })
     }
+  }
+}
+
+// The yard itself, so it isn't one flat sheet of green: a worn track from
+// the gate to the shelter, trampled mud round the trough, patches of
+// lusher and paler grass, tall tufts and wildflowers along the fence (where
+// the animals don't graze: AnimalView keeps them 0.3 in from it), a few
+// stones, and something for each animal: grain for the hens, an old tyre
+// for the pigs, a salt lick for the sheep, a shade tree for the cows.
+// Everything in the yard is flat or tiny, since the animals walk over it.
+function pasture(k: Kit, w: number, d: number, animal: 'chicken' | 'pig' | 'sheep' | 'cow') {
+  const y = 0.03 // the top of the yard's ground
+  // A little random, but the same for every pen of a kind.
+  let seed = { chicken: 3, pig: 7, sheep: 11, cow: 17 }[animal]
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  const X = w / 2 - 0.05
+  const Z = d / 2 - 0.05
+
+  // Patches of lusher grass, flat on the ground: each a cluster of
+  // overlapping discs, so it's a soft blob rather than a dot.
+  for (let i = 0; i < Math.round(w * d * 0.7); i++) {
+    const px = (rand() - 0.5) * (w - 0.6)
+    const pz = (rand() - 0.5) * (d - 0.6)
+    for (let j = 0; j < 4; j++) {
+      k.disc(0.1 + rand() * 0.08, 0.003, px + (rand() - 0.5) * 0.22, y, pz + (rand() - 0.5) * 0.22, 'turf', { sx: 1 + rand() * 0.5, seg: 10 })
+    }
+  }
+  // The worn track, from the gate (front middle) to the shelter's door
+  // (back left): discs close enough to run together into one path.
+  const shelter = { x: -w / 2 + 0.45, z: -d / 2 + 0.75 }
+  const steps = Math.ceil(Math.hypot(shelter.x, Z - shelter.z) / 0.05)
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    const px = shelter.x * t + Math.sin(t * Math.PI) * 0.12
+    const pz = Z - 0.05 + (shelter.z - Z + 0.05) * t
+    k.disc(0.075 - t * 0.015, 0.004, px, y + 0.001, pz, animal === 'chicken' ? 'path' : 'khaki', { sx: 1.2, seg: 10 })
+  }
+  // Mud round the trough (back right), where the animals stand to drink.
+  if (animal !== 'pig') k.disc(0.24, 0.005, w / 2 - 0.3, y, -d / 2 + 0.3, 'soil', { sx: 1.25, sz: 0.75, seg: 12 })
+
+  // Tall tufts and wildflowers along the fence, on three sides.
+  const edge = (t: number): [number, number] => {
+    // Round the fence: the left side, the front (either side of the gate), the right side.
+    if (t < 0.33) return [-X + 0.13, -Z + 0.6 + (t / 0.33) * (2 * Z - 0.75)]
+    if (t < 0.66) {
+      const u = (t - 0.33) / 0.33
+      const px = -X + 0.15 + u * (2 * X - 0.3)
+      return [Math.abs(px) < 0.3 ? px + Math.sign(px || 1) * 0.3 : px, Z - 0.13]
+    }
+    return [X - 0.13, Z - 0.3 - ((t - 0.66) / 0.34) * (2 * Z - 0.9)]
+  }
+  const tufts = Math.round((w + d) * 3)
+  const blooms: Paint[] = ['white', 'sunny', 'violet', 'white', 'coral']
+  for (let i = 0; i < tufts; i++) {
+    const [px, pz] = edge((i + rand() * 0.6) / tufts)
+    k.ball(0.028 + rand() * 0.012, px, y, pz, i % 2 ? 'foliagedark' : 'foliage', { sy: 1.6, lumpy: true, seg: 5 })
+    if (i % 3 === 0) k.ball(0.014, px + 0.03, y + 0.045, pz + 0.01, blooms[i % blooms.length], { seg: 5 })
+  }
+  // A few stones.
+  for (let i = 0; i < 3; i++) k.rock((rand() - 0.5) * (w - 0.4), (rand() - 0.5) * (d - 0.4), 0.025 + rand() * 0.015, 'stone', y)
+
+  if (animal === 'chicken') {
+    // Grain scattered by the feeder.
+    for (let i = 0; i < 14; i++) k.ball(0.008, w * 0.25 + (rand() - 0.5) * 0.4, y + 0.004, -d * 0.25 + 0.12 + (rand() - 0.5) * 0.35, 'hay', { seg: 4 })
+  } else if (animal === 'pig') {
+    // An old tyre to play with, lying in the yard.
+    k.ring(0.06, 0.022, w * 0.15, y + 0.022, d * 0.25, 'tyre', 'y', { seg: 12 })
+  } else if (animal === 'sheep') {
+    // A salt lick on a short post, by the fence.
+    k.box(0.03, 0.12, 0.03, X - 0.13, y, 0.1, 'wooddark', { bevel: 0 })
+    k.box(0.07, 0.05, 0.07, X - 0.13, y + 0.12, 0.1, 'white', { bevel: 0.01 })
+  } else {
+    // A shade tree in the front corner, and a salt lick by the fence.
+    k.tree(-X + 0.12, Z - 0.12, 0.75)
+    k.box(0.03, 0.12, 0.03, X - 0.13, y, 0.35, 'wooddark', { bevel: 0 })
+    k.box(0.08, 0.05, 0.08, X - 0.13, y + 0.12, 0.35, 'white', { bevel: 0.01 })
   }
 }
 
