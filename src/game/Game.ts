@@ -672,7 +672,11 @@ export class Game {
     this.disasterView.raining = this.weather.isRaining && !this.weather.snow
     // Roads soak up the rain and dry slowly after (wetRoads.ts).
     this.roadWetness = nextWetness(this.roadWetness, this.weather.isRaining && !this.weather.snow, Math.min(dt, 100) / 1000)
-    if (this.scene.background instanceof THREE.Color) setRoadWetness(this.roadWetness, this.scene.background)
+    if (this.scene.background instanceof THREE.Color)
+      setRoadWetness(this.roadWetness, this.scene.background, this.effects.enabled && this.weather.isRaining && !this.weather.snow ? 1 : 0, (frameTime / 1000) % 1000) // (kept small: big numbers lose precision on the graphics card)
+    this.roadView.setWet(this.roadWetness)
+    this.trafficView.setWet(this.roadWetness)
+    this.landView.setWet(this.roadWetness)
     this.disasterView.update(Math.min(dt, 100) / 1000)
     this.emergencyView.update(life)
     this.tractorView.update(life)

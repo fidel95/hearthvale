@@ -184,6 +184,10 @@ export class LandView {
   private snowSheet: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null
   // Tufts, flowers and mushrooms on the town's empty grass.
   private lawn: Scenery
+  // The season's grass color, and how wet the grass is (setWet).
+  private grassColor = new THREE.Color(255 / LAWN_GRAY, 255 / LAWN_GRAY, 255 / LAWN_GRAY)
+  private wetGrass = new THREE.Color()
+  private wet = 0
   private lawnTimer = 0
   private lawnMaterial = new THREE.MeshStandardMaterial({
     vertexColors: true,
@@ -403,11 +407,24 @@ export class LandView {
     if (key === this.season) return
     this.season = key
     const tint = new THREE.Color(...grassTint(month))
-    const lawn = tint.clone().multiplyScalar(255 / LAWN_GRAY)
+    this.grassColor.copy(tint).multiplyScalar(255 / LAWN_GRAY)
+    this.paintGrass()
+    this.scenery.setFall(leafTurn(month))
+  }
+
+  // Rain soaks the grass: wet grass is a deeper, darker green (0 = dry, 1 = soaked).
+  setWet(amount: number) {
+    if (amount === this.wet) return // (just a few color copies otherwise: cheap)
+    this.wet = amount
+    this.paintGrass()
+  }
+
+  // The grass color: the season's, darkened by the rain.
+  private paintGrass() {
+    const lawn = this.wetGrass.copy(this.grassColor).multiplyScalar(1 - 0.18 * this.wet)
     this.lawnMaterial.color.copy(lawn)
     this.edgeMaterial.color.copy(lawn)
     this.worldMaterial.color.copy(lawn)
-    this.scenery.setFall(leafTurn(month))
   }
 
   // The lawn's tufts and flowers, on owned tiles with nothing built. Building

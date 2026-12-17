@@ -14,11 +14,18 @@ import * as THREE from 'three'
 
 const WET = { value: 0 }
 const SKY = { value: new THREE.Color('#9fc4e8') }
+// While it's actually raining (0 to 1), drops ripple the puddles; TIME (in
+// seconds) moves the ripples along.
+const RAIN = { value: 0 }
+const TIME = { value: 0 }
 
-// Set how wet the roads are (0 to 1) and the sky they reflect.
-export function setRoadWetness(amount: number, sky: THREE.Color) {
+// Set how wet the roads are (0 to 1), the sky they reflect, how hard it's
+// raining now (0 to 1, for the ripples) and the time in seconds.
+export function setRoadWetness(amount: number, sky: THREE.Color, rain = 0, seconds = 0) {
   WET.value = amount
   SKY.value.copy(sky)
+  RAIN.value = rain
+  TIME.value = seconds
 }
 
 // Vertex shader: where this point is in the world, and how much it faces up
@@ -40,7 +47,17 @@ export const WET_SHINE = /* glsl */ `
     vec2 p = vWetPos;
     float waves = sin(p.x * 1.7 + sin(p.y * 0.9)) * sin(p.y * 1.3 + sin(p.x * 0.7)) + 0.5 * sin((p.x - p.y) * 2.9);
     float puddle = smoothstep(0.35, 0.75, waves);
-    totalEmissiveRadiance += uWetSky * wetFlat * (0.08 + 0.32 * puddle);
+    // Raindrop ripples: the ground is cut into small squares, and in each a
+    // drop lands at its own spot and time (jumbled from the square's place),
+    // sending out one ring that grows and fades, over and over.
+    vec2 square = floor(p * 3.0);
+    vec2 inSquare = fract(p * 3.0);
+    float seed = fract(sin(dot(square, vec2(12.9898, 78.233))) * 43758.5453);
+    vec2 drop = 0.25 + 0.5 * vec2(seed, fract(seed * 7.13));
+    float age = fract(uTime * 0.9 + seed);
+    float ring = 1.0 - smoothstep(0.0, 0.05, abs(length(inSquare - drop) - age * 0.45));
+    float ripple = ring * (1.0 - age) * puddle * uRain;
+    totalEmissiveRadiance += uWetSky * wetFlat * (0.08 + 0.32 * puddle + 0.5 * ripple);
   }
 `
 
@@ -62,11 +79,13 @@ export function letGetWet(material: THREE.MeshStandardMaterial) {
     before.call(material, shader, renderer)
     shader.uniforms.uWet = WET
     shader.uniforms.uWetSky = SKY
+    shader.uniforms.uRain = RAIN
+    shader.uniforms.uTime = TIME
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vWetPos;\nvarying float vWetUp;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n' + WET_VERTEX)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vWetPos;\nvarying float vWetUp;\nuniform float uWet;\nuniform vec3 uWetSky;')
+      .replace('#include <common>', '#include <common>\nvarying vec2 vWetPos;\nvarying float vWetUp;\nuniform float uWet;\nuniform vec3 uWetSky;\nuniform float uRain;\nuniform float uTime;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + WET_COLOR)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + WET_SHINE)
   }

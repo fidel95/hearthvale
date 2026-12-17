@@ -43,6 +43,9 @@ export class VehicleLights {
   private headMaterial: THREE.PointsMaterial
   private tailMaterial: THREE.PointsMaterial
   private glow = 0
+  // How wet the road is (0 to 1): on a wet road the pools shine brighter and
+  // stretch further, like headlights reflected in the water.
+  private wet = 0
   private count = 0 // vehicles listed this frame
   private headCount = 0
   private tailCount = 0
@@ -88,9 +91,15 @@ export class VehicleLights {
   // How dark it is: 0 (by day, no lights) to 1 (at night).
   setGlow(amount: number) {
     this.glow = amount
-    this.poolMaterial.opacity = BEAM.strength * amount
+    this.poolMaterial.opacity = BEAM.strength * amount * (1 + 0.9 * this.wet)
     this.headMaterial.opacity = 0.95 * amount
     this.tailMaterial.opacity = 0.9 * amount
+  }
+
+  setWet(amount: number) {
+    if (amount === this.wet) return
+    this.wet = amount
+    this.setGlow(this.glow)
   }
 
   get lit(): boolean {
@@ -123,9 +132,11 @@ export class VehicleLights {
       if (spots.taillights !== false) this.put(this.tails, this.tailCount++, p.x - fx * spots.back + ox, y, p.z - fz * spots.back + oz)
     }
     if (spots.headlights !== false) {
-      const ahead = spots.front + BEAM.ahead
+      // (On a wet road the reflection reaches further ahead.)
+      const stretch = 1 + 0.7 * this.wet
+      const ahead = spots.front + BEAM.ahead * stretch
       this.turn.setFromAxisAngle(this.up, heading)
-      this.matrix.compose(this.at.set(p.x + fx * ahead, p.y + LIFT, p.z + fz * ahead), this.turn, this.size.set(BEAM.length, 1, BEAM.width))
+      this.matrix.compose(this.at.set(p.x + fx * ahead, p.y + LIFT, p.z + fz * ahead), this.turn, this.size.set(BEAM.length * stretch, 1, BEAM.width))
       this.pools.setMatrixAt(this.pools.count++, this.matrix)
     }
   }

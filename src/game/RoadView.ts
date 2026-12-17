@@ -427,4 +427,9 @@ export class RoadView {
     for (const { material } of this.lampParts ?? []) if (material.name.startsWith('light')) (material as THREE.MeshStandardMaterial).emissiveIntensity = bulb
     this.lampGlow.setGlow(amount)
   }
+
+  // Wet roads: the lamps' pools of light shine brighter on them.
+  setWet(amount: number) {
+    this.lampGlow.setWet(amount)
+  }
 }

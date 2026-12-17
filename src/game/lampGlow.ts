@@ -96,6 +96,14 @@ export class LampGlow {
   }
 
   // How lit the lamps are: 0 (by day) to 1 (at night).
+  // How wet the ground is (0 to 1): wet ground under a lamp shines brighter.
+  private wet = 0
+  setWet(amount: number) {
+    if (amount === this.wet) return
+    this.wet = amount
+    this.show()
+  }
+
   setGlow(amount: number) {
     if (amount === this.glow) return
     this.glow = amount
@@ -103,7 +111,7 @@ export class LampGlow {
   }
 
   private show() {
-    this.poolMaterial.opacity = POOL_STRENGTH * this.glow
+    this.poolMaterial.opacity = POOL_STRENGTH * this.glow * (1 + 0.8 * this.wet)
     this.haloMaterial.opacity = 0.8 * this.glow
     // Nothing to draw by day: skip them altogether.
     this.pools.visible = this.halos.visible = this.glow > 0.01 && this.pools.count > 0

@@ -29,5 +29,9 @@ describe('wet roads', () => {
     setRoadWetness(0.5, new THREE.Color('#ff0000'))
     expect(shader.uniforms.uWet.value).toBe(0.5)
     expect((shader.uniforms.uWetSky.value as THREE.Color).r).toBe(1)
+    // The ripples: on only while it rains, moving with the time.
+    setRoadWetness(1, new THREE.Color(), 1, 12.5)
+    expect(shader.uniforms.uRain.value).toBe(1)
+    expect(shader.uniforms.uTime.value).toBe(12.5)
   })
 })

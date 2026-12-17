@@ -350,6 +350,11 @@ export class TrafficView {
     this.lights.setGlow(amount)
   }
 
+  // Wet roads: headlights reflect in them (wetRoads.ts).
+  setWet(amount: number) {
+    this.lights.setWet(amount)
+  }
+
   update(dt: number) {
     if (!this.visible) return
     if (this.dirty) this.replan()
