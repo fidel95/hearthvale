@@ -60,8 +60,9 @@ import { TownLights } from './lighting'
 import { PostEffects } from './postEffects'
 import { SeasonParticles } from './SeasonParticles'
 import { TimeOfDay } from './timeOfDay'
-import { setWindowGlow } from './windowGlow'
-import { setClockHour, setStill } from './liveState'
+import { setNightLife, setWindowGlow } from './windowGlow'
+import { setWind } from './wind'
+import { setClockHour, setSeasonOnShow, setStill } from './liveState'
 import { WELCOME_BACK_AFTER_MS, awaySummary } from './offline'
 import { PeopleView } from './PeopleView'
 import { RailView } from './RailView'
@@ -628,6 +629,12 @@ export class Game {
     this.landView.unlitTint.copy(look.unlit)
     this.effects.unlitTint.copy(look.unlit)
     setWindowGlow(look.glow)
+    // Life in the windows at night (TVs, bedtime) and the breeze in the yards'
+    // trees and awnings. Reduce motion holds both still.
+    const still = this.settings.values.reduceMotion
+    const lifeSeconds = still ? 0 : (frameTime / 1000) % 3600
+    setNightLife(this.timeOfDay.hour, lifeSeconds)
+    setWind(lifeSeconds, still ? 0 : this.weather.isRaining ? 1.8 : 1)
     setClockHour(this.timeOfDay.hour) // the Clock Tower shows the hour the sky does (liveParts.ts)
     this.roadView.setGlow(look.glow)
     this.holidayLights.setGlow(look.glow)
@@ -1203,6 +1210,7 @@ export class Game {
     const now = Date.now()
     const season = seasonAt(choice, now)
     this.weather.setSeason(season)
+    setSeasonOnShow(season) // pumpkins, snowmen and tulips on the doorsteps (streetLife.ts)
     this.landView.setSeason(yearPosition(choice, now))
     this.hud.setSeason(season, choice === 'calendar')
     // The holidays (holiday.ts): lights on the roofs, and a sleigh in the sky instead of the UFO.

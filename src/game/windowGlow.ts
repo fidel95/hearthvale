@@ -29,11 +29,40 @@ const WINDOW_EMISSIVE = new THREE.Color(0, 0, 0)
 let glow = 0
 // The same evening amount, sent to the window shaders (see WINDOW_ORDER).
 const DUSK = { value: 0 }
+// How late into the night it is (0 in the evening, 1 in the small hours),
+// and the time in seconds, for the TVs' flicker (see NIGHT_LIFE).
+const LATE = { value: 0 }
+const WIN_TIME = { value: 0 }
+
+// Called by Game every frame: the hour on show (18.5 is half past six in
+// the evening) and the time in seconds (held still for Reduce motion).
+export function setNightLife(hour: number, seconds: number) {
+  LATE.value = lateness(hour)
+  WIN_TIME.value = seconds
+}
+
+// How late it is: 0 until 9 in the evening, rising to 1 by 2 in the
+// morning, as the town goes to bed, and staying there until morning (when
+// the windows go dark anyway).
+export function lateness(hour: number): number {
+  const h = ((hour % 24) + 24) % 24
+  if (h >= 21) return (h - 21) / 5
+  if (h < 2) return (h + 3) / 5
+  if (h < 8) return 1
+  return 0
+}
+
+// Shop signs' boards glow too after dark, a soft warm white (kit.ts, 'sign').
+// One color shared by every sign, like the windows'.
+export const SIGN_LIGHT = new THREE.Color(0, 0, 0)
+const SIGN_WHITE = new THREE.Color('#fff2d6')
 
 // Light the windows: 0 (off, by day) to 1 (fully lit, at night).
 export function setWindowGlow(amount: number) {
   glow = amount
   DUSK.value = amount
+  // Signs come on early in the evening, all together (the shops light them at closing).
+  SIGN_LIGHT.copy(SIGN_WHITE).multiplyScalar(Math.min(1, amount * 2) * 0.75)
   // Each window is either off or near full brightness: it's their turns
   // (WINDOW_ORDER_FRAGMENT) that spread the evening out, not a slow dimmer.
   WINDOW_EMISSIVE.copy(WINDOW_LIGHT).multiplyScalar(Math.min(1, amount * 2.5) * BRIGHTNESS)
@@ -130,6 +159,18 @@ export const WINDOW_ORDER_FRAGMENT = /* glsl */ `
     float on = smoothstep(turn * 0.75, turn * 0.75 + 0.25, uDusk);
     // The rooms nobody's in.
     if (WIN_HASH(cell + 7.0) > 0.88) on *= 0.12;
+    // Night life. About one room in eight has the TV on: a cool blue light
+    // that flickers as the picture changes (a new brightness a few times a
+    // second, picked by a hash of the moment, not a smooth wave).
+    float tv = step(0.88, WIN_HASH(cell + 11.0));
+    float scene = floor(uWinTime * 4.0 + WIN_HASH(cell + 13.0) * 40.0);
+    float flicker = 0.55 + 0.45 * WIN_HASH(vec2(scene, cell.x + cell.y));
+    vec3 lamp = totalEmissiveRadiance;
+    totalEmissiveRadiance = mix(lamp, vec3(0.35, 0.55, 1.15) * max(lamp.r, 0.0) * flicker, tv);
+    // Late at night the town goes to bed: rooms go dark one by one (whole
+    // houses too), except where someone's still up watching TV.
+    float bed = max(step(WIN_HASH(cell + 3.0), uLate * 0.6), step(WIN_HASH(floor(vWinHome * 4.0) + 5.0), uLate * 0.3));
+    on *= 1.0 - bed * (1.0 - tv) * 0.92;
     totalEmissiveRadiance *= on;
   }
 `
@@ -146,11 +187,13 @@ function switchOnOneByOne(material: THREE.MeshStandardMaterial) {
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer)
     shader.uniforms.uDusk = DUSK
+    shader.uniforms.uLate = LATE
+    shader.uniforms.uWinTime = WIN_TIME
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWinPos;\nvarying vec2 vWinHome;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n' + WINDOW_ORDER_VERTEX)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWinPos;\nvarying vec2 vWinHome;\nuniform float uDusk;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWinPos;\nvarying vec2 vWinHome;\nuniform float uDusk;\nuniform float uLate;\nuniform float uWinTime;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + WINDOW_ORDER_FRAGMENT)
   }
   material.customProgramCacheKey = () => beforeKey.call(material) + '|windows'

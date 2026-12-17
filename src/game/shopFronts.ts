@@ -1,3 +1,4 @@
+import { STEAM_HOURS } from './chimneys'
 import type * as THREE from 'three'
 import type { Kit, Paint } from './kit'
 
@@ -355,9 +356,19 @@ export const PRODUCTS: Record<Product, (kit: Kit) => void> = {
 // ---- Putting a shop front together
 
 // Draw a shop's front into a kit: its awnings and its sign.
-export function drawShopFront(kit: Kit, front: ShopFront) {
+export function drawShopFront(kit: Kit, front: ShopFront, id = '') {
   for (const a of front.awnings) kit.awning('+z', a.wall, a.x, a.y, a.w, front.stripes, { depth: a.depth, drop: a.drop })
   drawSign(kit, front)
+  // A kitchen's flue pipe on the roof, behind the sign, that puffs steam at
+  // the shop's busy hours (STEAM_HOURS, chimneys.ts).
+  if (id in STEAM_HOURS) {
+    const { x, y, z, w } = front.sign
+    const fx = x + w * 0.35
+    const fz = z - 0.35
+    kit.cyl(0.035, 0.22, fx, y, fz, 'steel', { seg: 8 })
+    kit.cyl(0.05, 0.03, fx, y + 0.22, fz, 'charcoal', { seg: 8 })
+    kit.chimney(fx, y + 0.25, fz, 0.07)
+  }
 }
 
 // The board's shape: how tall for how wide, and how high its feet hold it.
@@ -376,7 +387,8 @@ export function drawSign(kit: Kit, front: RoofSign) {
   const bottom = y + FEET
   kit.box(w, h, 0.05, x, bottom, z, front.frame, { bevel: 0.015 })
   // The boards: a little smaller than the frame, so it shows round them.
-  for (const side of [-1, 1]) kit.box(w - 0.06, h - 0.06, 0.02, x, bottom + 0.03, z + side * 0.03, 'white', { bevel: 0.006 })
+  // (Lit from inside after dark: the 'sign' finish, kit.ts.)
+  for (const side of [-1, 1]) kit.box(w - 0.06, h - 0.06, 0.02, x, bottom + 0.03, z + side * 0.03, 'white', { bevel: 0.006, finish: 'sign' })
   // The product, drawn at its usual size (about 1 across) and shrunk by
   // within() to 85% of the board's height. The second one is turned half
   // round (Math.PI) so it faces out of the back board.
@@ -387,7 +399,7 @@ export function drawSign(kit: Kit, front: RoofSign) {
 
 // Draw a building's front into a kit: a shop's awnings and sign, or a shed's sign.
 export function drawFront(kit: Kit, id: string) {
-  if (SHOP_FRONTS[id]) drawShopFront(kit, SHOP_FRONTS[id])
+  if (SHOP_FRONTS[id]) drawShopFront(kit, SHOP_FRONTS[id], id)
   else drawSign(kit, SHED_SIGNS[id])
 }
 

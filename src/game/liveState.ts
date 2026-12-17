@@ -1,3 +1,4 @@
+import type { Season } from './seasons'
 import { hourOf } from './timeOfDay'
 
 // What buildings' moving parts (liveParts.ts) follow: the hour the sky is
@@ -29,4 +30,14 @@ export function setStill(value: boolean) {
 
 export function isStill(): boolean {
   return still
+}
+
+// The season on show, for the decorations on doorsteps (streetLife.ts):
+// tulips, a paddling pool, pumpkins or a snowman.
+let season: Season = 'summer'
+export function setSeasonOnShow(value: Season) {
+  season = value
+}
+export function seasonOnShow(): Season {
+  return season
 }

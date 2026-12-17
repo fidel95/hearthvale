@@ -5,6 +5,7 @@ import { isSharedGeometry, loadModel, markShared, modelCopy } from './modelLoadi
 import type { CropState, CropType } from './crops'
 import { lightWindows, paletteOf } from './windowGlow'
 import { detailBuilding, wallStyleOf } from './buildingDetail'
+import { createStreetLife, hasStreetLife } from './streetLife'
 import { buildYard, HOME_FILL, HOME_SETBACK, yardKind } from './yards'
 import { repaintSwatches } from './palette'
 import { SHOP_FRONTS, hasFront, loadShopFront } from './shopFronts'
@@ -252,8 +253,17 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
           // Its yard or street props, fitted round it (yards.ts), measured before
           // it joins the group.
           const yard = overrideMaterial ? null : buildYard(type, fitted, colorKey)
+          // And its street life: pets, a shopkeeper, washing, a flag, the
+          // season on the doorstep (streetLife.ts). Made fresh for each
+          // building: they move.
+          let life: THREE.Object3D | null = null
+          if (!overrideMaterial && hasStreetLife(type)) {
+            fitted.updateMatrixWorld(true)
+            life = createStreetLife(type, new THREE.Box3().setFromObject(fitted), colorKey)
+          }
           fill(fitted)
           if (yard) fill(yard)
+          if (life) fill(life)
           // A shop's front (its awnings and the sign on its roof), or the sign
           // on a shed's roof (shopFronts.ts). (If it can't be built, the
           // building just goes without.)

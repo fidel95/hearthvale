@@ -109,14 +109,19 @@ function homeYard(kit: Kit, { hx, hz, box }: Space, look: number) {
     const side = look === 2 ? 1 : -1
     const w = Math.min(0.45, (box.max.x - box.min.x) / 2 - 0.12)
     if (w > 0.15) kit.flowerBed(w, 0.08, side * (0.08 + w / 2), front + 0.06, FLOWERS[look])
-    kit.bush(box.min.x + 0.03, front + 0.04, 0.055, 'hedge')
-    kit.bush(box.max.x - 0.03, front + 0.04, 0.055, 'hedge', look === 1 ? 'rose' : undefined)
+    // (The bushes and the tree sway in the breeze: wind.ts.)
+    kit.swaying('sway', () => {
+      kit.bush(box.min.x + 0.03, front + 0.04, 0.055, 'hedge')
+      kit.bush(box.max.x - 0.03, front + 0.04, 0.055, 'hedge', look === 1 ? 'rose' : undefined)
+    })
   }
 
-  // A small tree out back on the right, if there's room beside the house.
-  if (sideRoom > 0.12) kit.tree(hx - 0.17, -hz + 0.17, 0.42, look === 2 ? 'leaf' : 'foliage')
-  // And a shrub at the back left.
-  kit.bush(-hx + 0.1, -hz + 0.1, 0.07, 'foliagedark')
+  kit.swaying('sway', () => {
+    // A small tree out back on the right, if there's room beside the house.
+    if (sideRoom > 0.12) kit.tree(hx - 0.17, -hz + 0.17, 0.42, look === 2 ? 'leaf' : 'foliage')
+    // And a shrub at the back left.
+    kit.bush(-hx + 0.1, -hz + 0.1, 0.07, 'foliagedark')
+  })
 }
 
 // ---- Shops
@@ -177,7 +182,7 @@ function shopFront(kit: Kit, { hx, hz, box }: Space, id: string, look: number) {
   for (const x of [Math.max(-hx + 0.08, box.min.x + 0.07), Math.min(hx - 0.08, box.max.x - 0.07)]) {
     kit.within(x, 0, z, 0, () => {
       kit.box(0.08, 0.06, 0.08, 0, 0, 0, 'stone', { bevel: 0.01 })
-      kit.bush(0, 0, 0.045, 'hedge', look === 1 ? 'rose' : undefined, 0.06)
+      kit.swaying('sway', () => kit.bush(0, 0, 0.045, 'hedge', look === 1 ? 'rose' : undefined, 0.06))
     }, S)
   }
   const middle = (box.min.x + box.max.x) / 2
@@ -197,8 +202,11 @@ function cafeTable(kit: Kit, x: number, z: number, parasol: Paint) {
   kit.cyl(0.008, 0.07, x, 0, z, 'charcoal', { seg: 6 })
   kit.cyl(0.04, 0.01, x, 0.07, z, 'white', { seg: 10 })
   for (const dx of [-0.055, 0.055]) kit.cyl(0.016, 0.045, x + dx, 0, z, 'charcoal', { seg: 6 })
-  kit.cyl(0.005, 0.1, x, 0.08, z, 'white', { seg: 4 })
-  kit.cyl(0.09, 0.035, x, 0.17, z, parasol, { seg: 8, rTop: 0.005 })
+  // The parasol sways a little in the breeze (wind.ts).
+  kit.swaying('sway', () => {
+    kit.cyl(0.005, 0.1, x, 0.08, z, 'white', { seg: 4 })
+    kit.cyl(0.09, 0.035, x, 0.17, z, parasol, { seg: 8, rTop: 0.005 })
+  })
 }
 
 // A chalk A-board sign: two dark boards leaning together.
@@ -216,8 +224,10 @@ function crate(kit: Kit, x: number, z: number, wood: Paint, goods: Paint) {
 // A bucket of flowers.
 function bucket(kit: Kit, x: number, z: number, bloom: Paint) {
   kit.cyl(0.03, 0.05, x, 0, z, 'steel', { seg: 8, rTop: 0.035 })
-  kit.ball(0.03, x, 0.065, z, 'foliage', { lumpy: true })
-  for (const [dx, dz] of [[-0.015, 0.01], [0.015, 0.005], [0, -0.012]]) kit.ball(0.014, x + dx, 0.088, z + dz, bloom)
+  kit.swaying('sway', () => {
+    kit.ball(0.03, x, 0.065, z, 'foliage', { lumpy: true })
+    for (const [dx, dz] of [[-0.015, 0.01], [0.015, 0.005], [0, -0.012]]) kit.ball(0.014, x + dx, 0.088, z + dz, bloom)
+  })
 }
 
 // A rail of clothes on hangers.

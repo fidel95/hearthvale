@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { City, PlacedBuilding } from './City'
+import { clockHour } from './liveState'
 
 // Where smoke comes out: the tops of buildings' real chimneys.
 //
@@ -89,10 +90,29 @@ export function markChimneys(model: THREE.Object3D, url: string) {
 // Is this building smoking right now? Homes and the Power Plant smoke while
 // they're working (built and not damaged); factories only while a batch is
 // being made, so an idle one, or one waiting for you to collect, goes quiet.
+// A shop kitchen's flue steams at its busy hours.
 // (Only buildings with a chimney marker are asked.)
 export function isSmoking(city: City, b: PlacedBuilding, now: number): boolean {
   if (!city.isOperating(b)) return false
+  // A shop kitchen's flue steams only at its busy hours.
+  const hours = STEAM_HOURS[b.type.id]
+  if (hours) return isBusy(hours, clockHour())
   return b.type.factory ? city.production.factoryState(b, now) === 'working' : true
+}
+
+// The shops with a kitchen flue (shopFronts.ts), and the hours it steams:
+// the bakery early in the morning, the café at breakfast and in the
+// afternoon, the restaurant at lunch and dinner, the deli at lunchtime.
+export const STEAM_HOURS: Record<string, [number, number][]> = {
+  bakery: [[5, 11]],
+  cafe: [[7, 11], [14, 17]],
+  restaurant: [[11, 14.5], [17.5, 22]],
+  deli: [[10, 14]],
+}
+
+// Is this hour (0 to 24) inside one of these spans?
+export function isBusy(hours: [number, number][], hour: number): boolean {
+  return hours.some(([from, to]) => hour >= from && hour < to)
 }
 
 // How big a chimney's puffs are, from its width in the world: 1 for a

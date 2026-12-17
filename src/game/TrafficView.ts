@@ -35,6 +35,7 @@ import { VehicleLights, type LampSpots } from './vehicleLights'
 // - Construction trucks: while a building is going up, a truck comes in from
 //   the far end of the road to the site, waits while it unloads, drives off,
 //   and comes back with the next load (up to MAX_SITE_TRUCKS sites at once).
+// - Delivery vans: the same, to the town's shops (planDeliveries).
 // - Semis: with a highway, tractor-trailers come in from its far end to the
 //   town's factories, warehouses, barns and docks, stop to unload, and head
 //   back out (one per SEMI.perTiles highway tiles, up to SEMI.max). The
@@ -42,6 +43,8 @@ import { VehicleLights, type LampSpots } from './vehicleLights'
 
 const MAX_CARS = 16
 const MAX_SITE_TRUCKS = 3
+// Delivery vans: one for every `perShops` shops, up to `max`.
+const DELIVERIES = { perShops: 4, max: 3 }
 const STOP_LINE = 0.3 // how far toward a junction (0 to 1 between tile middles) cars wait at a red light
 const TURN_BACK = 6 // seconds held up behind a vehicle before a car turns back
 const HALF_LENGTH = { car: 0.2, bus: 0.42, truck: 0.3, semi: 0.2, trailer: 0.34 }
@@ -422,6 +425,7 @@ export class TrafficView {
     this.planBuses(all)
     this.planTrain(all)
     this.planSiteTrucks(all)
+    this.planDeliveries(all)
     this.planSemis(all)
     this.planHighwayCrews(all)
     // Buses and trucks share the road with the cars (a semi's trailer too).
@@ -705,6 +709,35 @@ export class TrafficView {
       this.shuttles.push({
         kind: 'truck', objects: [object], lines: [out, back], line: 0, s: Math.random() * out.length * 0.6,
         stops: [[out.length], [back.length]], nextStop: 0, pause: 0, pauseFor: PAUSE.truck,
+        speed: SPEED.truck, spacing: 0, phase: 0,
+      })
+    }
+  }
+
+  // Delivery vans: a van comes in from the far end of the road to a shop,
+  // stops outside while it unloads, and drives off for the next load (one
+  // van for every few shops, up to DELIVERIES.max).
+  private planDeliveries(all: PlacedBuilding[]) {
+    const shops = all.filter((b) => this.city.isBuilt(b) && b.type.model?.includes('/models/commercial/'))
+    const count = Math.min(DELIVERIES.max, Math.ceil(shops.length / DELIVERIES.perShops))
+    // Shuffled, so it's not always the same shops that get deliveries.
+    const order = [...shops].sort(() => Math.random() - 0.5)
+    let vans = 0
+    for (const shop of order) {
+      if (vans >= count) return
+      const kerb = edgeTiles(shop).find(this.city.isRoad)
+      if (!kerb) continue
+      const path = pathToFarthest(kerb, this.city.isRoad)
+      if (path.length < 4) continue
+      // In from the far end of the road to the shop, and back out.
+      const out = new Polyline([...path].reverse().map(center))
+      const back = new Polyline(path.map(center))
+      const object = makeKitCar(vans % 2 ? 'van' : 'delivery')
+      this.scene.add(object)
+      vans++
+      this.shuttles.push({
+        kind: 'truck', objects: [object], lines: [out, back], line: 0,
+        s: Math.random() * out.length * 0.6, stops: [[out.length], [back.length]], nextStop: 0, pause: 0, pauseFor: PAUSE.truck,
         speed: SPEED.truck, spacing: 0, phase: 0,
       })
     }

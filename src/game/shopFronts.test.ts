@@ -58,10 +58,13 @@ describe('shop fronts', () => {
     for (const product of products) expect(Object.values(SHOP_FRONTS).map((f) => f.product)).not.toContain(product)
   })
 
-  it('is one mesh (one thing to draw), and stays on its lot', () => {
+  it('is a few meshes at most (paint, the lit sign, the rippling awning edge), and stays on its lot', () => {
     for (const [id] of SIGNS) {
       const model = front(id)
-      expect(model.children, id).toHaveLength(1)
+      // (Chimney markers are empty objects, drawn as nothing.)
+      const meshes = model.children.filter((c) => c instanceof THREE.Mesh)
+      expect(meshes.length, id).toBeGreaterThanOrEqual(1)
+      expect(meshes.length, id).toBeLessThanOrEqual(3)
       const box = new THREE.Box3().setFromObject(model)
       const { size } = BUILDINGS_BY_ID.get(id)!
       expect(box.min.y, id).toBeGreaterThan(-ROUNDING)

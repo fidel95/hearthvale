@@ -29,6 +29,9 @@ const FARM_LABEL_HEIGHT = 0.75
 // What a bubble is asking you to do. Each kind has its own look in style.css.
 type BubbleKind = 'coins' | 'plant' | 'harvest' | 'withered' | 'stock' | 'cargo' | 'build' | 'noroad'
 
+// The bubbles that mean "something's ready to collect": their building hops now and then.
+const READY_KINDS = new Set<BubbleKind>(['coins', 'cargo'])
+
 interface Bubble {
   object: CSS2DObject
   key: string // kind + icon, to notice when it needs to change
@@ -118,8 +121,14 @@ export class IncomeView {
     this.hovered = building
   }
 
+  // How long since the last frame (ms), to notice the moment a timer comes round.
+  private frameStep = 0
+  private lastNow = 0
+
   // Called every frame.
   update(now: number) {
+    this.frameStep = this.lastNow ? Math.min(1000, now - this.lastNow) : 0
+    this.lastNow = now
     for (const building of this.city.all()) {
       const want = this.bubbleFor(building, now)
       const key = want ? `${want.kind}:${want.icon}` : null
@@ -133,6 +142,12 @@ export class IncomeView {
     for (const [id, bubble] of this.bubbles) {
       const building = this.city.get(id)
       if (!building) continue
+      // A building with coins or goods waiting gives a little hop now and
+      // then, as if to say "over here!" (each in its own time, every 6 to 9 s).
+      if (READY_KINDS.has(bubble.key.split(':')[0] as BubbleKind)) {
+        const every = 6000 + (id % 7) * 500
+        if (Math.floor(now / every) !== Math.floor((now - this.frameStep) / every)) this.cityView.nudge(id)
+      }
       bubble.object.position.copy(this.abovePoint(building))
       bubble.object.visible = this.cityView.isVisible(id)
     }

@@ -1,10 +1,11 @@
 import * as THREE from 'three'
+import { swayMaterial, swayWeight, type SwayMode } from './wind'
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { chimneyMarker, type ChimneyTop } from './chimneys'
 import { markShared } from './modelLoading'
 import { STONE_GREY } from './modelPaints'
-import { lightWindows } from './windowGlow'
+import { lightWindows, SIGN_LIGHT } from './windowGlow'
 
 // Hearthvale's modelling kit in code: the same look as the Blender kit
 // (assets-src/blender/hv.py), for models built when the game starts instead
@@ -47,8 +48,9 @@ export const PALETTE = {
 export type Paint = keyof typeof PALETTE | `#${string}`
 
 // What a part is made of: matte paint, shiny (water, glass) or glowing (lamps).
-// Shiny glass is drawn as 'window', which lights up at night (windowGlow.ts).
-type Finish = 'matte' | 'shiny' | 'glow' | 'window'
+// Shiny glass is drawn as 'window', which lights up at night (windowGlow.ts),
+// and a sign's board as 'sign', lit from inside after dark.
+type Finish = 'matte' | 'shiny' | 'glow' | 'window' | 'sign'
 
 export interface PartOptions {
   bevel?: number // edge bevel width (boxes)
@@ -66,15 +68,26 @@ const materials: Record<Finish, THREE.Material> = {
   shiny: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05 }),
   glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
   window: windowGlass,
+  // A shop sign's board: lit from inside after dark (SIGN_LIGHT, windowGlow.ts).
+  sign: signBoard(),
+}
+// (Given the shared color itself, not a copy: so setWindowGlow lights every sign at once.)
+function signBoard() {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 })
+  material.emissive = SIGN_LIGHT
+  return material
 }
 
 const UP = new THREE.Vector3(0, 1, 0)
 
 export class Kit {
-  private parts: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [], window: [] }
+  private parts: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [], window: [], sign: [] }
   // Parts out over the sea (offshore), kept apart from the building on the shore.
-  private seaParts: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [], window: [] }
+  private seaParts: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [], window: [], sign: [] }
   private atSea = false
+  // Parts that move in the wind (swaying()), kept apart by how they move.
+  private swayParts: Record<SwayMode, THREE.BufferGeometry[]> = { sway: [], flap: [] }
+  private swayMode: SwayMode | null = null
   // Where the parts being drawn go (within): a move, turn and size, or null
   // for "right where the numbers say".
   private frame: THREE.Matrix4 | null = null
@@ -111,6 +124,19 @@ export class Kit {
       draw()
     } finally {
       this.atSea = false
+    }
+  }
+
+  // Draw parts that move in the wind (wind.ts): trees and bushes that sway
+  // ('sway'), or an awning's edge that ripples ('flap'). Everything drawn
+  // inside `draw` goes in a mesh of its own with a swaying material.
+  swaying(mode: SwayMode, draw: () => void) {
+    const outer = this.swayMode
+    this.swayMode = mode
+    try {
+      draw()
+    } finally {
+      this.swayMode = outer
     }
   }
 
@@ -364,7 +390,8 @@ export class Kit {
       this.place(g, p[0], y, p[1], colors[i % 2], {}, false)
       // A scalloped valance along the front edge.
       const v = face[1] === 'z' ? [k, at + s * depth] : [at + s * depth, k]
-      this.box(face[1] === 'z' ? sw * 0.92 : 0.015, 0.05, face[1] === 'z' ? 0.015 : sw * 0.92, v[0], y - drop - 0.05, v[1], colors[i % 2], { bevel: 0 })
+      // (It ripples in the breeze: wind.ts.)
+      this.swaying('flap', () => this.box(face[1] === 'z' ? sw * 0.92 : 0.015, 0.05, face[1] === 'z' ? 0.015 : sw * 0.92, v[0], y - drop - 0.05, v[1], colors[i % 2], { bevel: 0 }))
     }
   }
 
@@ -569,6 +596,15 @@ export class Kit {
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     // Shiny glass is a window, which glows at night; other shiny parts (water) don't.
     const glass = o.finish === 'shiny' && (color === 'glass' || color === 'glassdark')
+    // A part that moves in the wind: how much each corner moves, by its height
+    // (wind.ts), and into the swaying parts. (Only plain painted parts sway.)
+    if (this.swayMode && !this.atSea && !glass && (o.finish ?? 'matte') === 'matte') {
+      const sway = new Float32Array(pos.count)
+      for (let i = 0; i < pos.count; i++) sway[i] = swayWeight(this.swayMode, pos.getY(i))
+      geo.setAttribute('sway', new THREE.BufferAttribute(sway, 1))
+      this.swayParts[this.swayMode].push(geo)
+      return geo
+    }
     const parts = this.atSea ? this.seaParts : this.parts
     parts[glass ? 'window' : (o.finish ?? 'matte')].push(geo)
     return geo
@@ -586,6 +622,21 @@ export class Kit {
       merge(this.seaParts, sea)
       group.add(sea)
     }
+    // The parts that move in the wind: one mesh per way of moving.
+    for (const mode of ['sway', 'flap'] as SwayMode[]) {
+      const list = this.swayParts[mode]
+      if (!list.length) continue
+      const merged = mergeGeometries(list)
+      for (const p of list) p.dispose()
+      if (!merged) throw new Error('kit: swaying parts could not be merged')
+      merged.computeBoundingBox()
+      merged.computeBoundingSphere()
+      markShared(merged)
+      const mesh = new THREE.Mesh(merged, swayMaterial(materials.matte, mode))
+      mesh.castShadow = mesh.receiveShadow = true
+      mesh.name = `wind-${mode}`
+      group.add(mesh)
+    }
     // Chimney markers: empty objects, so they cost nothing to draw.
     for (const top of this.chimneys) group.add(chimneyMarker(top))
     group.userData.trueSize = true
@@ -595,7 +646,7 @@ export class Kit {
 
 // One mesh per finish from these parts, added to the group.
 function merge(parts: Record<Finish, THREE.BufferGeometry[]>, group: THREE.Group) {
-  for (const finish of ['matte', 'shiny', 'glow', 'window'] as Finish[]) {
+  for (const finish of ['matte', 'shiny', 'glow', 'window', 'sign'] as Finish[]) {
     const list = parts[finish]
     if (!list.length) continue
     const merged = mergeGeometries(list)

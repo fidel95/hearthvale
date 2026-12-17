@@ -38,7 +38,7 @@ export class CityView {
   // and turned off by Reduce motion.
   popIn = false
   // Buildings giving a happy squash-and-stretch when collected from.
-  private bounces = new Map<number, number>()
+  private bounces = new Map<number, { start: number; size: number }>()
   // Cranes swinging round on construction sites.
   private cranes = new Map<number, THREE.Object3D>()
   // Bulldozers working on construction sites.
@@ -346,12 +346,18 @@ export class CityView {
 
   // A quick squash and spring back up, as if the building's pleased.
   bounce(id: number) {
-    if (this.popIn && !this.pops.has(id)) this.bounces.set(id, performance.now())
+    if (this.popIn && !this.pops.has(id)) this.bounces.set(id, { start: performance.now(), size: 1 })
+  }
+
+  // A small hop, to say "something's ready here" (IncomeView, while a
+  // building has coins or goods waiting). Never cuts short a real bounce.
+  nudge(id: number) {
+    if (this.popIn && !this.pops.has(id) && !this.bounces.has(id)) this.bounces.set(id, { start: performance.now(), size: 0.35 })
   }
 
   private animateBounces() {
     const now = performance.now()
-    for (const [id, start] of this.bounces) {
+    for (const [id, { start, size }] of this.bounces) {
       const obj = this.objects.get(id)
       const t = (now - start) / 420
       const base = obj?.userData.baseScale ?? 1
@@ -360,7 +366,7 @@ export class CityView {
         this.bounces.delete(id)
         continue
       }
-      const squash = Math.sin(t * Math.PI * 2) * 0.14 * (1 - t)
+      const squash = Math.sin(t * Math.PI * 2) * 0.14 * size * (1 - t)
       obj.scale.set(base * (1 + squash * 0.5), base * (1 - squash), base * (1 + squash * 0.5))
     }
   }
