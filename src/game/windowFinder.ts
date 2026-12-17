@@ -30,24 +30,37 @@ export interface WindowRect {
 // The window swatch: [column, row] in a 16 × 4 palette.
 const SWATCH: [number, number] = [11, 1]
 
-// Is this texture spot in the window swatch? (Rows counted from the top, as
+// Is this texture spot in the given swatch? (Rows counted from the top, as
 // the models' UVs do; or from the bottom, if the model was saved flipped.)
-function inSwatch(u: number, v: number, flipped: boolean): boolean {
+function inSwatch(u: number, v: number, flipped: boolean, swatch: [number, number]): boolean {
   const column = Math.floor(u * 16)
   const row = Math.floor((flipped ? 1 - v : v) * 4)
-  return column === SWATCH[0] && row === SWATCH[1]
+  return column === swatch[0] && row === swatch[1]
 }
 
 export function findWindows(model: THREE.Object3D): WindowRect[] {
-  model.updateMatrixWorld(true)
-  for (const flipped of [false, true]) {
-    const found = collect(model, flipped)
-    if (found.length) return found
-  }
-  return []
+  // Tiny slivers (a glint of glass on a door) aren't windows.
+  return findPainted(model, SWATCH).filter((w) => w.a1 - w.a0 > 0.05 && w.y1 - w.y0 > 0.05)
 }
 
-function collect(model: THREE.Object3D, flipped: boolean): WindowRect[] {
+// Every rectangle on the walls painted from this swatch (windows, or the
+// doors: doors.ts), joined up as above.
+export function findPainted(model: THREE.Object3D, swatch: [number, number]): WindowRect[] {
+  return findPaintedWay(model, swatch).rects
+}
+
+// The same, saying too whether the model was saved flipped (doors.ts needs
+// it, to paint its own door from the same swatch).
+export function findPaintedWay(model: THREE.Object3D, swatch: [number, number]): { rects: WindowRect[]; flipped: boolean } {
+  model.updateMatrixWorld(true)
+  for (const flipped of [false, true]) {
+    const found = collect(model, flipped, swatch)
+    if (found.length) return { rects: found, flipped }
+  }
+  return { rects: [], flipped: false }
+}
+
+function collect(model: THREE.Object3D, flipped: boolean, swatch: [number, number]): WindowRect[] {
   // Each glass triangle, as a little rectangle on its wall.
   const pieces: WindowRect[] = []
   const a = new THREE.Vector3()
@@ -69,7 +82,7 @@ function collect(model: THREE.Object3D, flipped: boolean): WindowRect[] {
       // The middle of its texture spot.
       const u = (uv.getX(ia) + uv.getX(ib) + uv.getX(ic)) / 3
       const v = (uv.getY(ia) + uv.getY(ib) + uv.getY(ic)) / 3
-      if (!inSwatch(u, v, flipped)) continue
+      if (!inSwatch(u, v, flipped, swatch)) continue
       a.fromBufferAttribute(pos, ia).applyMatrix4(obj.matrixWorld)
       b.fromBufferAttribute(pos, ib).applyMatrix4(obj.matrixWorld)
       c.fromBufferAttribute(pos, ic).applyMatrix4(obj.matrixWorld)
@@ -130,6 +143,5 @@ function join(pieces: WindowRect[]): WindowRect[] {
       windows.splice(windows.indexOf(other), 1)
     }
   }
-  // Tiny slivers (a glint of glass on a door) aren't windows.
-  return windows.filter((w) => w.a1 - w.a0 > 0.05 && w.y1 - w.y0 > 0.05)
+  return windows
 }

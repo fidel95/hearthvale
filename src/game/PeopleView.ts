@@ -173,6 +173,9 @@ export class PeopleView {
 
   // How many visitors are in town this month (Tourism.ts); Game sets it.
   visitors: () => number = () => 0
+  // Someone's coming out of (or going into) this building: Game opens its
+  // front door (doors.ts).
+  onDoor: (buildingId: number) => void = () => {}
   private touristTimer = 0
 
   // Out comes every umbrella when it rains.
@@ -349,6 +352,7 @@ export class PeopleView {
     }
     walker.fromId = home.id
     if (!this.chooseDestination(walker)) return
+    this.onDoor(home.id)
     walker.object.getObjectByName('umbrella')!.visible = this.raining
     this.walkers.push(walker)
     this.scene.add(walker.object)
@@ -454,6 +458,8 @@ export class PeopleView {
       if (walker.goingHome || !this.city.get(walker.homeId)) return this.remove(walker)
       walker.goingHome = Math.random() < 0.35
       walker.fromId = walker.toId
+      // Out of the door again.
+      if (walker.fromId !== null) this.onDoor(walker.fromId)
       if (!this.chooseDestination(walker)) walker.pause = 1 + Math.random() * 2
       return
     }
@@ -465,9 +471,10 @@ export class PeopleView {
       walker.t -= 1
       walker.step++
       if (walker.step >= walker.path.length - 1) {
-        // Arrived.
+        // Arrived: in through the door.
         walker.step = walker.path.length - 1
         walker.t = 0
+        if (walker.toId !== null) this.onDoor(walker.toId)
         // People linger in places that attract visitors, like parks.
         const linger = walker.lingerSeconds
         walker.pause = walker.goingHome ? 0.3 : linger ? linger * (0.6 + Math.random() * 0.8) : 1 + Math.random() * 3

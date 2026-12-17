@@ -11,6 +11,7 @@ import { MapPanel } from '../ui/MapPanel'
 import { PhotoBar } from '../ui/PhotoBar'
 import { WalkControls } from '../ui/WalkControls'
 import { WalkMode } from './WalkMode'
+import { openDoor } from './doors'
 import { warmUpHeights } from './heightMap'
 import { HEIGHT } from './characters'
 import { neighborsList } from '../ui/NeighborsList'
@@ -280,6 +281,8 @@ export class Game {
     this.holidayLights = new HolidayLights(this.renderer, this.scene, this.city, (id) => this.cityView.objectOf(id))
     this.cityView.onModelChanged = (id) => this.holidayLights.modelChanged(id)
     this.peopleView = new PeopleView(this.scene, this.city)
+    // People coming and going open the front doors (doors.ts).
+    this.peopleView.onDoor = (id) => openDoor(this.cityView.objectOf(id))
     this.peopleView.visitors = () => this.state.tourism.report().visitors
     this.roadView = new RoadView(this.scene, this.city)
     this.railView = new RailView(this.scene, this.city)

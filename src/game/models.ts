@@ -8,6 +8,7 @@ import { detailBuilding, wallStyleOf } from './buildingDetail'
 import { snowCapFor } from './snowCaps'
 import { createStreetLife, hasStreetLife } from './streetLife'
 import { buildYard, HOME_FILL, HOME_SETBACK, yardKind } from './yards'
+import { createDoor } from './doors'
 import { repaintSwatches } from './palette'
 import { SHOP_FRONTS, hasFront, loadShopFront } from './shopFronts'
 import { shadedMaterial } from './occlusion'
@@ -254,6 +255,9 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
           // Its yard or street props, fitted round it (yards.ts), measured before
           // it joins the group.
           const yard = overrideMaterial ? null : buildYard(type, fitted, colorKey)
+          // Its front door, which opens as people come and go (doors.ts).
+          const yk = yardKind(type)
+          const door = overrideMaterial || !yk ? null : createDoor(fitted, yk, colorKey)
           // And its street life: pets, a shopkeeper, washing, a flag, the
           // season on the doorstep (streetLife.ts). Made fresh for each
           // building: they move.
@@ -266,6 +270,7 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
           const cap = !overrideMaterial && wallStyle ? snowCapFor(type.id, fitted) : null
           fill(fitted)
           if (yard) fill(yard)
+          if (door) fill(door)
           if (life) fill(life)
           if (cap) group.add(cap)
           // A shop's front (its awnings and the sign on its roof), or the sign
