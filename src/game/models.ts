@@ -5,6 +5,7 @@ import { isSharedGeometry, loadModel, markShared, modelCopy } from './modelLoadi
 import type { CropState, CropType } from './crops'
 import { lightWindows, paletteOf } from './windowGlow'
 import { detailBuilding, wallStyleOf } from './buildingDetail'
+import { snowCapFor } from './snowCaps'
 import { createStreetLife, hasStreetLife } from './streetLife'
 import { buildYard, HOME_FILL, HOME_SETBACK, yardKind } from './yards'
 import { repaintSwatches } from './palette'
@@ -261,9 +262,12 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
             fitted.updateMatrixWorld(true)
             life = createStreetLife(type, new THREE.Box3().setFromObject(fitted), colorKey)
           }
+          // Its winter snow cap (snowCaps.ts), on the bought-in houses, shops and works.
+          const cap = !overrideMaterial && wallStyle ? snowCapFor(type.id, fitted) : null
           fill(fitted)
           if (yard) fill(yard)
           if (life) fill(life)
+          if (cap) group.add(cap)
           // A shop's front (its awnings and the sign on its roof), or the sign
           // on a shed's roof (shopFronts.ts). (If it can't be built, the
           // building just goes without.)

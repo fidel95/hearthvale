@@ -62,6 +62,7 @@ import { SeasonParticles } from './SeasonParticles'
 import { TimeOfDay } from './timeOfDay'
 import { setNightLife, setWindowGlow } from './windowGlow'
 import { setWind } from './wind'
+import { setSnowCaps } from './snowCaps'
 import { installColorGrade } from './colorGrade'
 import { setClockHour, setSeasonOnShow, setStill } from './liveState'
 import { WELCOME_BACK_AFTER_MS, awaySummary } from './offline'
@@ -697,6 +698,7 @@ export class Game {
       this.wildsView.setSnow(this.weather.snowCover)
       this.mountains.setSnow(this.weather.snowCover)
       setBuildingSnow(this.weather.snowCover)
+      setSnowCaps(this.weather.snowCover) // thick snow on the roofs, with drips (snowCaps.ts)
     }
     this.sound.setRain(this.weather.snow ? 0 : this.weather.intensity) // snow falls quietly
     this.townSounds(look.glow)

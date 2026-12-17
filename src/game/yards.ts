@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { BuildingType } from './buildings'
 import { Kit, type Paint } from './kit'
+import { findWindows, type WindowRect } from './windowFinder'
 
 // Yards and street props for the bought-in houses and shops.
 //
@@ -64,6 +65,8 @@ export function buildYard(type: BuildingType, fitted: THREE.Object3D, variant: n
     const kit = new Kit()
     if (kind === 'home') homeYard(kit, space, look)
     else shopFront(kit, space, type.id, look)
+    // Shutters, sills and flower boxes round its windows.
+    dressWindows(kit, findWindows(fitted), kind, look)
     yard = kit.build()
     yard.name = 'yard'
     cache.set(key, yard)
@@ -124,6 +127,77 @@ function homeYard(kit: Kit, { hx, hz, box }: Space, look: number) {
   })
 }
 
+// ---- Dressing the windows
+//
+// The bought-in models' windows are plain glass in a flat wall. Real
+// streets are full of little things round windows, and that detail is much
+// of what makes a building look lived in. So round each window (found on
+// the model: windowFinder.ts):
+//   - a stone sill under it,
+//   - on houses, a pair of shutters, in one of three colors,
+//   - a box of flowers under some: a house's ground-floor windows, every
+//     other window on a shop's upper floors.
+
+const SHUTTERS: Paint[] = ['#2f5f9a', '#3f7a45', '#a8372d']
+const BLOOMS: Paint[][] = [
+  ['rose', 'sunny', 'white'],
+  ['coral', 'violet', 'sunny'],
+  ['white', 'rose', 'coral'],
+]
+// Ground-floor windows are below this height (shops' are their shop windows,
+// under the awnings: left alone).
+const GROUND_FLOOR = 0.5
+// How far a window's frame reaches out from (and round) its glass.
+const FRAME = 0.03
+
+function dressWindows(kit: Kit, windows: WindowRect[], kind: YardKind, look: number) {
+  windows.forEach((w, i) => {
+    const wide = w.a1 - w.a0
+    const high = w.y1 - w.y0
+    const middle = (w.a0 + w.a1) / 2
+    const ground = w.y0 < GROUND_FLOOR
+    if (kind === 'shop' && ground) return
+    // Draw on the wall as if it faced +z (along = x, out = +z), then turn it
+    // to the window's real wall.
+    const out = w.face[0] === '+' ? 1 : -1
+    const turn = w.face[1] === 'z' ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2)
+    // Where the wall is, and where along it the window's middle is.
+    const [x, z] = w.face[1] === 'z' ? [middle, w.plane] : [w.plane, middle]
+    // (Turned to face -z, "along" runs the other way: mirror it.)
+    kit.within(x, 0, z, turn, () => {
+      // (The glass is set back in a frame that stands about FRAME out from
+      // it and round it: everything goes outside the frame.)
+      const F = FRAME
+      // The sill, just under the frame.
+      kit.box(wide + 2 * F + 0.03, 0.02, 0.05, 0, w.y0 - F - 0.02, F + 0.012, '#ece6d8', { bevel: 0.004 })
+      if (kind === 'home') {
+        // Shutters either side, just outside the frame.
+        const sw = Math.min(0.08, wide * 0.45)
+        const sx = wide / 2 + F + 0.028 + sw / 2 // (the frames are wider at the sides)
+        const sh = high + 2 * F
+        for (const side of [-1, 1]) {
+          kit.box(sw, sh, 0.014, side * sx, w.y0 - F, F * 0.6, SHUTTERS[look], { bevel: 0 })
+          // Two slats' lines across each shutter.
+          for (const k of [0.33, 0.66]) kit.box(sw * 0.8, 0.006, 0.004, side * sx, w.y0 - F + sh * k, F * 0.6 + 0.008, '#1f2a3a', { bevel: 0 })
+        }
+      }
+      // A flower box: ground-floor windows of houses, every other upper window of a shop.
+      if ((kind === 'home' && ground) || (kind === 'shop' && i % 2 === 0)) {
+        const by = w.y0 - F - 0.055
+        const bz = F + 0.04
+        kit.box(wide + 2 * F, 0.04, 0.05, 0, by, bz, 'wood', { bevel: 0.005 })
+        const blooms = BLOOMS[(look + i) % BLOOMS.length]
+        const n = Math.max(2, Math.round((wide + 2 * F) / 0.05))
+        for (let j = 0; j < n; j++) {
+          const bx = -(wide + 2 * F) / 2 + (j + 0.5) * ((wide + 2 * F) / n)
+          kit.ball(0.02, bx, by + 0.045, bz, 'foliage', { lumpy: true })
+          kit.ball(0.013, bx + 0.004, by + 0.065, bz + 0.006, blooms[j % blooms.length])
+        }
+      }
+    })
+  })
+}
+
 // ---- Shops
 
 // How much bigger than measured the shop props are drawn.
@@ -178,6 +252,17 @@ function shopFront(kit: Kit, { hx, hz, box }: Space, id: string, look: number) {
   // (Drawn at street-furniture size: the props below are measured small,
   // then everything out front is made PROP_SCALE times bigger.)
   const S = PROP_SCALE
+  // Paving over the whole lot, so the town's shops stand on a busy pavement
+  // rather than lawn: light slabs with a darker kerb round the edge, and
+  // joints between the slabs.
+  kit.box(hx * 2 - 0.02, 0.014, hz * 2 - 0.02, 0, 0, 0, '#bdb6a6', { bevel: 0 })
+  kit.box(hx * 2 - 0.08, 0.004, hz * 2 - 0.08, 0, 0.014, 0, '#d8d1c0', { bevel: 0 })
+  for (let k = -hx + 0.25; k < hx - 0.1; k += 0.25) kit.box(0.008, 0.002, hz * 2 - 0.08, k, 0.018, 0, '#c4bdad', { bevel: 0 })
+  for (let k = -hz + 0.25; k < hz - 0.1; k += 0.25) kit.box(hx * 2 - 0.08, 0.002, 0.008, 0, 0.018, k, '#c4bdad', { bevel: 0 })
+  // Street furniture at the front corners: a lamp on one, a bin on the other.
+  kit.lamp(hx - 0.1, hz - 0.1, 0.55)
+  kit.cyl(0.035, 0.08, -hx + 0.1, 0.018, hz - 0.1, 'leaf', { seg: 8 })
+  kit.cyl(0.038, 0.012, -hx + 0.1, 0.098, hz - 0.1, 'charcoal', { seg: 8 })
   // Planters with shrubs at the shop's two front corners.
   for (const x of [Math.max(-hx + 0.08, box.min.x + 0.07), Math.min(hx - 0.08, box.max.x - 0.07)]) {
     kit.within(x, 0, z, 0, () => {
