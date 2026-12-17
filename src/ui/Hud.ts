@@ -98,6 +98,8 @@ export class Hud {
   // The season next to the date (setSeason): its emoji, and its name on
   // wider screens.
   private seasonMark = el('span', 'chip-season')
+  // Happiness, beside the population (showPeople).
+  private mood = el('span', 'chip-mood')
   private seasonIcon = el('span', 'chip-season-icon')
   private seasonName = el('span', 'chip-season-name')
   private shownSeason = ''
@@ -129,6 +131,7 @@ export class Hud {
     this.coins.button.classList.add('chip-coins')
     this.goods.button.classList.add('chip-goods')
     this.people.button.classList.add('chip-people')
+    this.people.button.append(this.mood)
     this.energy.button.classList.add('chip-energy')
     this.level.button.classList.add('chip-level')
     const xp = el('div', 'chip-bar')
@@ -161,7 +164,12 @@ export class Hud {
     const stats = el('div', 'topbar-stats')
     stats.append(this.coins.button, this.goods.button, this.people.button, this.energy.button, this.level.button)
     const right = el('div', 'topbar-right')
-    right.append(this.date.button, rotate, recenter, help, settings, this.adminButton)
+    // The round buttons sit together in one pill on wider screens (style.css);
+    // on narrow phones the group steps aside (display: contents) and they
+    // take their own places in the two-row grid there.
+    const group = el('div', 'chip-group')
+    group.append(rotate, recenter, help, settings, this.adminButton)
+    right.append(this.date.button, group)
     topbar.append(stats, right)
 
     // ---- Under the top bar: what the current tool does (with a way out on
@@ -259,7 +267,14 @@ export class Hud {
       const r = services.report
       this.people.value.textContent = r.population.toLocaleString()
       const short = shortIcons(r)
-      this.people.extra.textContent = `/${r.capacity} · 😊 ${services.rating().total}${short ? ` short ${short}` : ''}`
+      const happiness = services.rating().total
+      this.people.extra.textContent = `/${r.capacity}`
+      // Happiness as a small colored badge (green, gold or red), with a "!"
+      // when the town is short of water, power or trash pickup. The words
+      // are in the tooltip, so the chip stays short.
+      setText(this.mood, `♥ ${happiness}${short ? ' !' : ''}`)
+      this.mood.className = `chip-mood ${happiness >= 70 ? 'mood-high' : happiness >= 40 ? 'mood-mid' : 'mood-low'}`
+      this.people.button.title = `${r.population.toLocaleString()} residents, room for ${r.capacity.toLocaleString()} · happiness ${happiness}${short ? ` · running short: ${short}` : ''}`
       this.people.button.classList.toggle('bad', short !== '')
     }
     const showLevel = () => this.xpRoll.set(player.xp)

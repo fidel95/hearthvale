@@ -133,7 +133,7 @@ export function createSea(clock: WaveClock, tint = new THREE.Color('#ffffff')): 
         vec2 p = vSea;
         float bands = 0.5 + 0.5 * sin(p.x * 0.9 - p.y * 1.4 + uTime * 0.6 + sin(p.y * 0.7 + uTime * 0.4) * 2.0);
         float wink = sin(p.x * 5.3 + uTime * 1.7) * sin(p.y * 4.6 - uTime * 1.3) * sin((p.x + p.y) * 3.1 + uTime * 0.9);
-        float glint = smoothstep(0.86, 0.98, wink);
+        float glint = smoothstep(0.9, 0.985, wink);
         diffuseColor.rgb += diffuse * (bands * bands * 0.05 + glint * 0.4);`,
       )
   }

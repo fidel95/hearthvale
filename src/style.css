@@ -262,6 +262,78 @@ button {
   color: #7a5634; /* the icon's color (it draws in currentColor) */
 }
 
+/* Happiness beside the population: a small colored badge (Hud.showPeople). */
+.chip-mood {
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: #5bb85a;
+}
+
+.chip-mood.mood-mid {
+  background: #e0a526;
+}
+
+.chip-mood.mood-low {
+  background: #d9534a;
+}
+
+/* The round buttons on the right: one pill, the buttons inside it plain and
+   split by thin lines, so the top bar reads as a few calm groups instead of
+   a row of a dozen bubbles. Narrow phones lay them out one by one instead
+   (display: contents, below). */
+.chip-group {
+  display: flex;
+  pointer-events: auto;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--cream);
+  box-shadow: var(--raised);
+  overflow: hidden;
+}
+
+.chip-group > .chip {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 4px 11px;
+}
+
+.chip-group > .chip + .chip {
+  border-left: 1px solid rgba(122, 86, 52, 0.15);
+}
+
+.chip-group > .chip:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.chip-group > .chip:active {
+  translate: none;
+  background: rgba(122, 86, 52, 0.08);
+}
+
+@media (max-width: 440px) {
+  .chip-group {
+    display: contents;
+  }
+
+  .chip-group > .chip {
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: var(--cream);
+    box-shadow: var(--raised);
+    padding: 4px 9px;
+  }
+
+  .chip-group > .chip + .chip {
+    border-left: 2px solid #fff;
+  }
+}
+
 .chip.bump {
   animation: bump 0.25s ease-out;
 }
@@ -287,7 +359,8 @@ button {
 
 /* Phones: the top bar wraps onto two rows, and the extras (like "/100") hide. */
 @media (max-width: 640px) {
-  .chip-extra {
+  .chip-extra,
+  .chip-mood {
     display: none;
   }
 
@@ -1750,6 +1823,31 @@ button {
 @keyframes coach-in {
   from {
     translate: -50% 12px;
+  }
+}
+
+/* On wide screens a tip waits in the bottom-left corner, out of the way of
+   the town in the middle. (The coach's lessons stay in the middle.) */
+@media (min-width: 900px) {
+  .coach.tip-card {
+    left: 16px;
+    translate: none;
+    width: 360px;
+    animation-name: tip-in;
+  }
+}
+
+/* Phones: a smaller tip, so it covers less of the town. */
+@media (max-width: 640px) {
+  .coach.tip-card {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+}
+
+@keyframes tip-in {
+  from {
+    translate: 0 12px;
   }
 }
 
