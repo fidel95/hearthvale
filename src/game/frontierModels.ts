@@ -63,12 +63,56 @@ export function buildLodge(add: Add, w: number, d: number) {
 // station, and two cabins that pass each other halfway.
 
 export function buildCableCar(group: THREE.Group, add: Add) {
-  add(new THREE.BoxGeometry(1.7, 0.04, 1.7), '#b9b2a2', 0, 0, 0)
-  add(new THREE.BoxGeometry(1.0, 0.5, 0.9), '#e8e2d4', -0.2, 0.04, 0.2) // station hall
-  add(new THREE.BoxGeometry(1.1, 0.06, 1.0), '#c8463a', -0.2, 0.54, 0.2)
-  add(new THREE.BoxGeometry(0.5, 0.3, 0.02), '#9fd3f0', -0.2, 0.15, 0.66)
-  add(new THREE.BoxGeometry(0.5, 0.06, 0.6), '#3a3d42', 0.45, 0.6, -0.1) // the bullwheel housing
-  for (const z of [-0.35, 0.15]) add(new THREE.BoxGeometry(0.08, 0.62, 0.08), '#3a3d42', 0.55, 0, z)
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z)
+  // A paved plaza, with a darker border.
+  box(1.86, 0.04, 1.86, 0, 0, 0, '#a59d8c')
+  box(1.74, 0.02, 1.74, 0, 0.04, 0, '#cfc7b4')
+  for (const k of [-0.6, -0.2, 0.2, 0.6]) box(1.74, 0.005, 0.01, 0, 0.06, k, '#b8af9b') // paving lines
+
+  // The valley station: an alpine hall like the Mountain Lodge, a stone
+  // base and timber walls under a steep red roof, with a row of windows.
+  const hall = { x: -0.3, z: 0.15, w: 0.95, d: 0.8 }
+  box(hall.w + 0.06, 0.14, hall.d + 0.06, hall.x, 0.06, hall.z, '#8f948c')
+  box(hall.w, 0.36, hall.d, hall.x, 0.2, hall.z, '#a8723f')
+  for (const y of [0.29, 0.38, 0.47]) box(hall.w + 0.005, 0.008, hall.d + 0.005, hall.x, y, hall.z, '#8a5a32') // board lines
+  for (const side of [-1, 1]) {
+    const slope = add(new THREE.BoxGeometry(hall.w + 0.2, 0.05, hall.d * 0.62), '#c8463a', hall.x, 0, hall.z + side * hall.d * 0.24)
+    slope.position.y = 0.66
+    slope.rotation.x = side * 0.62
+  }
+  box(hall.w + 0.22, 0.04, 0.07, hall.x, 0.76, hall.z, '#7a3229') // the ridge cap
+  // Front: windows either side of a double door, and a sign over it.
+  const front = hall.z + hall.d / 2 + 0.006
+  for (const dx of [-0.3, 0.3]) {
+    box(0.2, 0.15, 0.012, hall.x + dx, 0.3, front, '#5a3a22')
+    box(0.17, 0.12, 0.014, hall.x + dx, 0.315, front, '#9fd3f0')
+  }
+  box(0.22, 0.26, 0.014, hall.x, 0.2, front, '#5a3a22')
+  box(0.18, 0.22, 0.016, hall.x, 0.2, front, '#7fb8d8')
+  box(0.42, 0.11, 0.02, hall.x, 0.5, front + 0.005, '#c8463a')
+  box(0.12, 0.06, 0.022, hall.x, 0.525, front + 0.006, '#f4f1e8') // a little cabin on the sign
+  // Flower boxes under the windows.
+  for (const dx of [-0.3, 0.3]) box(0.2, 0.04, 0.05, hall.x + dx, 0.26, front + 0.025, '#d9534a')
+
+  // The bullwheel tower where the cable starts: two steel A-frames, a
+  // deck, and the big wheel the cable runs round (yellow-rimmed).
+  for (const dx of [-0.16, 0.16]) for (const dz of [-0.2, 0.2]) box(0.045, 0.52, 0.045, 0.45 + dx, 0.04, -0.1 + dz, '#4a4f57')
+  for (const dz of [-0.2, 0.2]) box(0.36, 0.03, 0.03, 0.45, 0.3, -0.1 + dz, '#4a4f57') // braces
+  box(0.42, 0.04, 0.5, 0.45, 0.56, -0.1, '#3a3d42')
+  add(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20), '#e0a030', 0.45, 0.6, -0.1)
+  add(new THREE.CylinderGeometry(0.16, 0.16, 0.035, 20), '#3a3d42', 0.45, 0.6, -0.1)
+  // A queue of rails to the door, a ticket booth and benches.
+  for (const z of [0.68, 0.8]) box(0.44, 0.012, 0.012, 0.1, 0.16, z, '#4a4f57')
+  for (const x of [-0.12, 0.1, 0.32]) for (const z of [0.68, 0.8]) box(0.015, 0.12, 0.015, x, 0.06, z, '#4a4f57')
+  box(0.22, 0.26, 0.2, 0.68, 0.06, 0.66, '#e8e2d4')
+  box(0.26, 0.03, 0.24, 0.68, 0.32, 0.66, '#c8463a')
+  box(0.12, 0.08, 0.01, 0.68, 0.18, 0.765, '#9fd3f0')
+  // Snowy pines round the edge.
+  for (const [x, z] of [[-0.8, -0.75], [-0.82, 0.7], [0.82, 0.8], [-0.1, -0.8]]) {
+    add(new THREE.CylinderGeometry(0.025, 0.03, 0.1, 5), '#6b4a2b', x, 0.06, z)
+    add(new THREE.ConeGeometry(0.14, 0.32, 7), '#3f7a45', x, 0.14, z)
+    add(new THREE.ConeGeometry(0.07, 0.12, 7), '#f4f6f8', x, 0.36, z)
+  }
 
   const aim = new THREE.Group()
   aim.name = AIM
@@ -215,17 +259,46 @@ export function buildTunnelWorks(group: THREE.Group, add: Add, w: number, d: num
 export const LAUNCH_CYCLE = 100 // seconds (game time)
 
 export function buildSpaceport(group: THREE.Group, add: Add) {
-  add(new THREE.BoxGeometry(3.85, 0.05, 3.85), '#b9bec4', 0, 0, 0) // apron
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z)
+  // The apron: concrete, with painted lines and a yellow safety ring.
+  box(3.85, 0.05, 3.85, 0, 0, 0, '#b9bec4')
+  for (const k of [-1.3, -0.4, 0.5, 1.4]) box(3.8, 0.004, 0.015, 0, 0.05, k, '#a6abb2') // slab joints
   const pad = { x: 0.55, z: -0.55 }
+  add(new THREE.CylinderGeometry(1.08, 1.08, 0.012, 24), '#f2c230', pad.x, 0.05, pad.z)
   add(new THREE.CylinderGeometry(0.95, 1.05, 0.22, 8), '#8f969d', pad.x, 0.05, pad.z)
-  add(new THREE.BoxGeometry(0.5, 0.02, 1.2), '#2b2d33', pad.x, 0.27, pad.z + 0.6) // flame trench
-  // The tower beside the rocket, with arms reaching across.
-  add(new THREE.BoxGeometry(0.3, 3.3, 0.3), '#c8463a', pad.x + 0.68, 0.27, pad.z - 0.2)
-  for (const y of [1.0, 1.9, 2.7]) add(new THREE.BoxGeometry(0.5, 0.06, 0.1), '#3a3d42', pad.x + 0.38, 0.27 + y, pad.z - 0.1)
-  // Control building and dish.
-  add(new THREE.BoxGeometry(1.3, 0.55, 0.9), '#eef0f2', -1.0, 0.05, 1.05)
-  add(new THREE.BoxGeometry(1.32, 0.14, 0.02), '#3a6fb0', -1.0, 0.38, 1.51)
-  add(new THREE.BoxGeometry(0.06, 0.5, 0.06), '#9aa1a8', -1.25, 0.6, 0.85)
+  add(new THREE.CylinderGeometry(0.7, 0.7, 0.012, 8), '#7d848b', pad.x, 0.27, pad.z)
+  box(0.5, 0.02, 1.2, pad.x, 0.27, pad.z + 0.6, '#2b2d33') // flame trench
+  box(0.56, 0.05, 0.06, pad.x, 0.05, pad.z + 1.2, '#f2c230')
+
+  // The launch tower: a red steel lattice, four corner posts with cross
+  // braces, three arms reaching to the rocket, and a light on top.
+  const tower = { x: pad.x + 0.68, z: pad.z - 0.2 }
+  for (const dx of [-0.13, 0.13]) for (const dz of [-0.13, 0.13]) box(0.04, 3.3, 0.04, tower.x + dx, 0.27, tower.z + dz, '#c8463a')
+  for (let y = 0.5; y < 3.5; y += 0.4) {
+    box(0.3, 0.03, 0.03, tower.x, 0.27 + y, tower.z + 0.13, '#a8372d')
+    box(0.3, 0.03, 0.03, tower.x, 0.27 + y, tower.z - 0.13, '#a8372d')
+    box(0.03, 0.03, 0.3, tower.x + 0.13, 0.27 + y, tower.z, '#a8372d')
+    box(0.03, 0.03, 0.3, tower.x - 0.13, 0.27 + y, tower.z, '#a8372d')
+  }
+  box(0.34, 0.06, 0.34, tower.x, 3.57, tower.z, '#3a3d42')
+  add(new THREE.SphereGeometry(0.05, 8, 6), '#ff5a4a', tower.x, 3.63, tower.z)
+  for (const y of [1.0, 1.9, 2.7]) box(0.5, 0.06, 0.1, pad.x + 0.38, 0.27 + y, pad.z - 0.1, '#3a3d42')
+
+  // Mission control: a white hall with a band of windows, a blue stripe,
+  // a door, rooftop units, an aerial and a flag.
+  const hq = { x: -1.0, z: 1.05 }
+  box(1.3, 0.55, 0.9, hq.x, 0.05, hq.z, '#eef0f2')
+  box(1.34, 0.05, 0.94, hq.x, 0.6, hq.z, '#c9ced4')
+  box(1.32, 0.14, 0.02, hq.x, 0.38, hq.z + 0.46, '#3a6fb0')
+  box(1.2, 0.12, 0.02, hq.x, 0.2, hq.z + 0.46, '#5b8fd6') // windows
+  for (let i = -5; i <= 5; i++) box(0.012, 0.12, 0.024, hq.x + i * 0.11, 0.2, hq.z + 0.46, '#e8ecf0') // window bars
+  box(0.18, 0.2, 0.025, hq.x + 0.45, 0.05, hq.z + 0.46, '#3a3d42')
+  for (const dx of [-0.3, 0.1]) box(0.18, 0.1, 0.16, hq.x + dx, 0.65, hq.z - 0.1, '#9aa1a8')
+  box(0.015, 0.4, 0.015, hq.x - 0.5, 0.65, hq.z + 0.25, '#9aa1a8')
+  box(0.02, 0.6, 0.02, hq.x + 0.75, 0.05, hq.z + 0.4, '#d9dde2') // flagpole
+  box(0.18, 0.11, 0.008, hq.x + 0.85, 0.5, hq.z + 0.4, '#3a6fb0')
+  box(0.06, 0.04, 0.01, hq.x + 0.8, 0.56, hq.z + 0.405, '#f4f6f8')
+  box(0.06, 0.5, 0.06, -1.25, 0.6, 0.85, '#9aa1a8')
   const dish = new THREE.Group()
   dish.position.set(-1.25, 1.15, 0.85)
   const bowl = part(new THREE.SphereGeometry(0.3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 3), '#f4f6f8')
@@ -239,8 +312,23 @@ export function buildSpaceport(group: THREE.Group, add: Add) {
     add(new THREE.SphereGeometry(0.28, 12, 8), '#f4f6f8', -1.3, 0.25, z)
     for (const dx of [-0.15, 0.15]) add(new THREE.BoxGeometry(0.04, 0.3, 0.04), '#9aa1a8', -1.3 + dx, 0.05, z)
   }
-  // Bleachers for the crowd.
+  // A pipe from the tanks to the pad.
+  box(0.04, 0.04, 1.4, -0.95, 0.08, -0.95, '#c8d0d8')
+  box(1.0, 0.04, 0.04, -0.45, 0.08, -0.3, '#c8d0d8')
+  // Bleachers for the crowd, with a striped canopy.
   for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(1.0, 0.08, 0.16), '#3a6fb0', 1.1, 0.05 + i * 0.08, 1.1 + i * 0.16)
+  for (const x of [0.62, 1.58]) box(0.03, 0.5, 0.03, x, 0.05, 1.5, '#d9dde2')
+  for (let i = 0; i < 5; i++) box(0.2, 0.025, 0.5, 0.7 + i * 0.2, 0.55, 1.3, i % 2 ? '#f4f6f8' : '#c8463a')
+  // Floodlight masts at two corners.
+  for (const [x, z] of [[1.75, -1.75], [-1.75, -0.2]]) {
+    box(0.04, 1.1, 0.04, x, 0.05, z, '#9aa1a8')
+    box(0.2, 0.08, 0.06, x, 1.15, z, '#3a3d42')
+    box(0.16, 0.05, 0.065, x, 1.165, z + 0.002, '#fff6c8')
+  }
+  // A crawler that carries rockets out to the pad, parked.
+  box(0.6, 0.1, 0.42, 1.25, 0.05, 0.2, '#5a5e66')
+  box(0.55, 0.06, 0.38, 1.25, 0.15, 0.2, '#9aa1a8')
+  for (const dz of [-0.17, 0.17]) box(0.62, 0.07, 0.06, 1.25, 0.05, 0.2 + dz, '#2b2e33')
 
   // The rocket (its base at the pad's top).
   const rocket = new THREE.Group()
