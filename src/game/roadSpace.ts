@@ -10,6 +10,11 @@ import type * as THREE from 'three'
 // length if it's crossing. When two block each other (crossing in a
 // junction), the more important one goes first: emergencies, then buses and
 // trucks, then cars; between equals, whoever was there first.
+//
+// Someone walking about in first person (WalkMode.ts) is listed too, as a
+// "person": a round shape that every vehicle stops for, whatever it is, and
+// that never asks to go first itself. And the walker asks vehicleAt whether
+// a spot is inside a vehicle, so they can't walk through one.
 
 const MARGIN = 0.1 // the gap kept to whatever's in front
 const HALF_WIDTH = 0.1 // half a vehicle's width
@@ -19,9 +24,11 @@ export interface Mover {
   halfLength: number
   priority: number // higher goes first when two block each other
   order: number // when it joined (earlier goes first between equals)
+  round?: boolean // a person: a circle of radius halfLength, the same whichever way they face
 }
 
-export const PRIORITY = { car: 0, heavy: 1, emergency: 2 }
+// A person beats even an ambulance: nobody gets run over.
+export const PRIORITY = { car: 0, heavy: 1, emergency: 2, person: 3 }
 
 export class RoadSpace {
   private movers = new Map<THREE.Object3D, Mover>()
@@ -29,6 +36,28 @@ export class RoadSpace {
 
   add(object: THREE.Object3D, halfLength: number, priority = PRIORITY.car) {
     this.movers.set(object, { object, halfLength, priority, order: this.joined++ })
+  }
+
+  // Someone on foot, `radius` round, whom every vehicle waits for.
+  addPerson(object: THREE.Object3D, radius: number) {
+    this.movers.set(object, { object, halfLength: radius, priority: PRIORITY.person, order: this.joined++, round: true })
+  }
+
+  // Is this spot inside a vehicle (its length by its width, turned the way
+  // it faces)? People don't count.
+  vehicleAt(x: number, z: number): boolean {
+    for (const m of this.movers.values()) {
+      if (m.round || !m.object.parent || !m.object.visible) continue
+      const p = m.object.position
+      const dx = x - p.x
+      const dz = z - p.z
+      if (Math.abs(dx) > m.halfLength + 1 || Math.abs(dz) > m.halfLength + 1) continue
+      const fx = Math.cos(m.object.rotation.y)
+      const fz = -Math.sin(m.object.rotation.y)
+      // Along the vehicle, and across it.
+      if (Math.abs(dx * fx + dz * fz) < m.halfLength && Math.abs(dx * fz - dz * fx) < HALF_WIDTH) return true
+    }
+    return false
   }
 
   remove(object: THREE.Object3D) {
@@ -75,8 +104,9 @@ export class RoadSpace {
     const along = Math.abs(fx * gx + fz * gz)
     const across = Math.sqrt(Math.max(0, 1 - along * along))
     const side = Math.abs(dx * fz - dz * fx)
-    const bLength = b.halfLength * along + HALF_WIDTH * across // b's reach toward a
-    const bWidth = b.halfLength * across + HALF_WIDTH * along // b's reach across a's path
+    // (A person is round: the same reach every way.)
+    const bLength = b.round ? b.halfLength : b.halfLength * along + HALF_WIDTH * across // b's reach toward a
+    const bWidth = b.round ? b.halfLength : b.halfLength * across + HALF_WIDTH * along // b's reach across a's path
     return ahead < a.halfLength + bLength + MARGIN + look && side < HALF_WIDTH + bWidth
   }
 }

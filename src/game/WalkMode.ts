@@ -6,7 +6,8 @@ import { GRID_SIZE, worldToTile, type Tile } from './grid'
 import { groundHeight } from './roadSurface'
 import { measureHeights } from './heightMap'
 import { RIVER_HALF_WIDTH, isRock, isWater, riverDistance } from './terrain'
-import { EYE, KNEE, LOOK_SPEED, RUN_SPEED, WALK_SPEED, clampPitch, moveWithWalls, walkDirection } from './walkRules'
+import type { RoadSpace } from './roadSpace'
+import { BODY, EYE, KNEE, LOOK_SPEED, RUN_SPEED, WALK_SPEED, bodyBlocked, clampPitch, moveWithWalls, walkDirection } from './walkRules'
 import type { Wilds } from './wilds'
 
 // Walking about town in first person: you're one of the residents, seeing
@@ -23,8 +24,10 @@ import type { Wilds } from './wilds'
 // measured once, the first time you come near one, and remembered.
 //
 // Besides buildings, the sea, the river, the mountains, the trees and rocks
-// on your land (wilds.ts) and the edge of the world are in the way. Cars and
-// people are not: you pass through them, like a ghost.
+// on your land (wilds.ts) and the edge of the world are in the way. So are
+// cars, buses and trucks (roadSpace.ts): you can't walk through one, and
+// every one of them stops for you when you step out in front of it. Other
+// people you pass through, like a ghost.
 
 // How finely a building is measured: spots this far apart (world units).
 const CELL = 0.06
@@ -77,11 +80,16 @@ export class WalkMode {
   private pitch = -0.08 // looking a touch below level, at the street
   private walked = 0
   private haze: { near: number; far: number } | null = null
+  // The vehicles on the roads, and you among them (an empty marker at your
+  // feet, which they see and stop for).
+  private space: RoadSpace | null
+  private marker = new THREE.Object3D()
 
   // Start standing at `at` (on the ground), facing `facing` (a model's
   // rotation.y: 0 faces +z, the way the residents' models do).
-  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, city: City, wilds: Wilds, objectOf: (id: number) => THREE.Object3D | undefined, at: THREE.Vector3, facing: number) {
+  constructor(renderer: THREE.WebGLRenderer, scene: THREE.Scene, city: City, wilds: Wilds, objectOf: (id: number) => THREE.Object3D | undefined, at: THREE.Vector3, facing: number, space: RoadSpace | null = null) {
     this.renderer = renderer
+    this.space = space
     this.scene = scene
     this.city = city
     this.wilds = wilds
@@ -97,6 +105,10 @@ export class WalkMode {
       fog.near = HAZE_FROM
       fog.far = FAR
     }
+    // Join the traffic as a person (a little wider than your body, so cars
+    // stop a step short of you).
+    scene.add(this.marker)
+    space?.addPerson(this.marker, BODY * 1.5)
     this.place()
   }
 
@@ -127,7 +139,12 @@ export class WalkMode {
     const direction = walkDirection(this.yaw, input.forward, input.right)
     const speed = input.run ? RUN_SPEED : WALK_SPEED
     const from = this.position.clone()
-    const to = moveWithWalls(from.x, from.z, direction.x * speed * dt, direction.z * speed * dt, this.solidAt)
+    // Vehicles are in the way too, unless one is already on top of you (a
+    // car swinging round as it turns back): then step out freely.
+    const space = this.space
+    const stuck = space !== null && bodyBlocked(from.x, from.z, (x, z) => space.vehicleAt(x, z))
+    const solid = space && !stuck ? (x: number, z: number) => this.solidAt(x, z) || space.vehicleAt(x, z) : this.solidAt
+    const to = moveWithWalls(from.x, from.z, direction.x * speed * dt, direction.z * speed * dt, solid)
     this.position.set(to.x, 0, to.z)
     this.walked += Math.hypot(to.x - from.x, to.z - from.z)
     this.place()
@@ -140,12 +157,15 @@ export class WalkMode {
     this.position.y = ground
     const bob = this.still ? 0 : Math.sin(this.walked * BOB_RATE * Math.PI) * BOB_SIZE
     this.camera.position.set(this.position.x, ground + EYE + bob, this.position.z)
+    this.marker.position.set(this.position.x, ground, this.position.z)
     this.camera.rotation.set(this.pitch, this.yaw, 0)
     this.camera.updateMatrixWorld()
   }
 
   // Back to the town view: the haze as it was.
   dispose() {
+    this.space?.remove(this.marker)
+    this.marker.removeFromParent()
     const fog = this.scene.fog
     if (this.haze && fog instanceof THREE.Fog) {
       fog.near = this.haze.near

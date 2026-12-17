@@ -1322,7 +1322,7 @@ export class Game {
     Sheet.closeCurrent()
     this.builder.setMode({ kind: 'select' })
     this.builder.select(null)
-    this.walk = new WalkMode(this.renderer, this.scene, this.city, this.state.wilds, (id) => this.cityView.objectOf(id), at, facing)
+    this.walk = new WalkMode(this.renderer, this.scene, this.city, this.state.wilds, (id) => this.cityView.objectOf(id), at, facing, this.roadSpace)
     this.walk.still = this.settings.values.reduceMotion
     this.walk.resize(this.container.clientWidth, this.container.clientHeight)
     this.container.classList.add('walk-mode')

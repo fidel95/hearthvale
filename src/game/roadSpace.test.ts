@@ -60,4 +60,30 @@ describe('Room on the roads', () => {
     expect(space.occupied(5.3, 5, 0.6)).toBe(true)
     expect(space.occupied(8, 5, 0.6)).toBe(false)
   })
+
+  it('every vehicle stops for someone walking, even an ambulance', () => {
+    const space = new RoadSpace()
+    const ambulance = vehicle(space, 0, 0, 0, 0.28, PRIORITY.emergency)
+    const scene = new THREE.Scene()
+    const walker = new THREE.Object3D()
+    scene.add(walker)
+    walker.position.set(0.45, 0, 0.05)
+    space.addPerson(walker, 0.08)
+    expect(space.blocked(ambulance)).toBe(true)
+    walker.position.set(0.45, 0, 0.5) // stepped back onto the sidewalk
+    expect(space.blocked(ambulance)).toBe(false)
+  })
+
+  it('knows when a spot is inside a vehicle, and people are not vehicles', () => {
+    const space = new RoadSpace()
+    vehicle(space, 0, 0, -Math.PI / 2) // heading +z: long along z
+    expect(space.vehicleAt(0, 0.15)).toBe(true)
+    expect(space.vehicleAt(0.15, 0)).toBe(false) // beside it
+    const scene = new THREE.Scene()
+    const walker = new THREE.Object3D()
+    scene.add(walker)
+    walker.position.set(3, 0, 3)
+    space.addPerson(walker, 0.08)
+    expect(space.vehicleAt(3, 3)).toBe(false)
+  })
 })
