@@ -53,9 +53,12 @@ const REACH = 2
 
 export class OutlinePass extends Pass {
   camera: THREE.OrthographicCamera | THREE.PerspectiveCamera | THREE.Camera = new THREE.Camera()
-  // The depth to read: the first picture's (each step hands its picture on,
-  // but only the first one, drawn by the camera, has depths).
+  // The depth to read: the town's own picture's (postEffects.ts: each step
+  // hands its picture on, but only the town's, drawn by the camera, has depths).
   depth: THREE.DepthTexture | null = null
+  // The picture to outline, if not the one the composer hands on (the
+  // town's own picture, when this step comes straight after it).
+  source: THREE.WebGLRenderTarget | null = null
   private material: THREE.ShaderMaterial
   private quad: FullScreenQuad
   private pixelRatio = 1
@@ -89,7 +92,7 @@ export class OutlinePass extends Pass {
 
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
     const camera = this.camera as THREE.OrthographicCamera
-    this.material.uniforms.tDiffuse.value = readBuffer.texture
+    this.material.uniforms.tDiffuse.value = (this.source ?? readBuffer).texture
     this.material.uniforms.tDepth.value = this.depth
     this.material.uniforms.depthRange.value = (camera.far ?? 1) - (camera.near ?? 0)
     renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer)

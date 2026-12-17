@@ -1,11 +1,13 @@
 import * as THREE from 'three'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { Pass } from 'three/addons/postprocessing/Pass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js'
 import { AmbientOcclusionPass } from './ambientOcclusion'
 import { OutlinePass } from './outline'
 import { TiltShift } from './tiltShift'
+import { SHARP_ENOUGH } from './quality'
 
 // "Post-processing": steps run on the finished picture of the town before it
 // reaches the screen. Off unless one is wanted, as each costs a little every
@@ -29,7 +31,8 @@ import { TiltShift } from './tiltShift'
 // built-in graphics, it took longer than drawing the town). So there the
 // picture is drawn without, and SMAA smooths the edges at the end instead:
 // a few small steps that find the stair-steps along edges in the finished
-// picture and blend across them.
+// picture and blend across them. (Not on sharp screens, drawn at 2 or more
+// pixels per point: there, the stair-steps are too small to see.)
 
 export interface PostOptions {
   occlusion: boolean
@@ -40,10 +43,13 @@ export interface PostOptions {
 export class PostEffects {
   readonly options: PostOptions
   private composer: EffectComposer
-  private renderPass: RenderPass
+  // What draws the town: into its own picture (when a step needs its depths), or the composer's.
+  private scenePass: ScenePass | RenderPass
+  private scene: THREE.WebGLRenderTarget | null = null
   private occlusion: AmbientOcclusionPass | null = null
   private tiltShift: TiltShift | null = null
   private outline: OutlinePass | null = null
+  private smaa: SMAAPass | null = null
 
   constructor(renderer: THREE.WebGLRenderer, options: PostOptions) {
     this.options = options
@@ -53,20 +59,32 @@ export class PostEffects {
     // reads the flat ground as a staircase and draws stripes across the
     // land, the sea and the mountains.
     const depths = options.occlusion || options.outline
-    const smoothing = depths ? { depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.FloatType), samples: 0 } : { samples: 4 }
-    const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, ...smoothing })
-    this.composer = new EffectComposer(renderer, target)
-    // Which scene and camera it draws are set on every frame (your town, or a neighbor's).
-    this.renderPass = new RenderPass(new THREE.Scene(), new THREE.Camera())
-    this.composer.addPass(this.renderPass)
+    if (depths) {
+      // The town is drawn into a picture of its own, with its depths, which
+      // no later step ever draws into (ScenePass, below). The steps after it
+      // pass their pictures back and forth between the composer's two, which
+      // need no depths. (A step that reads the depths while drawing into the
+      // picture they belong to reads and writes one texture at once, and the
+      // graphics card may answer with a black picture.)
+      this.scene = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.FloatType), samples: 0 })
+      this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: false }))
+      this.scenePass = new ScenePass(this.scene)
+      this.composer.addPass(this.scenePass)
+    } else {
+      this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 }))
+      this.scenePass = new RenderPass(new THREE.Scene(), new THREE.Camera())
+      this.composer.addPass(this.scenePass)
+    }
     if (options.occlusion) {
       this.occlusion = new AmbientOcclusionPass()
+      this.occlusion.source = this.scene
       this.composer.addPass(this.occlusion)
     }
     if (options.outline) {
       this.outline = new OutlinePass()
-      // (The first picture's depths: only it has them. See outline.ts.)
-      this.outline.depth = target.depthTexture
+      this.outline.depth = this.scene!.depthTexture
+      // (Straight from the town's picture, unless the shade comes first.)
+      if (!this.occlusion) this.outline.source = this.scene
       this.composer.addPass(this.outline)
     }
     if (options.tiltShift) {
@@ -74,11 +92,19 @@ export class PostEffects {
       for (const pass of this.tiltShift.passes) this.composer.addPass(pass)
     }
     this.composer.addPass(new OutputPass())
-    if (depths) this.composer.addPass(new SMAAPass())
+    if (depths) {
+      this.smaa = new SMAAPass()
+      this.composer.addPass(this.smaa)
+    }
   }
 
-  // Match the screen: its size in CSS pixels, and how many real pixels each has.
+  // Match the screen: its size in CSS pixels, and how many real pixels per
+  // point to draw the town at (scenePixelRatio, quality.ts: it may be fewer
+  // than the screen has; the last step stretches the picture to fit).
   setSize(width: number, height: number, pixelRatio: number) {
+    // Drawn this sharp, edges don't look jagged: no smoothing needed.
+    if (this.smaa) this.smaa.enabled = pixelRatio < SHARP_ENOUGH
+    this.scene?.setSize(Math.round(width * pixelRatio), Math.round(height * pixelRatio))
     this.outline?.setPixelRatio(pixelRatio)
     this.composer.setPixelRatio(pixelRatio)
     this.composer.setSize(width, height)
@@ -86,8 +112,8 @@ export class PostEffects {
   }
 
   render(scene: THREE.Scene, camera: THREE.Camera) {
-    this.renderPass.scene = scene
-    this.renderPass.camera = camera
+    this.scenePass.scene = scene
+    this.scenePass.camera = camera
     if (this.occlusion) this.occlusion.camera = camera
     if (this.outline) this.outline.camera = camera
     this.composer.render()
@@ -95,11 +121,33 @@ export class PostEffects {
 
   // Free the off-screen pictures and shaders (when they're no longer wanted).
   dispose() {
-    this.composer.renderTarget1.depthTexture?.dispose()
-    this.composer.renderTarget2.depthTexture?.dispose()
+    this.scene?.depthTexture?.dispose()
+    this.scene?.dispose()
+    // (The composer frees its own pictures, but not its steps': the shade,
+    // the outlines, the miniature blur, the edge smoothing's lookup pictures
+    // and the output step's shader. Each frees its own.)
+    for (const pass of this.composer.passes) pass.dispose()
     this.composer.dispose()
-    this.occlusion?.dispose()
-    this.outline?.dispose()
-    this.tiltShift?.dispose()
+  }
+}
+
+// Draws the town into its own picture (with its depths), and hands that
+// picture on to the next step in place of the composer's. Its picture is
+// never drawn into by any other step, so its depths can be read safely.
+class ScenePass extends Pass {
+  scene = new THREE.Scene()
+  camera: THREE.Camera = new THREE.Camera()
+  private target: THREE.WebGLRenderTarget
+
+  constructor(target: THREE.WebGLRenderTarget) {
+    super()
+    this.target = target
+    this.needsSwap = false
+  }
+
+  render(renderer: THREE.WebGLRenderer) {
+    renderer.setRenderTarget(this.target)
+    renderer.clear()
+    renderer.render(this.scene, this.camera)
   }
 }

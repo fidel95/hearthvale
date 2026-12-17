@@ -50,7 +50,7 @@ import { BUILDING_TYPES, BUILDINGS_BY_ID, OVERPASS_TYPE, isTrack } from './build
 import { FEATURE_LEVELS } from './UnlockSystem'
 import { MONTH_NAMES } from './GameClock'
 import { SEASONS, seasonAt, yearPosition, type Season } from './seasons'
-import { QUALITY_LEVELS, QualityGovernor, drawingPixelRatio, withTestOverrides, type QualityLevel } from './quality'
+import { QUALITY_LEVELS, QualityGovernor, drawingPixelRatio, scenePixelRatio, withTestOverrides, type QualityLevel } from './quality'
 import type { GraphicsChoice } from './settings'
 import { GameState } from './GameState'
 import { SaveSystem } from './SaveSystem'
@@ -234,6 +234,9 @@ export class Game {
   private quality = new QualityGovernor()
   private graphics: GraphicsChoice | null = null // the Graphics setting last applied
   private drawing: QualityLevel = QUALITY_LEVELS[0] // the quality being drawn at
+  // How many pixels per point the town itself is drawn at (scenePixelRatio,
+  // quality.ts): no more than the canvas has, and maybe fewer.
+  private sceneRatio = scenePixelRatio(window.devicePixelRatio, 2)
 
   // vault: the save's copy and backups in IndexedDB (saveVault.ts), and
   // copy: the copy it held when the page opened (main.ts reads it first), for
@@ -1398,15 +1401,19 @@ export class Game {
   // share sheet on a phone, or Downloads on a computer (photo.ts).
   private takePhoto() {
     const ratio = this.renderer.getPixelRatio()
+    const scene = this.sceneRatio
     const sharp = Math.max(ratio, Math.min(window.devicePixelRatio, 2))
-    if (sharp !== ratio) {
+    // (The photo's town drawn as sharp as its picture, too.)
+    if (sharp !== ratio || scene !== sharp) {
       this.renderer.setPixelRatio(sharp)
+      this.sceneRatio = sharp
       this.resize()
     }
     this.draw(this.scene, this.camera)
     const picture = this.renderer.domElement.toDataURL('image/png')
-    if (sharp !== ratio) {
+    if (sharp !== ratio || scene !== sharp) {
       this.renderer.setPixelRatio(ratio)
+      this.sceneRatio = scene
       this.resize()
       this.draw(this.scene, this.camera) // so the screen isn't blank until the next frame
     }
@@ -1540,6 +1547,7 @@ export class Game {
     if (level !== chosen) showTestLabel(location.search)
     this.drawing = level
     this.renderer.setPixelRatio(drawingPixelRatio(window.devicePixelRatio, level.maxPixelRatio))
+    this.sceneRatio = scenePixelRatio(window.devicePixelRatio, level.maxPixelRatio)
     this.lights.setShadows(level.shadowMapSize)
     this.visit?.lights.setShadows(level.shadowMapSize)
     this.updatePost()
@@ -1556,7 +1564,7 @@ export class Game {
     if (have && have.occlusion === want.occlusion && have.outline === want.outline && have.tiltShift === want.tiltShift) return
     this.post?.dispose()
     this.post = want.occlusion || want.outline || want.tiltShift ? new PostEffects(this.renderer, want) : null
-    this.post?.setSize(this.container.clientWidth, this.container.clientHeight, this.renderer.getPixelRatio())
+    this.post?.setSize(this.container.clientWidth, this.container.clientHeight, this.sceneRatio)
   }
 
   // Draw a scene: straight to the screen, or through the post-processing if any is on.
@@ -1580,7 +1588,7 @@ export class Game {
     // (CameraController.minZoom), so keep the zoom inside the new limits.
     this.controls.keepZoomInLimits()
     this.renderer.setSize(w, h)
-    this.post?.setSize(w, h, this.renderer.getPixelRatio())
+    this.post?.setSize(w, h, this.sceneRatio)
     this.labelRenderer.setSize(w, h)
     this.visit?.resize(w, h)
     this.walk?.resize(w, h)

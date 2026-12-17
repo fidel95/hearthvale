@@ -140,3 +140,19 @@ export function drawingPixelRatio(screen: number, max: number): number {
   if (screen <= max) return screen
   return screen / Math.max(1, Math.floor(screen / max))
 }
+
+// How many pixels per screen point to draw the town itself at: never more
+// than the level allows. On a screen of 3 at a level allowing 2, the canvas
+// is 3 (drawingPixelRatio, above: no stripes), but the town is drawn at 2 and
+// smoothly stretched to fit by the last step of the post-processing
+// (postEffects.ts), on the graphics card, where it can't make stripes. That's
+// 2.25 times fewer pixels to light and shade than drawing at 3, and still
+// sharper than dropping to 1.5: on a phone, the town is the costly part, not
+// the size of the canvas.
+export function scenePixelRatio(screen: number, max: number): number {
+  return Math.min(drawingPixelRatio(screen, max), max)
+}
+
+// Above this many pixels per point, edges are too fine to look jagged, and
+// the edge smoothing (SMAA: postEffects.ts) is skipped.
+export const SHARP_ENOUGH = 2

@@ -238,7 +238,12 @@ export class AmbientOcclusionPass extends Pass {
     this.blur.uniforms.shadeTexel.value.set(1 / w, 1 / h)
   }
 
+  // The picture to shade, if not the one the composer hands on (the town's
+  // own picture, with its depths: postEffects.ts).
+  source: THREE.WebGLRenderTarget | null = null
+
   render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget) {
+    if (this.source) readBuffer = this.source
     const depth = readBuffer.depthTexture
     const camera = this.camera
     this.shade.uniforms.tDepth.value = depth

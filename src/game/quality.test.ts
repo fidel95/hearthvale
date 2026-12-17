@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUALITY_LEVELS, QualityGovernor, drawingPixelRatio, withTestOverrides } from './quality'
+import { QUALITY_LEVELS, QualityGovernor, drawingPixelRatio, scenePixelRatio, withTestOverrides } from './quality'
 
 // Feed the governor `seconds` of frames at a steady frame rate, and list the
 // levels it changes to.
@@ -114,5 +114,16 @@ describe('Drawing sharpness', () => {
         expect(Number.isInteger(Math.round((screen / r) * 1e6) / 1e6)).toBe(true)
       }
     }
+  })
+
+  it("draws the town itself no sharper than the level allows, even where the canvas is sharper", () => {
+    // An iPhone at the top levels: a canvas of 3, the town drawn at 2 (2.25 times fewer pixels).
+    expect(scenePixelRatio(3, 2)).toBe(2)
+    expect(scenePixelRatio(2.625, 2)).toBe(2)
+    // Where the canvas is already within the level's cap, the town matches it.
+    expect(scenePixelRatio(3, 1.5)).toBe(1.5)
+    expect(scenePixelRatio(2, 2)).toBe(2)
+    expect(scenePixelRatio(2, 1.5)).toBe(1.5)
+    expect(scenePixelRatio(1, 2)).toBe(1)
   })
 })
