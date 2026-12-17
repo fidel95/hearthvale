@@ -35,7 +35,7 @@ import { TaxPanel } from '../ui/TaxPanel'
 import { FinancePanel } from '../ui/FinancePanel'
 import { NEARBY_COLLECT_LEVEL, collectReach } from './progression'
 import { Builder } from './Builder'
-import { CameraController, FAR_ZOOM } from './CameraController'
+import { CameraController, FAR_ZOOM, NORMAL_ZOOM } from './CameraController'
 import { sizeOf, type PlacedBuilding } from './City'
 import { CityView } from './CityView'
 import { ContextMenu } from './ContextMenu'
@@ -549,6 +549,13 @@ export class Game {
     if (focus && focus.length >= 2) {
       this.controls.centerOn(tileToWorld({ x: focus[0], z: focus[1] }))
       if (focus[2]) this.controls.zoomTo(focus[2])
+    } else {
+      // The town opens close up, near enough to see its people and details,
+      // looking at the middle of its buildings (not counting the roads, which
+      // can run far out).
+      const box = townBox([...this.city.all()].filter((b) => b.type.category !== 'road' && b.type.category !== 'rail'))
+      if (box) this.controls.centerOn(new THREE.Vector3((box.minX + box.maxX) / 2, 0, (box.minZ + box.maxZ) / 2))
+      this.controls.zoomTo(NORMAL_ZOOM)
     }
     // From now on new buildings spring into place (unless motion is reduced).
     this.loaded = true

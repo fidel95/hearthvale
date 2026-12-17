@@ -139,6 +139,8 @@ const ease = (t: number) => t * t * (3 - 2 * t)
 // round takes about a third of that. Each leg is LEG seconds: WALK walking,
 // then the chore.
 const CYCLE = 48
+// Shopkeepers stand a little taller than the walkers, to be seen from up high.
+const KEEPER_SIZE = 1.35
 const LEG = 3.8
 const WALK = 1.3
 
@@ -182,7 +184,7 @@ function addShopkeeper(group: THREE.Group, chore: Chore, middle: number, z: numb
     // into) the doorway rather than popping up.
     const first = leg === 0 && within < 0.5
     const lastLeg = leg === legs - 1 && within > LEG - 0.5
-    holder.scale.setScalar(first ? within / 0.5 : lastLeg ? (LEG - within) / 0.5 : 1)
+    holder.scale.setScalar((first ? within / 0.5 : lastLeg ? (LEG - within) / 0.5 : 1) * KEEPER_SIZE)
     // Facing the way they walk, or out toward the street for the chore.
     const facing = walking && Math.abs(to - from) > 0.01 ? (to > from ? Math.PI / 2 : -Math.PI / 2) : 0
     holder.rotation.y += (facing - holder.rotation.y) * Math.min(1, dt * 10)
@@ -226,8 +228,8 @@ function makeTool(chore: Chore): THREE.Object3D {
 // ---- Pets
 
 // Pets and doorstep things are drawn a little bigger than life, to read from up high.
-const PET_SIZE = 1.4
-const DECOR_SIZE = 1.5
+const PET_SIZE = 2
+const DECOR_SIZE = 2.1
 
 const CAT_COATS = ['#e08a3c', '#2b2b30', '#9a9aa2', '#f4efe6']
 const DOG_COATS = ['#a8703c', '#f0e6d2', '#3a3230', '#d9a55a']
@@ -391,7 +393,7 @@ function addSeasonal(group: THREE.Group, side: number, front: number, frontRoom:
   const summer = make('summer')
   if (variant % 2 === 0 && frontRoom > 0.22) {
     const pool = new THREE.Group()
-    pool.position.set(-side * 0.3, 0, front + frontRoom * 0.55)
+    pool.position.set(-side * 0.3, 0, Math.min(front + frontRoom * 0.5, front + frontRoom - 0.17)) // (kept inside the lot)
     pool.scale.setScalar(DECOR_SIZE)
     summer.add(pool)
     piece(pool, 'pool-rim', () => new THREE.TorusGeometry(0.06, 0.014, 6, 14).rotateX(Math.PI / 2), '#4fb8f0', 0, 0.014, 0)
@@ -408,7 +410,7 @@ function addSeasonal(group: THREE.Group, side: number, front: number, frontRoom:
   const winter = make('winter')
   if (frontRoom > 0.2) {
     const snowman = new THREE.Group()
-    snowman.position.set(-side * 0.3, 0, front + frontRoom * 0.55)
+    snowman.position.set(-side * 0.3, 0, Math.min(front + frontRoom * 0.5, front + frontRoom - 0.1))
     snowman.scale.setScalar(DECOR_SIZE)
     winter.add(snowman)
     const sx = 0

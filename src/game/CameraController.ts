@@ -24,7 +24,7 @@ export const FAR_ZOOM = 0.8
 const MAX_ZOOM = 3
 // The normal zoom: a town opens this close (or further out to fit it all in),
 // near enough to see the people, pets and shop signs.
-export const NORMAL_ZOOM = 1.3
+export const NORMAL_ZOOM = 1.8
 // How far (in pixels) the pointer must move before a press counts as a drag.
 // Below this it's a click, so tiny hand jitters don't swallow clicks.
 const DRAG_THRESHOLD = 5

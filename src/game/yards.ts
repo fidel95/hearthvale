@@ -201,7 +201,7 @@ function dressWindows(kit: Kit, windows: WindowRect[], kind: YardKind, look: num
 // ---- Shops
 
 // How much bigger than measured the shop props are drawn.
-const PROP_SCALE = 1.7
+const PROP_SCALE = 2.3
 
 // What each shop puts out front, drawn at (x, z) on the pavement in front.
 const STREET_PROPS: Record<string, (kit: Kit, x: number, z: number) => void> = {

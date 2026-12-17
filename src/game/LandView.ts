@@ -71,7 +71,7 @@ const LAWN_GRAY = 225
 // makes every color richer, and a lawn that bright turned neon and shouted
 // over the buildings. Less green (and a touch less red), so it's a deeper,
 // softer green that the brighter buildings stand out against.
-const CALM_GRASS = new THREE.Color(0.9, 0.8, 0.86)
+const CALM_GRASS = new THREE.Color(0.86, 0.72, 0.8)
 function lawnTexture(contrast = 1): THREE.CanvasTexture {
   const size = 512
   const canvas = document.createElement('canvas')
@@ -445,6 +445,11 @@ export class LandView {
           t.z < coastZ(t.x) - 2 &&
           !isRock(t) &&
           riverDistance(t.x + 0.5, t.z + 0.5) > RIVER_HALF_WIDTH + 0.6,
+        // In town: a building or road within two tiles.
+        (t) => {
+          for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (this.city.buildingAt({ x: t.x + dx, z: t.z + dz })) return true
+          return false
+        },
       )
     }, 150)
   }

@@ -62,7 +62,10 @@ const KINDS = {
 type KindName = keyof typeof KINDS
 
 // The kinds that grow in a lawn.
-const LAWN_KINDS: KindName[] = ['grass', 'red', 'yellow', 'purple', 'mushrooms']
+const LAWN_KINDS: KindName[] = ['grass', 'red', 'yellow', 'purple', 'mushrooms', 'bush', 'shrub', 'oak', 'round', 'leafy']
+// In town (near buildings and roads), the spare grass is planted up: the small trees and bushes.
+const TOWN_TREES: KindName[] = ['oak', 'round', 'leafy']
+const TOWN_BUSHES: KindName[] = ['bush', 'shrub']
 
 // Which kinds a roll can pick, with how often.
 const TREES: [KindName, number][] = [['pine', 3], ['tallPine', 2], ['leafy', 3], ['oak', 3], ['round', 2], ['branchy', 2], ['slim', 2], ['fallOak', 1], ['fallBirch', 1]]
@@ -192,6 +195,7 @@ export class Scenery {
   private snowUniform = { value: 0 }
   private lastOpen: ((tile: Tile) => boolean) | null = null
   private lawn: boolean
+  private lastTown: (tile: Tile) => boolean = () => false
   private kinds: KindName[]
 
   constructor(scene: THREE.Scene, { lawn = false } = {}) {
@@ -200,7 +204,7 @@ export class Scenery {
     scene.add(this.group)
     void Promise.all(this.kinds.map(async (kind) => (this.models[kind] = await this.load(KINDS[kind]))))
       .then(() => {
-        if (this.lastOpen) this.rebuild(this.lastOpen)
+        if (this.lastOpen) this.rebuild(this.lastOpen, this.lastTown)
       })
       .catch((err) => console.warn("Couldn't load the countryside models; it keeps its round trees", err))
   }
@@ -210,8 +214,11 @@ export class Scenery {
   }
 
   // Scatter scenery on every tile where open(tile) is true.
-  rebuild(open: (tile: Tile) => boolean) {
+  // town (lawn mode): is this tile in town, by buildings or roads? There the
+  // spare grass is planted up with bushes, small trees and flowers.
+  rebuild(open: (tile: Tile) => boolean, town: (tile: Tile) => boolean = () => false) {
     this.lastOpen = open
+    this.lastTown = town
     for (const child of [...this.group.children]) {
       const mesh = child as THREE.InstancedMesh
       // The models' shapes and materials are shared and kept; the rest are ours to free.
@@ -240,7 +247,10 @@ export class Scenery {
       for (let z = 0; z < GRID_SIZE; z++) {
         if (!open({ x, z })) continue
         if (this.lawn) {
-          if (loaded) this.lawnTile(x, z, put)
+          if (loaded) {
+            if (town({ x, z })) this.townTile(x, z, put)
+            else this.lawnTile(x, z, put)
+          }
           continue
         }
         const mountainside = nearMountain({ x, z }, 2.5) || (x >= GRID_SIZE && underEastRange({ x, z }, 3.5))
@@ -347,6 +357,26 @@ export class Scenery {
     this.crownColors = trees.map((t) => new THREE.Color(t.color))
     this.bushes = bush
     this.setSnow(this.snow)
+  }
+
+  // A spare tile in town: most get something, so the town's grass looks
+  // planted and cared for rather than an empty field between the buildings:
+  // a clump of bushes, a small tree, a patch of flowers or a tuft of grass.
+  private townTile(x: number, z: number, put: (kind: KindName, p: Placed) => void) {
+    const roll = noise(x, z, 11)
+    const c = tileToWorld({ x, z })
+    const green = new THREE.Color(LEAVES[Math.floor(noise(x, z, 5) * LEAVES.length)])
+    const spot = (salt: number, spread: number) => c.clone().add(new THREE.Vector3(noise(x, z, salt) - 0.5, 0, noise(x, z, salt + 1) - 0.5).multiplyScalar(spread))
+    if (roll < 0.18) {
+      for (let i = 0; i < 2; i++) put(TOWN_BUSHES[Math.floor(noise(x, z, 90 + i) * TOWN_BUSHES.length)], { at: spot(20 + i * 2, 0.6), size: 0.6 + noise(x, z, 30 + i) * 0.35, turn: noise(x, z, 40 + i) * 6.3, green })
+    } else if (roll < 0.3) {
+      put(TOWN_TREES[Math.floor(noise(x, z, 91) * TOWN_TREES.length)], { at: spot(24, 0.4), size: 0.45 + noise(x, z, 32) * 0.2, turn: noise(x, z, 42) * 6.3, green })
+    } else if (roll < 0.52) {
+      const kind = FLOWERS[Math.floor(noise(x, z, 13) * FLOWERS.length)]
+      for (let i = 0; i < 6; i++) put(kind, { at: spot(50 + i * 2, 0.55), size: 0.75 + noise(x, z, 60 + i) * 0.35, turn: noise(x, z, 70 + i) * 6.3, green })
+    } else if (roll < 0.64) {
+      put('grass', { at: spot(80, 0.7), size: 0.7 + noise(x, z, 82) * 0.3, turn: noise(x, z, 81) * 6.3, green })
+    }
   }
 
   // A lawn tile: now and then a tuft of long grass, a few flowers (where the

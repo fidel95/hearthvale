@@ -31,9 +31,9 @@ export const QUALITY_LEVELS: QualityLevel[] = [
   // second (where the other levels hold on down to MIN_FPS).
   { name: 'best', maxPixelRatio: 2, shadowMapSize: 2048, ambientOcclusion: true, outline: true, minFps: 50 },
   { name: 'high', maxPixelRatio: 2, shadowMapSize: 2048, ambientOcclusion: false, outline: true },
-  { name: 'medium', maxPixelRatio: 1.5, shadowMapSize: 2048, ambientOcclusion: false, outline: false },
-  { name: 'low', maxPixelRatio: 1, shadowMapSize: 1024, ambientOcclusion: false, outline: false },
-  { name: 'lowest', maxPixelRatio: 1, shadowMapSize: 0, ambientOcclusion: false, outline: false },
+  { name: 'medium', maxPixelRatio: 1.5, shadowMapSize: 2048, ambientOcclusion: false, outline: true },
+  { name: 'low', maxPixelRatio: 1, shadowMapSize: 1024, ambientOcclusion: false, outline: true },
+  { name: 'lowest', maxPixelRatio: 1, shadowMapSize: 0, ambientOcclusion: false, outline: true },
 ]
 
 const WARM_UP_MS = 6000 // after the game opens, before judging anything

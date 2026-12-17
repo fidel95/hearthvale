@@ -13,7 +13,7 @@ import { TiltShift } from './tiltShift'
 // - the soft shade where things meet (ambientOcclusion.ts), at the "best"
 //   drawing quality (quality.ts);
 // - the miniature look (tiltShift.ts), if it's switched on in Settings;
-// - ink outlines round things (outline.ts), at the "best" and "high" qualities.
+// - ink outlines round things (outline.ts), at every quality.
 //
 // The town is drawn into a picture off screen (a render target) instead of
 // straight to the screen. It's in half-float colors (so bright and dark parts

@@ -12,8 +12,8 @@ import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js'
 // takes the color of what it's drawn on (a darker green on grass, a darker
 // blue against the sky), which looks softer than black.
 //
-// It's a step of the post-processing (postEffects.ts), so only at the
-// drawing qualities that have one (quality.ts).
+// It's a step of the post-processing (postEffects.ts), at every drawing
+// quality (quality.ts).
 
 const VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -40,16 +40,16 @@ const FRAGMENT = /* glsl */ `
     nearer = max(nearer, here - texture2D(tDepth, vUv - vec2(0.0, texel.y)).x);
     // A step of a tenth of a tile or more is an edge (the ground's own slope
     // from pixel to pixel is far less).
-    float edge = smoothstep(0.08, 0.25, nearer * depthRange);
+    float edge = smoothstep(0.05, 0.18, nearer * depthRange);
     gl_FragColor = vec4(color.rgb * (1.0 - edge * STRENGTH), color.a);
   }
 `
 
 // How dark the line is: 0.5 halves the color under it.
-const STRENGTH = 0.5
+const STRENGTH = 0.62
 // How far each pixel looks for its neighbors, in screen pixels (so the
 // line is about as thick on a phone's sharp screen as on a laptop's).
-const REACH = 1.25
+const REACH = 2
 
 export class OutlinePass extends Pass {
   camera: THREE.OrthographicCamera | THREE.PerspectiveCamera | THREE.Camera = new THREE.Camera()
