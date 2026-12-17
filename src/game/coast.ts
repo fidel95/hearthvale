@@ -112,11 +112,29 @@ export function createSea(clock: WaveClock, tint = new THREE.Color('#ffffff')): 
     shader.uniforms.uTime = clock
     shader.vertexShader =
       'uniform float uTime;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        // A slow swell rolling across the sea (ShipView's boats ride the same one).
-        transformed.y += ${SWELL.toFixed(3)} * sin(uTime * 1.2 + position.x * 0.6 + position.z * 0.4);`,
+      shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vSea;')
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+          vSea = position.xz;
+          // A slow swell rolling across the sea (ShipView's boats ride the same one).
+          transformed.y += ${SWELL.toFixed(3)} * sin(uTime * 1.2 + position.x * 0.6 + position.z * 0.4);`,
+        )
+    // The water's surface, drawn per pixel: long soft bands of lighter water
+    // drifting across it, and small glints that wink on and off where the
+    // light catches a ripple. Both are scaled by the tint (material.color,
+    // "diffuse" in the shader), so at night they dim with the rest of the sea.
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec2 vSea;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec2 p = vSea;
+        float bands = 0.5 + 0.5 * sin(p.x * 0.9 - p.y * 1.4 + uTime * 0.6 + sin(p.y * 0.7 + uTime * 0.4) * 2.0);
+        float wink = sin(p.x * 5.3 + uTime * 1.7) * sin(p.y * 4.6 - uTime * 1.3) * sin((p.x + p.y) * 3.1 + uTime * 0.9);
+        float glint = smoothstep(0.86, 0.98, wink);
+        diffuseColor.rgb += diffuse * (bands * bands * 0.05 + glint * 0.4);`,
       )
   }
   return new THREE.Mesh(geometry, material)

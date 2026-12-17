@@ -108,6 +108,56 @@ const STRIPE = 0.045
 // this much of a tile instead of stopping at a hard edge.
 const EDGE_FADE = 0.45
 
+// The snow's texture: soft drifts, a shade bluer in their hollows, and a
+// scatter of tiny bright crystals, so a snowy field isn't one flat white.
+// Drawn once on a canvas; each shape near an edge is drawn again across it,
+// so the texture repeats without seams. One copy covers SNOW_REPEAT tiles.
+const SNOW_REPEAT = 8
+function snowTexture(): THREE.CanvasTexture {
+  const size = 512
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, size, size)
+  let seed = 777
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  // Draw something at (x, y), and again wherever it crosses an edge.
+  const wrapped = (x: number, y: number, reach: number, draw: (x: number, y: number) => void) => {
+    for (const dx of [-size, 0, size]) {
+      for (const dy of [-size, 0, size]) {
+        if (x + dx > -reach && x + dx < size + reach && y + dy > -reach && y + dy < size + reach) draw(x + dx, y + dy)
+      }
+    }
+  }
+  // Drifts: wide, faint blue-gray hollows, each with a lit rim on one side.
+  for (let i = 0; i < 70; i++) {
+    const x = rand() * size
+    const y = rand() * size
+    const r = 30 + rand() * 70
+    wrapped(x, y, r, (cx, cy) => {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+      g.addColorStop(0, 'rgba(190,206,230,0.22)')
+      g.addColorStop(1, 'rgba(190,206,230,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+    })
+  }
+  // Crystals: single bright pixels and a few slightly blue ones.
+  for (let i = 0; i < 900; i++) {
+    const x = Math.floor(rand() * size)
+    const y = Math.floor(rand() * size)
+    ctx.fillStyle = rand() < 0.7 ? 'rgba(255,255,255,1)' : 'rgba(205,220,245,0.9)'
+    ctx.fillRect(x, y, 1 + Math.floor(rand() * 2), 1)
+  }
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+  texture.repeat.set(260 / SNOW_REPEAT, 260 / SNOW_REPEAT)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 8
+  return texture
+}
+
 export class LandView {
   // Called when a "for sale" sign is clicked.
   onLotClick?: (lot: Lot) => void
@@ -383,7 +433,7 @@ export class LandView {
     if (!this.snowSheet) {
       this.snowSheet = new THREE.Mesh(
         new THREE.PlaneGeometry(260, 260).rotateX(-Math.PI / 2),
-        new THREE.MeshStandardMaterial({ color: '#f4f8fb', transparent: true, opacity: 0, depthWrite: false }),
+        new THREE.MeshStandardMaterial({ color: '#f4f8fb', map: snowTexture(), roughness: 0.9, transparent: true, opacity: 0, depthWrite: false }),
       )
       this.snowSheet.position.y = 0.008
       this.snowSheet.receiveShadow = true
