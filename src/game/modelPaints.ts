@@ -153,6 +153,7 @@ export function dressFlatRoofs(model: THREE.Object3D, repaint = repaintSwatches)
     const index = geometry.getIndex()
     if (!position || !normal || !uv || !index) return
     let changed = false
+    const deckCorners = new Set<number>()
     for (let t = 0; t < index.count; t += 3) {
       const ids = [index.getX(t), index.getX(t + 1), index.getX(t + 2)]
       // A deck: all three corners face straight up and sample the dark swatch...
@@ -164,7 +165,10 @@ export function dressFlatRoofs(model: THREE.Object3D, repaint = repaintSwatches)
       if (a.y - box.min.y < tall * 0.4) continue
       b.fromBufferAttribute(position, ids[1]).applyMatrix4(mesh.matrixWorld)
       c.fromBufferAttribute(position, ids[2]).applyMatrix4(mesh.matrixWorld)
-      for (const i of ids) uv.setXY(i, (ROOF_DECK_SWATCH.column + 0.5) / COLUMNS, (ROOF_DECK_SWATCH.row + 0.5) / ROWS)
+      // (Remembered, and moved only after every triangle is checked: corners
+      // are shared, and moving one early made its neighbour look like it
+      // wasn't a deck, leaving half-painted dark triangles.)
+      for (const i of ids) deckCorners.add(i)
       changed = true
       const key = a.y.toFixed(3)
       const deck = decks.get(key) ?? { area: 0, bounds: new THREE.Box3() }
@@ -172,6 +176,7 @@ export function dressFlatRoofs(model: THREE.Object3D, repaint = repaintSwatches)
       deck.bounds.expandByPoint(a).expandByPoint(b).expandByPoint(c)
       decks.set(key, deck)
     }
+    for (const i of deckCorners) uv.setXY(i, (ROOF_DECK_SWATCH.column + 0.5) / COLUMNS, (ROOF_DECK_SWATCH.row + 0.5) / ROWS)
     if (changed) uv.needsUpdate = true
     // Every part of the model gets the new palette (not only the parts with a
     // deck: the dark side walls can be in a part of their own).
