@@ -58,6 +58,7 @@ import { IncomeView } from './IncomeView'
 import { LandView } from './LandView'
 import { TownLights } from './lighting'
 import { PostEffects } from './postEffects'
+import { SeasonParticles } from './SeasonParticles'
 import { TimeOfDay } from './timeOfDay'
 import { setWindowGlow } from './windowGlow'
 import { setClockHour, setStill } from './liveState'
@@ -193,6 +194,8 @@ export class Game {
   private holidayLights: HolidayLights
   private effects: EffectsView
   private ambientView: AmbientView
+  // Petals, falling leaves and fireflies (SeasonParticles.ts).
+  private seasonParticles: SeasonParticles
   private roadNetworks: RoadNetworkView
   private builder!: Builder
   private lotView: LotView
@@ -282,6 +285,7 @@ export class Game {
     this.effects = new EffectsView(this.scene)
     this.roadNetworks = new RoadNetworkView(this.scene, this.city)
     this.ambientView = new AmbientView(this.scene, this.city, this.cityView, this.effects, () => this.controls.target)
+    this.seasonParticles = new SeasonParticles(this.scene, () => this.controls.target)
     this.mountains = new MountainView(this.scene, this.city)
     // (Rain and snow fall round the view, or round you while you walk about.)
     this.weather = new WeatherView(this.scene, () => this.walk?.feet ?? this.controls.target)
@@ -428,7 +432,7 @@ export class Game {
       this.armyView.setVisible(s.showTraffic)
       this.animalView.setVisible(s.showPeople)
       this.wildlifeView.setVisible(s.showPeople)
-      this.effects.enabled = this.ambientView.enabled = this.skyView.enabled = this.controls.inertia = !s.reduceMotion
+      this.effects.enabled = this.ambientView.enabled = this.seasonParticles.enabled = this.skyView.enabled = this.controls.inertia = !s.reduceMotion
       document.documentElement.style.setProperty('--ui-scale', String(s.uiScale))
       this.weather.enabled = s.weather
       this.applySeason() // weather and snow, the grass and the date chip (Settings → Season)
@@ -657,6 +661,7 @@ export class Game {
     this.roadNetworks.setShown(roading || this.settings.values.roadOverlay)
     this.roadNetworks.update()
     this.ambientView.update(life)
+    this.seasonParticles.update(step, this.state.season(), this.timeOfDay.look.glow)
     this.skyView.update(life)
     if (this.effects.enabled) this.landView.sway(frameTime / 1000)
     this.weather.update(Math.min(dt, 100) / 1000)
