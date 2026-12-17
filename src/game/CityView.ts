@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { dustWithSnow } from './snowCover'
 import { sizeOf, type City, type PlacedBuilding } from './City'
 import { cropState } from './crops'
 import { footprintCenter, GRID_SIZE } from './grid'
@@ -257,6 +258,8 @@ export class CityView {
       obj.traverse((o) => o.name === CHIMNEY && chimneys.push(o))
       if (chimneys.length) this.chimneys.set(b.id, chimneys)
       else this.chimneys.delete(b.id)
+      // Let winter snow settle on its roof and lawns (snowCover.ts).
+      dustWithSnow(obj)
     }
     collect()
     if (obj.userData.ready instanceof Promise) {

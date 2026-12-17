@@ -105,6 +105,7 @@ import { LotView } from './LotView'
 import { UTILITY_INFO } from './utilityRules'
 import { barInsets, townBox, type GroundBox } from './viewFit'
 import { dataUrlToBlob, deliverPhoto, photoFileName } from './photo'
+import { setBuildingSnow } from './snowCover'
 
 // Admin "max level": the level where the last content unlocks.
 const MAX_CONTENT_LEVEL = Math.max(...BUILDING_TYPES.map((t) => t.unlockLevel), ...CROP_TYPES.map((c) => c.unlockLevel), ...Object.values(FEATURE_LEVELS))
@@ -676,6 +677,7 @@ export class Game {
       this.landView.setSnow(this.weather.snowCover)
       this.wildsView.setSnow(this.weather.snowCover)
       this.mountains.setSnow(this.weather.snowCover)
+      setBuildingSnow(this.weather.snowCover)
     }
     this.sound.setRain(this.weather.snow ? 0 : this.weather.intensity) // snow falls quietly
     this.townSounds(look.glow)
