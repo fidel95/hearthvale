@@ -53,11 +53,13 @@ const cache = new Map<string, THREE.Group>()
 
 // The yard for a building of this type, on its lot, measured from its model
 // (already fitted: models.ts). variant: any whole number (the building's id).
-export function buildYard(type: BuildingType, fitted: THREE.Object3D, variant: number): THREE.Group | null {
+// shape: anything else that changes the model's shape (a shop's folded
+// floors: floors.ts), so each shape gets its own yard.
+export function buildYard(type: BuildingType, fitted: THREE.Object3D, variant: number, shape = ''): THREE.Group | null {
   const kind = yardKind(type)
   if (!kind) return null
   const look = Math.abs(variant) % VARIANTS
-  const key = `${type.id}:${look}`
+  const key = `${type.id}:${look}:${shape}`
   let yard = cache.get(key)
   if (!yard) {
     fitted.updateMatrixWorld(true)

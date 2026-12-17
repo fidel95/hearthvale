@@ -8,6 +8,7 @@ import type { Inventory } from '../game/Inventory'
 import { MATERIALS, MATERIAL_IDS, materialsText, type Materials } from '../game/items'
 import type { Player } from '../game/Player'
 import { upgradeQuote } from '../game/projects'
+import { floorsFolded } from '../game/models'
 import type { Services } from '../game/Services'
 import type { Taxes } from '../game/Taxes'
 import { UTILITIES, UTILITY_INFO } from '../game/utilityRules'
@@ -206,6 +207,7 @@ export class BuildingPanel {
                 (!cost.result.ok && cost.result.reason === 'room' ? ' · needs room for more residents' : ''),
             ),
             this.materialsList(cost.materials),
+            ...(floorsFolded(b.type, next) < floorsFolded(b.type, b.level) ? [el('p', '', '🏢 It grows a floor taller.')] : []),
             el('p', 'muted', 'An upgrade is an improvement: its cost is added to what the building is depreciated on, and a building that earns more is assessed higher.'),
           ),
         )

@@ -9,6 +9,8 @@ import { snowCapFor } from './snowCaps'
 import { createStreetLife, hasStreetLife } from './streetLife'
 import { buildYard, HOME_FILL, HOME_SETBACK, yardKind } from './yards'
 import { createDoor } from './doors'
+import { foldFor, foldObject, foldedFloors, windowRows, type Fold } from './floors'
+import { findWindows } from './windowFinder'
 import { repaintSwatches } from './palette'
 import { SHOP_FRONTS, hasFront, loadShopFront } from './shopFronts'
 import { shadedMaterial } from './occlusion'
@@ -204,7 +206,8 @@ export const DUMP_TRUCK_TURN = Math.PI
 // an empty group right away and fills it in once the model is ready.
 // overrideMaterial replaces every material, used for the see-through placement ghost.
 // colorKey picks a home's or shop's color scheme (the building's id), so they differ.
-export function createBuildingObject(type: BuildingType, overrideMaterial?: THREE.Material, colorKey = 0): THREE.Group {
+// level: a shop's level, for how many floors it has (floors.ts).
+export function createBuildingObject(type: BuildingType, overrideMaterial?: THREE.Material, colorKey = 0, level = 1): THREE.Group {
   const group = new THREE.Group()
   // Which colors it gets: suburban homes and commercial-kit buildings are repainted.
   const kind = type.model?.includes('/commercial/') ? 'shop' : type.category === 'home' ? 'home' : null
@@ -252,9 +255,13 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
       .then(async (model) => {
         if (!type.modelLive) {
           const fitted = model.userData.trueSize ? model.clone() : fitToFootprint(model.clone(), type)
+          // A shop below the top level has a floor or two folded away (floors.ts).
+          const fold = yardKind(type) === 'shop' && type.category === 'business' ? shopFold(type, fitted, level) : null
+          if (fold) foldObject(fitted, fold)
+          const foldKey = fold ? `${fold.from.toFixed(3)}+${fold.height.toFixed(3)}` : ''
           // Its yard or street props, fitted round it (yards.ts), measured before
           // it joins the group.
-          const yard = overrideMaterial ? null : buildYard(type, fitted, colorKey)
+          const yard = overrideMaterial ? null : buildYard(type, fitted, colorKey, foldKey)
           // Its front door, which opens as people come and go (doors.ts).
           const yk = yardKind(type)
           const door = overrideMaterial || !yk ? null : createDoor(fitted, yk, colorKey)
@@ -267,7 +274,7 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
             life = createStreetLife(type, new THREE.Box3().setFromObject(fitted), colorKey)
           }
           // Its winter snow cap (snowCaps.ts), on the bought-in houses, shops and works.
-          const cap = !overrideMaterial && wallStyle ? snowCapFor(type.id, fitted) : null
+          const cap = !overrideMaterial && wallStyle ? snowCapFor(`${type.id}${foldKey}`, fitted) : null
           fill(fitted)
           if (yard) fill(yard)
           if (door) fill(door)
@@ -278,6 +285,8 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
           // building just goes without.)
           if (hasFront(type.id)) {
             const front = await loadShopFront(type.id).catch(() => null)
+            // (Its roof sign comes down with the roof.)
+            if (front && fold) foldObject(front, fold)
             if (front) fill(front)
           }
           // Moving parts of its own, made fresh for this building: a clock's
@@ -309,6 +318,24 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
     group.userData.ready = partsReady(content)
   }
   return group
+}
+
+// The rows of windows on each kind of shop's full-height model (floors.ts),
+// found once per kind.
+const shopRows = new Map<string, [number, number][]>()
+
+// How many floors a shop at this level has folded away (floors.ts): 0 if
+// none, or if its model hasn't been looked at yet.
+export function floorsFolded(type: BuildingType, level: number): number {
+  const rows = shopRows.get(type.id)
+  return rows && type.category === 'business' && foldFor(rows, foldedFloors(rows, level)) ? foldedFloors(rows, level) : 0
+}
+
+// How a shop at this level is folded, if at all (floors.ts).
+function shopFold(type: BuildingType, fitted: THREE.Object3D, level: number): Fold | null {
+  let rows = shopRows.get(type.id)
+  if (!rows) shopRows.set(type.id, (rows = windowRows(findWindows(fitted))))
+  return foldFor(rows, foldedFloors(rows, level))
 }
 
 // Models come in all sizes. Scale this one so it fits the footprint and
