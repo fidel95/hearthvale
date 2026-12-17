@@ -72,6 +72,7 @@ export const MODEL_PAINTS: Record<string, ModelPaint> = {
 // repainted copy of a picture; tests hand in a stand-in, as they run
 // without a canvas to paint on.
 export function paintModel(model: THREE.Object3D, url: string, repaint = repaintSwatches) {
+  if (url.includes('/commercial/')) dressFlatRoofs(model, repaint)
   const key = chimneyKey(url)
   const paint = key ? MODEL_PAINTS[key] : undefined
   if (!paint) return
@@ -96,4 +97,111 @@ export function paintModel(model: THREE.Object3D, url: string, repaint = repaint
       }
     }
   })
+}
+
+// ---- Flat roofs
+//
+// The shops and apartments (Kenney's City Kit Commercial) have flat roofs
+// painted the same near-black as their dark ground floors: from above, which
+// is how the game shows them, each looked like an empty hole in a box. Their
+// roof decks are re-pointed at a palette swatch no shop model uses
+// (ROOF_DECK_SWATCH) and that swatch is painted light gravel, so the ground
+// floors keep their dark shopfronts and the roofs turn pale. Then a few
+// things that sit on real flat roofs go on top: air-conditioning units with
+// a fan, and a vent pipe.
+
+// The swatch the decks sample (column across, row down), and its new color.
+const DECK_SWATCH = { column: 3, row: 2 }
+export const ROOF_DECK_SWATCH = { column: 5, row: 2 }
+export const ROOF_GRAVEL = '#c8c1b3'
+// The palette is 16 swatches across and 4 down.
+const COLUMNS = 16
+const ROWS = 4
+
+// (Kenney modelled the shop fronts on the far side, -z, and the game turns
+// them round: the machinery sits toward +z, the back, clear of the sign.)
+// Rooftop machinery, shared by every roof.
+const roofProps = {
+  unit: new THREE.MeshStandardMaterial({ color: '#d9dde0', roughness: 0.6 }),
+  dark: new THREE.MeshStandardMaterial({ color: '#4a4f55', roughness: 0.8 }),
+}
+const unitBox = new THREE.BoxGeometry(1, 1, 1)
+const fanDisc = new THREE.CylinderGeometry(0.5, 0.5, 1, 12)
+
+export function dressFlatRoofs(model: THREE.Object3D, repaint = repaintSwatches) {
+  model.updateMatrixWorld(true)
+  // The model's height, to tell roof decks from floors and canopies low down.
+  const box = new THREE.Box3().setFromObject(model)
+  const tall = box.max.y - box.min.y
+  // The decks, by height: their area and how far they reach (model space).
+  const decks = new Map<string, { area: number; bounds: THREE.Box3 }>()
+  const textures = new Map<THREE.Texture, THREE.Texture>()
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  const c = new THREE.Vector3()
+  model.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh) return
+    const geometry = mesh.geometry
+    const position = geometry.getAttribute('position')
+    const normal = geometry.getAttribute('normal')
+    const uv = geometry.getAttribute('uv')
+    const index = geometry.getIndex()
+    if (!position || !normal || !uv || !index) return
+    let changed = false
+    for (let t = 0; t < index.count; t += 3) {
+      const ids = [index.getX(t), index.getX(t + 1), index.getX(t + 2)]
+      // A deck: all three corners face straight up and sample the dark swatch...
+      const flat = ids.every((i) => normal.getY(i) > 0.9)
+      const dark = ids.every((i) => Math.floor(uv.getX(i) * COLUMNS) === DECK_SWATCH.column && Math.floor(uv.getY(i) * ROWS) === DECK_SWATCH.row)
+      if (!flat || !dark) continue
+      a.fromBufferAttribute(position, ids[0]).applyMatrix4(mesh.matrixWorld)
+      // ...high up the building (not a step at its foot).
+      if (a.y - box.min.y < tall * 0.4) continue
+      b.fromBufferAttribute(position, ids[1]).applyMatrix4(mesh.matrixWorld)
+      c.fromBufferAttribute(position, ids[2]).applyMatrix4(mesh.matrixWorld)
+      for (const i of ids) uv.setXY(i, (ROOF_DECK_SWATCH.column + 0.5) / COLUMNS, (ROOF_DECK_SWATCH.row + 0.5) / ROWS)
+      changed = true
+      const key = a.y.toFixed(3)
+      const deck = decks.get(key) ?? { area: 0, bounds: new THREE.Box3() }
+      deck.area += Math.abs((b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z)) / 2
+      deck.bounds.expandByPoint(a).expandByPoint(b).expandByPoint(c)
+      decks.set(key, deck)
+    }
+    if (!changed) return
+    uv.needsUpdate = true
+    const material = mesh.material as THREE.MeshStandardMaterial
+    if (material.map) {
+      let painted = textures.get(material.map)
+      if (!painted) textures.set(material.map, (painted = repaint(material.map, [{ swatch: ROOF_DECK_SWATCH, color: ROOF_GRAVEL, shading: false }])))
+      material.map = painted
+    }
+  })
+  // The biggest deck gets the machinery.
+  const main = [...decks.values()].sort((x, y) => y.area - x.area)[0]
+  if (!main) return
+  const size = main.bounds.getSize(new THREE.Vector3())
+  const middle = main.bounds.getCenter(new THREE.Vector3())
+  const s = Math.min(size.x, size.z)
+  const y = main.bounds.max.y
+  const props = new THREE.Group()
+  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, py: number, z: number, sx: number, sy: number, sz: number) => {
+    const part = new THREE.Mesh(geometry, material)
+    part.position.set(middle.x + x * size.x, y + py, middle.z + z * size.z)
+    part.scale.set(sx, sy, sz)
+    part.castShadow = part.receiveShadow = true
+    props.add(part)
+  }
+  // Two air-conditioning units, each a box with a dark fan on top.
+  const u = s * 0.16
+  for (const [x, z] of [[-0.2, 0.2], [0.02, 0.2]]) {
+    add(unitBox, roofProps.unit, x, u * 0.4, z, u, u * 0.8, u)
+    add(fanDisc, roofProps.dark, x, u * 0.8 + 0.002, z, u * 0.7, 0.004, u * 0.7)
+  }
+  // A vent pipe with a cap.
+  add(fanDisc, roofProps.unit, 0.26, s * 0.06, 0.05, s * 0.05, s * 0.12, s * 0.05)
+  add(fanDisc, roofProps.dark, 0.26, s * 0.125, 0.05, s * 0.08, s * 0.012, s * 0.08)
+  // In the model's own coordinates (the decks were measured in its world).
+  props.applyMatrix4(model.matrixWorld.clone().invert())
+  model.add(props)
 }
