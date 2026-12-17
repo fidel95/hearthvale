@@ -106,6 +106,7 @@ import { UTILITY_INFO } from './utilityRules'
 import { barInsets, townBox, type GroundBox } from './viewFit'
 import { dataUrlToBlob, deliverPhoto, photoFileName } from './photo'
 import { setBuildingSnow } from './snowCover'
+import { nextWetness, setRoadWetness } from './wetRoads'
 
 // Admin "max level": the level where the last content unlocks.
 const MAX_CONTENT_LEVEL = Math.max(...BUILDING_TYPES.map((t) => t.unlockLevel), ...CROP_TYPES.map((c) => c.unlockLevel), ...Object.values(FEATURE_LEVELS))
@@ -211,6 +212,8 @@ export class Game {
   private mountains: MountainView
   private flashEl = document.createElement('div')
   private lastSnow = -1
+  // How wet the roads are, 0 (dry) to 1 (soaked).
+  private roadWetness = 0
   private shownSeason: Season | null = null // (applySeason)
   private landView: LandView
   private shipView: ShipView
@@ -667,6 +670,9 @@ export class Game {
     if (this.effects.enabled) this.landView.sway(frameTime / 1000)
     this.weather.update(Math.min(dt, 100) / 1000)
     this.disasterView.raining = this.weather.isRaining && !this.weather.snow
+    // Roads soak up the rain and dry slowly after (wetRoads.ts).
+    this.roadWetness = nextWetness(this.roadWetness, this.weather.isRaining && !this.weather.snow, Math.min(dt, 100) / 1000)
+    if (this.scene.background instanceof THREE.Color) setRoadWetness(this.roadWetness, this.scene.background)
     this.disasterView.update(Math.min(dt, 100) / 1000)
     this.emergencyView.update(life)
     this.tractorView.update(life)

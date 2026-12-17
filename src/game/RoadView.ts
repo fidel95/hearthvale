@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { letGetWet } from './wetRoads'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { RoadStyle } from './buildings'
 import type { City } from './City'
@@ -121,6 +122,8 @@ export class RoadView {
     if (!m) {
       const glow = color === GLOW.classic || color === GLOW.lantern
       m = new THREE.MeshStandardMaterial({ color, side: color === BRIDGE.stone ? THREE.DoubleSide : THREE.FrontSide, ...(glow ? { emissive: color, emissiveIntensity: BULB.day + BULB.night * this.glow } : {}) })
+      // Road surfaces, curbs and markings darken and shine in the rain.
+      if (!glow) letGetWet(m)
       this.materials.set(color, m)
     }
     return m
