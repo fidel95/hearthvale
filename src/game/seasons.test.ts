@@ -80,7 +80,7 @@ describe('The season', () => {
     for (let i = 1; i < march.length; i++) expect(march[i]).toBeGreaterThan(march[i - 1])
     // A held season sits where its tint is keyed: fall is the golden one.
     for (const season of SEASONS) expect(yearPosition(season, day(5, 1))).toBe(SEASON_MIDDLE[season])
-    expect(grassTint(yearPosition('fall', 0))).toEqual([1.12, 0.97, 0.78])
+    expect(grassTint(yearPosition('fall', 0))).toEqual([1.32, 0.96, 0.7])
   })
 
   it('turns the leaves through September, keeps them turned through November, and only then', () => {

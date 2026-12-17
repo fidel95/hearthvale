@@ -118,7 +118,7 @@ const GRASS_TINTS: [number, number, number][] = [
   [0.94, 0.97, 0.98],
   [0.98, 1.04, 0.95],
   [1.04, 1.02, 0.88],
-  [1.12, 0.97, 0.78],
+  [1.32, 0.96, 0.7], // fall: strong on red, because grass has little red to warm
 ]
 export function grassTint(month: number): [number, number, number] {
   const at = ((((month - 0.5) % 12) + 12) % 12) / 3 // 0 to 4 through the keys
