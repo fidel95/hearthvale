@@ -67,6 +67,11 @@ function grassNoise(x: number, z: number): number {
 // lawn, less for the countryside's quieter grass.
 const LAWN_REPEAT = 4
 const LAWN_GRAY = 225
+// The grass a little calmer than it's painted: the color grade (colorGrade.ts)
+// makes every color richer, and a lawn that bright turned neon and shouted
+// over the buildings. Less green (and a touch less red), so it's a deeper,
+// softer green that the brighter buildings stand out against.
+const CALM_GRASS = new THREE.Color(0.9, 0.8, 0.86)
 function lawnTexture(contrast = 1): THREE.CanvasTexture {
   const size = 512
   const canvas = document.createElement('canvas')
@@ -421,7 +426,7 @@ export class LandView {
 
   // The grass color: the season's, darkened by the rain.
   private paintGrass() {
-    const lawn = this.wetGrass.copy(this.grassColor).multiplyScalar(1 - 0.18 * this.wet)
+    const lawn = this.wetGrass.copy(this.grassColor).multiply(CALM_GRASS).multiplyScalar(1 - 0.18 * this.wet)
     this.lawnMaterial.color.copy(lawn)
     this.edgeMaterial.color.copy(lawn)
     this.worldMaterial.color.copy(lawn)

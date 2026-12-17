@@ -62,6 +62,7 @@ import { SeasonParticles } from './SeasonParticles'
 import { TimeOfDay } from './timeOfDay'
 import { setNightLife, setWindowGlow } from './windowGlow'
 import { setWind } from './wind'
+import { installColorGrade } from './colorGrade'
 import { setClockHour, setSeasonOnShow, setStill } from './liveState'
 import { WELCOME_BACK_AFTER_MS, awaySummary } from './offline'
 import { PeopleView } from './PeopleView'
@@ -246,7 +247,8 @@ export class Game {
     // whites). three.js used to have a separate "PCFSoft" kind; it's gone, and
     // asking for it quietly gave hard edges, so softness is set on the light.
     this.renderer.shadowMap.type = THREE.PCFShadowMap
-    this.renderer.toneMapping = THREE.NeutralToneMapping
+    // Neutral tone mapping, then our color grade: richer colors, more contrast (colorGrade.ts).
+    installColorGrade(this.renderer)
     this.renderer.toneMappingExposure = 1.05
     container.appendChild(this.renderer.domElement)
     this.labelRenderer.domElement.className = 'labels'
@@ -1533,11 +1535,11 @@ export class Game {
   // drawing quality (the shade where things meet) and Settings (the miniature
   // look). They're made afresh when that changes, which is rare.
   private updatePost() {
-    const want = { occlusion: this.drawing.ambientOcclusion, tiltShift: this.settings.values.tiltShift }
+    const want = { occlusion: this.drawing.ambientOcclusion, outline: this.drawing.outline, tiltShift: this.settings.values.tiltShift }
     const have = this.post?.options
-    if (have && have.occlusion === want.occlusion && have.tiltShift === want.tiltShift) return
+    if (have && have.occlusion === want.occlusion && have.outline === want.outline && have.tiltShift === want.tiltShift) return
     this.post?.dispose()
-    this.post = want.occlusion || want.tiltShift ? new PostEffects(this.renderer, want) : null
+    this.post = want.occlusion || want.outline || want.tiltShift ? new PostEffects(this.renderer, want) : null
     this.post?.setSize(this.container.clientWidth, this.container.clientHeight, this.renderer.getPixelRatio())
   }
 

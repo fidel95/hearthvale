@@ -4,6 +4,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js'
 import { AmbientOcclusionPass } from './ambientOcclusion'
+import { OutlinePass } from './outline'
 import { TiltShift } from './tiltShift'
 
 // "Post-processing": steps run on the finished picture of the town before it
@@ -11,7 +12,8 @@ import { TiltShift } from './tiltShift'
 // frame:
 // - the soft shade where things meet (ambientOcclusion.ts), at the "best"
 //   drawing quality (quality.ts);
-// - the miniature look (tiltShift.ts), if it's switched on in Settings.
+// - the miniature look (tiltShift.ts), if it's switched on in Settings;
+// - ink outlines round things (outline.ts), at the "best" and "high" qualities.
 //
 // The town is drawn into a picture off screen (a render target) instead of
 // straight to the screen. It's in half-float colors (so bright and dark parts
@@ -31,6 +33,7 @@ import { TiltShift } from './tiltShift'
 
 export interface PostOptions {
   occlusion: boolean
+  outline: boolean
   tiltShift: boolean
 }
 
@@ -40,6 +43,7 @@ export class PostEffects {
   private renderPass: RenderPass
   private occlusion: AmbientOcclusionPass | null = null
   private tiltShift: TiltShift | null = null
+  private outline: OutlinePass | null = null
 
   constructor(renderer: THREE.WebGLRenderer, options: PostOptions) {
     this.options = options
@@ -48,7 +52,8 @@ export class PostEffects {
     // choose, iPhones and iPads store it with too few steps: the shade then
     // reads the flat ground as a staircase and draws stripes across the
     // land, the sea and the mountains.
-    const smoothing = options.occlusion ? { depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.FloatType), samples: 0 } : { samples: 4 }
+    const depths = options.occlusion || options.outline
+    const smoothing = depths ? { depthTexture: new THREE.DepthTexture(size.x, size.y, THREE.FloatType), samples: 0 } : { samples: 4 }
     const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, ...smoothing })
     this.composer = new EffectComposer(renderer, target)
     // Which scene and camera it draws are set on every frame (your town, or a neighbor's).
@@ -58,16 +63,23 @@ export class PostEffects {
       this.occlusion = new AmbientOcclusionPass()
       this.composer.addPass(this.occlusion)
     }
+    if (options.outline) {
+      this.outline = new OutlinePass()
+      // (The first picture's depths: only it has them. See outline.ts.)
+      this.outline.depth = target.depthTexture
+      this.composer.addPass(this.outline)
+    }
     if (options.tiltShift) {
       this.tiltShift = new TiltShift()
       for (const pass of this.tiltShift.passes) this.composer.addPass(pass)
     }
     this.composer.addPass(new OutputPass())
-    if (options.occlusion) this.composer.addPass(new SMAAPass())
+    if (depths) this.composer.addPass(new SMAAPass())
   }
 
   // Match the screen: its size in CSS pixels, and how many real pixels each has.
   setSize(width: number, height: number, pixelRatio: number) {
+    this.outline?.setPixelRatio(pixelRatio)
     this.composer.setPixelRatio(pixelRatio)
     this.composer.setSize(width, height)
     this.tiltShift?.setSize(width, height)
@@ -77,6 +89,7 @@ export class PostEffects {
     this.renderPass.scene = scene
     this.renderPass.camera = camera
     if (this.occlusion) this.occlusion.camera = camera
+    if (this.outline) this.outline.camera = camera
     this.composer.render()
   }
 
@@ -86,6 +99,7 @@ export class PostEffects {
     this.composer.renderTarget2.depthTexture?.dispose()
     this.composer.dispose()
     this.occlusion?.dispose()
+    this.outline?.dispose()
     this.tiltShift?.dispose()
   }
 }

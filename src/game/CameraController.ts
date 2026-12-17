@@ -22,6 +22,9 @@ const MIN_ZOOM = 0.4
 // bury the view.
 export const FAR_ZOOM = 0.8
 const MAX_ZOOM = 3
+// The normal zoom: a town opens this close (or further out to fit it all in),
+// near enough to see the people, pets and shop signs.
+export const NORMAL_ZOOM = 1.3
 // How far (in pixels) the pointer must move before a press counts as a drag.
 // Below this it's a click, so tiny hand jitters don't swallow clicks.
 const DRAG_THRESHOLD = 5
@@ -343,20 +346,20 @@ export class CameraController {
 
   // Back to the default zoom, looking at a point.
   reset(point: THREE.Vector3) {
-    this.camera.zoom = 1
+    this.camera.zoom = NORMAL_ZOOM
     this.camera.updateProjectionMatrix()
     this.centerOn(point)
   }
 
   // Show a whole box of ground (a town) in the part of the screen the bars
   // leave free (insets, in pixels): zoomed out as far as it takes, down to the
-  // farthest zoom allowed, but never closer than the normal zoom (1), so a small
+  // farthest zoom allowed, but never closer than the normal zoom (NORMAL_ZOOM), so a small
   // town isn't blown up. viewFit.ts does the math.
   fit(box: GroundBox, insets: Insets) {
     // Halfway through a turn, fit the view it's turning to.
     const offset = OFFSET.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yawGoal ?? this.yaw)
     const screen = { width: this.canvas.clientWidth, height: this.canvas.clientHeight }
-    const { target, zoom } = fitView(box, offset, this.camera.top - this.camera.bottom, screen, insets, this.minZoom, 1)
+    const { target, zoom } = fitView(box, offset, this.camera.top - this.camera.bottom, screen, insets, this.minZoom, NORMAL_ZOOM)
     this.velocity.set(0, 0, 0) // stop any glide left over from a flick
     this.zoomQuietly(zoom)
     this.centerOn(target)
