@@ -193,3 +193,12 @@ export function makeCharacter(options: CharacterOptions = {}): Character | null 
     },
   }
 }
+
+// Call when taking characters out of the scene for good. Each copy has its own
+// skeleton, and the graphics card holds a little picture of its bones' places
+// until told to let go; removing the model alone doesn't.
+export function freeSkeletons(root: THREE.Object3D) {
+  root.traverse((o) => {
+    if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose()
+  })
+}

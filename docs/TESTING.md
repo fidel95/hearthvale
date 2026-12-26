@@ -131,6 +131,10 @@ fixed: farm animals rebuilt from new shapes on every town change, and each
 flock of birds; and disasters not freeing their shapes. After the fixes the
 count levels off (one-time setup the first time an effect runs) and stays
 flat while idle, with no console errors.
+Run again later, it found residents' skeletons (their bone textures), hot-air
+balloons, the UFO and sleigh, and planes not being freed. Some early growth is
+normal (each outfit's shape is sent to the card the first time it's worn), so
+give it a dozen or so rounds before judging.
 
 **Not covered here:** real phones' performance. Headless browsers draw in
 software, so frame rates there say nothing about a phone's GPU; the game's

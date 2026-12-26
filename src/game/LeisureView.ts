@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { charactersReady, HEIGHT, loadCharacters, makeCharacter, type Character } from './characters'
+import { charactersReady, freeSkeletons, HEIGHT, loadCharacters, makeCharacter, type Character } from './characters'
 import { sizeOf, type City, type PlacedBuilding } from './City'
 import { SEA_LEVEL } from './coast'
 import { edgeTiles } from './communityRules'
@@ -184,9 +184,13 @@ export class LeisureView {
   }
 
   private clear() {
+    freeSkeletons(this.beachGroup)
     this.beachGroup.clear()
     this.swimmers = []
-    for (const s of this.skiers) this.scene.remove(s.object)
+    for (const s of this.skiers) {
+      this.scene.remove(s.object)
+      freeSkeletons(s.object)
+    }
     this.skiers = []
     for (const e of this.extras) this.scene.remove(e)
     this.extras = []

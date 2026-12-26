@@ -211,6 +211,7 @@ export class Visit {
     this.labels.domElement.remove()
     this.peopleView.setVisible(false)
     this.scene.traverse((o) => {
+      if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose()
       if (o instanceof THREE.Mesh && !isSharedGeometry(o.geometry)) o.geometry.dispose()
     })
   }

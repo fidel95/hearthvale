@@ -6,8 +6,9 @@ import { findPath } from './pathfinding'
 import { isTrack } from './buildings'
 import { easeShare, turnToward } from './motion'
 import { roadLift } from './bridges'
-import { groundHeight, SIDEWALK } from './roadSurface'
-import { HEIGHT, charactersReady, loadCharacters, makeCharacter, type Character } from './characters'
+import { groundHeight, onCarriageway, SIDEWALK } from './roadSurface'
+import type { RoadSpace } from './roadSpace'
+import { HEIGHT, charactersReady, freeSkeletons, loadCharacters, makeCharacter, type Character } from './characters'
 import { GroundShadows } from './groundShadows'
 
 // Residents walking around town. Purely for looks: nothing here changes the
@@ -21,6 +22,10 @@ import { GroundShadows } from './groundShadows'
 // through each other: someone close ahead going the same way, they slow down
 // behind; anyone else in the way (coming toward them, crossing, standing
 // still), they step aside to pass. People standing about keep a little apart.
+//
+// Cars are solid to them (roadSpace.ts): a walker waits rather than step into
+// a vehicle, and while one is out on the carriageway every vehicle stops for
+// them.
 
 const MAX_WALKERS = 40
 // The smudge under each person's feet: how wide (world units; a person is
@@ -35,6 +40,9 @@ const ROOM = HEIGHT * 0.42 // how close two people come (between their middles)
 const LOOK_AHEAD = HEIGHT * 0.85 // how far ahead a walker watches for someone in the way
 const STEP_ASIDE = HEIGHT * 0.32 // how far a walker steps aside to pass someone
 const QUEUE_FOR = 1.2 // seconds a walker stays behind a slower one before stepping out to pass
+const BODY_ROOM = 0.07 // how near a vehicle's side a person's middle can come
+const STEP_WATCH = 0.12 // how far ahead (tiles) a walker looks for a vehicle before stepping on
+const WAIT_AT_MOST = 4 // seconds waiting for a vehicle before squeezing past (so nothing sticks for good)
 const WALK_ANIMATION = (1.6 * (SPEED / 1.1)) / S // the walk animation's speed, so feet keep pace with the ground
 const SHIRTS = ['#e0553f', '#3f7fe0', '#e8b33a', '#4fa36b', '#9b59b6', '#e67e9f', '#2bb3b1', '#f2f2f2']
 const SKIN = ['#f1c9a5', '#d9a47c', '#a86f4c', '#6b4430']
@@ -65,6 +73,8 @@ interface Walker {
   slowed: boolean // someone close ahead, going the same way
   ground: number // how high the ground under it is (a sidewalk's top, a bridge)
   onScreen: boolean // in view of the camera (off it, it isn't drawn or animated)
+  waiting: number // seconds spent waiting for a vehicle to get out of the way
+  onRoad: boolean // listed with the vehicles, so they stop for this walker
 }
 
 // One set of shapes shared by every walker; only the materials differ.
@@ -152,6 +162,7 @@ function createPerson(): { object: THREE.Group; character: Character | null } {
 export class PeopleView {
   private scene: THREE.Scene
   private city: City
+  private space: RoadSpace | null // (none where nothing drives)
   private walkers: Walker[] = []
   private spawnTimer = 0
   private visible = true
@@ -164,9 +175,10 @@ export class PeopleView {
   private viewMatrix = new THREE.Matrix4()
   private reach = new THREE.Sphere()
 
-  constructor(scene: THREE.Scene, city: City) {
+  constructor(scene: THREE.Scene, city: City, space: RoadSpace | null = null) {
     this.scene = scene
     this.city = city
+    this.space = space
     this.shadows = new GroundShadows(scene, MAX_WALKERS, SHADOW.darkness)
     loadCharacters().catch((err) => console.warn("Couldn't load the people models; walkers stay simple figures", err))
   }
@@ -349,6 +361,8 @@ export class PeopleView {
       slowed: false,
       ground: 0,
       onScreen: true,
+      waiting: 0,
+      onRoad: false,
     }
     walker.fromId = home.id
     if (!this.chooseDestination(walker)) return
@@ -390,6 +404,8 @@ export class PeopleView {
       slowed: false,
       ground: 0,
       onScreen: true,
+      waiting: 0,
+      onRoad: false,
     }
     walker.fromId = hub.id
     if (!this.chooseDestination(walker)) return
@@ -450,6 +466,18 @@ export class PeopleView {
     return null
   }
 
+  // Would this walker's next step take them into a vehicle? (Someone already
+  // overlapping one carries on, to get out of it.)
+  private carAhead(walker: Walker, dt: number): boolean {
+    const space = this.space
+    if (!space || walker.step >= walker.path.length - 1) return false
+    const { x, z } = walker.object.position
+    if (space.vehicleAt(x, z, BODY_ROOM)) return false
+    const t = Math.min(1, walker.t + SPEED * dt + STEP_WATCH)
+    const next = this.spot(walker, walker.step).lerp(this.spot(walker, walker.step + 1), t)
+    return space.vehicleAt(next.x + walker.shift.x, next.z + walker.shift.y, BODY_ROOM)
+  }
+
   private move(walker: Walker, dt: number) {
     if (walker.pause > 0) {
       walker.pause -= dt
@@ -463,6 +491,12 @@ export class PeopleView {
       if (!this.chooseDestination(walker)) walker.pause = 1 + Math.random() * 2
       return
     }
+
+    // A vehicle in the way: wait for it.
+    if (this.carAhead(walker, dt)) {
+      walker.waiting += dt
+      if (walker.waiting < WAIT_AT_MOST) return this.place(walker, dt)
+    } else walker.waiting = 0
 
     // Slowed behind someone, it keeps to their pace (a little slower, so the gap holds).
     walker.t += SPEED * dt * (walker.slowed ? 0.35 : 1)
@@ -525,6 +559,7 @@ export class PeopleView {
     const a = this.spot(walker, walker.step)
     const next = walker.path[walker.step + 1]
     const walking = next !== undefined && walker.pause <= 0
+    const waiting = walker.waiting > 0 && walker.waiting < WAIT_AT_MOST
     const pos = walking ? a.clone().lerp(this.spot(walker, walker.step + 1), walker.t) : a
     if (walking) {
       const b = this.spot(walker, walker.step + 1)
@@ -542,10 +577,18 @@ export class PeopleView {
     // On top of the sidewalk or road (not sunk into it), and up and over a road bridge.
     walker.ground = roadLift(this.city, x, z) + groundHeight(this.city, x, z)
     walker.object.position.set(x, bob + walker.ground, z)
+    // Out on the carriageway, vehicles stop for them.
+    const onRoad = this.space !== null && onCarriageway(this.city, x, z)
+    if (onRoad !== walker.onRoad) {
+      if (onRoad) this.space!.addPerson(walker.object, BODY_ROOM)
+      else this.space!.remove(walker.object)
+      walker.onRoad = onRoad
+    }
     const c = walker.character
     if (c) {
-      c.play(walking ? 'walk' : 'idle')
-      c.mixer.timeScale = walking ? WALK_ANIMATION * (walker.slowed ? 0.45 : 1) : 1
+      const striding = walking && !waiting
+      c.play(striding ? 'walk' : 'idle')
+      c.mixer.timeScale = striding ? WALK_ANIMATION * (walker.slowed ? 0.45 : 1) : 1
       if (walker.onScreen) c.mixer.update(dt)
     }
   }
@@ -557,6 +600,8 @@ export class PeopleView {
     made.object.position.copy(walker.object.position)
     made.object.rotation.y = walker.object.rotation.y
     made.object.getObjectByName('umbrella')!.visible = this.raining
+    this.space?.remove(walker.object)
+    walker.onRoad = false
     walker.object.removeFromParent()
     walker.object = made.object
     walker.character = made.character
@@ -564,7 +609,9 @@ export class PeopleView {
   }
 
   private remove(walker: Walker) {
+    this.space?.remove(walker.object)
     walker.object.removeFromParent()
+    freeSkeletons(walker.object)
     this.walkers.splice(this.walkers.indexOf(walker), 1)
   }
 }

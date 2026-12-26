@@ -3,6 +3,7 @@ import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js'
 import type { City } from './City'
 import { sizeOf } from './City'
 import { footprintCenter } from './grid'
+import { freeShapes } from './modelLoading'
 
 // Things in the sky now and then: hot air balloons drifting over town, and,
 // rarely, a UFO that comes to hover over one of your buildings. Tap the UFO
@@ -166,7 +167,10 @@ export class SkyView {
 
   private flyBalloons(dt: number) {
     if (!this.enabled) {
-      for (const b of this.balloons) this.scene.remove(b.root)
+      for (const b of this.balloons) {
+        this.scene.remove(b.root)
+        freeShapes(b.root)
+      }
       this.balloons = []
       return
     }
@@ -190,6 +194,7 @@ export class SkyView {
       b.root.rotation.y += dt * 0.05
       if (b.travelled > 60) {
         this.scene.remove(b.root)
+        freeShapes(b.root)
         this.balloons.splice(this.balloons.indexOf(b), 1)
       }
     }
@@ -277,6 +282,7 @@ export class SkyView {
     if (!this.ufo) return
     this.ufo.label.element.remove()
     this.ufo.root.removeFromParent()
+    freeShapes(this.ufo.root)
     this.ufo = null
   }
 }

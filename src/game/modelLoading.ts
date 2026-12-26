@@ -84,6 +84,17 @@ export function isSharedGeometry(geometry: THREE.BufferGeometry): boolean {
   return sharedGeometries.has(geometry)
 }
 
+// Call when taking a simple-shape thing out of the scene for good: free its
+// shapes and materials on the graphics card. A loaded model's are shared by
+// every copy, so they're left alone.
+export function freeShapes(root: THREE.Object3D) {
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || isSharedGeometry(o.geometry)) return
+    o.geometry.dispose()
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose()
+  })
+}
+
 export function loadModel(url: string): Promise<THREE.Object3D> {
   let model = modelCache.get(url)
   if (!model && (url.startsWith(KIT) || url.startsWith(DESIGN))) {

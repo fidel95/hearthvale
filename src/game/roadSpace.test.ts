@@ -86,4 +86,13 @@ describe('Room on the roads', () => {
     space.addPerson(walker, 0.08)
     expect(space.vehicleAt(3, 3)).toBe(false)
   })
+
+  it('can ask for room around a vehicle, not only inside it', () => {
+    const space = new RoadSpace()
+    vehicle(space, 0, 0, 0)
+    expect(space.vehicleAt(0, 0.14)).toBe(false)
+    expect(space.vehicleAt(0, 0.14, 0.07)).toBe(true)
+    // A sidewalk walker beside a car in its lane has room enough.
+    expect(space.vehicleAt(0, 0.25, 0.07)).toBe(false)
+  })
 })

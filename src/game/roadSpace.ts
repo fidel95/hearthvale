@@ -15,6 +15,9 @@ import type * as THREE from 'three'
 // "person": a round shape that every vehicle stops for, whatever it is, and
 // that never asks to go first itself. And the walker asks vehicleAt whether
 // a spot is inside a vehicle, so they can't walk through one.
+//
+// Residents (PeopleView.ts) do the same: one out on the carriageway is listed
+// as a person, and one about to step into a vehicle waits for it.
 
 const MARGIN = 0.1 // the gap kept to whatever's in front
 const HALF_WIDTH = 0.1 // half a vehicle's width
@@ -44,8 +47,8 @@ export class RoadSpace {
   }
 
   // Is this spot inside a vehicle (its length by its width, turned the way
-  // it faces)? People don't count.
-  vehicleAt(x: number, z: number): boolean {
+  // it faces), or within `around` of it? People don't count.
+  vehicleAt(x: number, z: number, around = 0): boolean {
     for (const m of this.movers.values()) {
       if (m.round || !m.object.parent || !m.object.visible) continue
       const p = m.object.position
@@ -55,7 +58,7 @@ export class RoadSpace {
       const fx = Math.cos(m.object.rotation.y)
       const fz = -Math.sin(m.object.rotation.y)
       // Along the vehicle, and across it.
-      if (Math.abs(dx * fx + dz * fz) < m.halfLength && Math.abs(dx * fz - dz * fx) < HALF_WIDTH) return true
+      if (Math.abs(dx * fx + dz * fz) < m.halfLength + around && Math.abs(dx * fz - dz * fx) < HALF_WIDTH + around) return true
     }
     return false
   }

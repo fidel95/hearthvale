@@ -46,3 +46,14 @@ export function groundHeight(city: Pick<City, 'isRoad' | 'buildingAt'>, x: numbe
   }
   return ROAD_TOP[style]
 }
+
+// Is this spot out where vehicles drive: on a road, off its sidewalks? (A
+// dirt road has none, so there it's all but the strips along its edges.)
+export function onCarriageway(city: Pick<City, 'isRoad' | 'buildingAt'>, x: number, z: number): boolean {
+  const tile = worldToTile({ x, z } as THREE.Vector3)
+  if (!tile || !city.isRoad(tile)) return false
+  const style = city.buildingAt(tile)?.type.road?.style ?? 'asphalt'
+  if (HAS_SIDEWALK[style]) return groundHeight(city, x, z) !== SIDEWALK_TOP
+  const c = tileToWorld(tile)
+  return Math.max(Math.abs(x - c.x), Math.abs(z - c.z)) < 0.5 - SIDEWALK
+}

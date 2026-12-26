@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Army } from './Army'
-import { HEIGHT, loadCharacters, type Character } from './characters'
+import { freeSkeletons, HEIGHT, loadCharacters, type Character } from './characters'
 import { sizeOf, type City, type PlacedBuilding } from './City'
 import { edgeTiles } from './communityRules'
 import { footprintCenter, tileToWorld } from './grid'
@@ -403,7 +403,10 @@ export class ArmyView {
   }
 
   private clear() {
-    for (const life of this.bases) this.scene.remove(life.group)
+    for (const life of this.bases) {
+      this.scene.remove(life.group)
+      freeSkeletons(life.group)
+    }
     this.bases = []
   }
 
@@ -415,6 +418,7 @@ export class ArmyView {
       const still = built.find((b) => b.id === life.base.id && b.tile.x === life.base.tile.x && b.tile.z === life.base.tile.z && b.rotation === life.base.rotation)
       if (!still) {
         this.scene.remove(life.group)
+        freeSkeletons(life.group)
         this.bases.splice(this.bases.indexOf(life), 1)
       }
     }

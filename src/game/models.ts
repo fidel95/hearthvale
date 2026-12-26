@@ -1378,6 +1378,8 @@ export function disposeBuildingObject(obj: THREE.Object3D) {
     // its own list of where each copy goes, on the graphics card: free it.
     // (Its shape and material are shared, and stay.)
     if (o instanceof THREE.InstancedMesh) o.dispose()
+    // A shopkeeper's skeleton (streetLife.ts).
+    if (o instanceof THREE.SkinnedMesh) o.skeleton.dispose()
     if (!o.userData.ownsResources) return
     o.traverse((part) => {
       if (!(part instanceof THREE.Mesh) || isSharedGeometry(part.geometry)) return // a loaded model's: shared

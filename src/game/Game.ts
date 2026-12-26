@@ -283,7 +283,7 @@ export class Game {
     // Strings of lights on the roofs in the holidays (HolidayLights.ts).
     this.holidayLights = new HolidayLights(this.renderer, this.scene, this.city, (id) => this.cityView.objectOf(id))
     this.cityView.onModelChanged = (id) => this.holidayLights.modelChanged(id)
-    this.peopleView = new PeopleView(this.scene, this.city)
+    this.peopleView = new PeopleView(this.scene, this.city, this.roadSpace)
     // People coming and going open the front doors (doors.ts).
     this.peopleView.onDoor = (id) => openDoor(this.cityView.objectOf(id))
     this.peopleView.visitors = () => this.state.tourism.report().visitors

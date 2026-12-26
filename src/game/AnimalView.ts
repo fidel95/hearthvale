@@ -5,6 +5,7 @@ import { loadAnimatedModel } from './modelLoading'
 import { modelCopy } from './models'
 import { turnToward } from './motion'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
+import { freeSkeletons } from './characters'
 
 // Farm animals in their pens, for looks: chickens peck about, pigs root
 // around, sheep and cows graze, a horse keeps the cows company and a dog
@@ -225,6 +226,7 @@ export class AnimalView {
   private clear() {
     for (const a of this.animals) {
       this.scene.remove(a.root)
+      freeSkeletons(a.root)
       a.mixer?.stopAllAction()
     }
     this.animals = []

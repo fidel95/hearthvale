@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RoadStyle } from './buildings'
 import type { Tile } from './grid'
 import { tileToWorld } from './grid'
-import { groundHeight, ROAD_TOP, SIDEWALK_TOP } from './roadSurface'
+import { groundHeight, onCarriageway, ROAD_TOP, SIDEWALK_TOP } from './roadSurface'
 
 // Just enough of a town for the question: which tiles are roads, and of what kind.
 function town(roads: Tile[], style: RoadStyle = 'asphalt') {
@@ -35,5 +35,18 @@ describe('How high the ground is', () => {
 
   it('is 0 off the roads', () => {
     expect(groundHeight(town(street), middle.x, middle.z + 2)).toBe(0)
+  })
+})
+
+describe('Where vehicles drive', () => {
+  it('is the lanes, not the sidewalks or the grass', () => {
+    expect(onCarriageway(town(street), middle.x, middle.z + 0.17)).toBe(true)
+    expect(onCarriageway(town(street), middle.x, middle.z + 0.42)).toBe(false)
+    expect(onCarriageway(town(street), middle.x, middle.z + 2)).toBe(false)
+  })
+
+  it('leaves a strip along each edge of a dirt road to walkers', () => {
+    expect(onCarriageway(town(street, 'dirt'), middle.x, middle.z + 0.17)).toBe(true)
+    expect(onCarriageway(town(street, 'dirt'), middle.x, middle.z + 0.42)).toBe(false)
   })
 })

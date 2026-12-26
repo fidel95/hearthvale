@@ -34,10 +34,12 @@ export default async function run(page) {
   await page.goto('http://localhost:5173/')
   await page.waitForSelector('.topbar')
   await page.waitForTimeout(4000)
+  // The counts appear after 60 frames, which can take a while.
+  await page.waitForFunction(() => document.body.dataset.geometries, null, { timeout: 90000 })
   const memory = () => page.evaluate(() => ({ geometries: Number(document.body.dataset.geometries), textures: Number(document.body.dataset.textures), heapMB: Math.round(performance.memory.usedJSHeapSize / 1e6) }))
   log.start = await memory()
   const admin = async (label) => {
-    await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent === '🛠️').click())
+    await page.evaluate(() => document.querySelector('[aria-label="Admin tools"]').click())
     await page.waitForTimeout(150)
     await page.evaluate((label) => [...document.querySelectorAll('.panel-button')].find((b) => b.textContent.includes(label)).click(), label)
     await page.keyboard.press('Escape')

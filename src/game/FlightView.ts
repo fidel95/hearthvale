@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { sizeOf, type City, type PlacedBuilding } from './City'
 import { footprintCenter, GRID_SIZE } from './grid'
+import { freeShapes } from './modelLoading'
 import { modelCopy } from './models'
 
 // Planes at the airport, for looks only (like TrafficView). One plane flies
@@ -309,7 +310,10 @@ export class FlightView {
   }
 
   private clear() {
-    for (const p of this.planes) this.scene.remove(p)
+    for (const p of this.planes) {
+      this.scene.remove(p)
+      freeShapes(p)
+    }
     this.planes = []
     this.airport = null
   }
