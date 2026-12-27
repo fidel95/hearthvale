@@ -63,14 +63,14 @@ describe('the model files', () => {
         pictures++
       }
     }
-    expect(pictures).toBeGreaterThan(80) // (the cartoon trees, boats and trains need none)
+    expect(pictures).toBeGreaterThan(70) // (the cartoon trees, boats and trains need none)
   })
 
   it('our own models all link to one palette, a 512 × 512 picture', async () => {
     // Blender saves it (palette_image in assets-src/blender/hv.py), and the
     // packing turns each model's copy into a link (compress-models.mjs).
     // (The semi trucks are cartoon models now, painted per corner: assets-src/cartoon/heavy.js.)
-    const ours = MODEL_PATHS.filter((p) => p.startsWith('/public/models/hearthvale/') && !p.includes('/semi.'))
+    const ours = MODEL_PATHS.filter((p) => p.startsWith('/public/models/hearthvale/') && !p.includes('/semi.') && !p.includes('/oil-refinery.'))
     expect(ours.length).toBeGreaterThan(30)
     for (const path of ours) expect(glbJson(await modelBytes(path)).images, path).toEqual([{ name: 'palette', uri: 'Textures/palette.png' }])
     // A PNG file starts with 8 fixed bytes, then its header (IHDR) gives the

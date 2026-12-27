@@ -1,13 +1,13 @@
+import { repaint } from './cartoonPaints'
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import hv from '../../assets-src/blender/hv.py?raw'
 import { loadModelFile } from '../tests/modelFiles'
 import { carry, FORMATION, HELICOPTER_PAINT, PUSH_UP, SOLDIER_HEIGHT } from './ArmyView'
 import { CHARACTER_NAMES, HEIGHT, type Character } from './characters'
 import { SEA_LEVEL } from './coast'
 import { lieOnTowel, LIFT_CHAIR, SWIMMER } from './LeisureView'
 import { unpackVertices } from './modelLoading'
-import { ARMY_BASE, BEACH, PALETTE_GRIDS } from './models'
+import { ARMY_BASE, BEACH } from './models'
 import { ROUND_HEIGHT, roundPerson } from './roundPeople'
 import { SOLDIER_NAMES, strikePose, UNIFORM } from './soldiers'
 
@@ -60,20 +60,17 @@ function lowest(mesh: THREE.SkinnedMesh, bones: string[]): number {
 }
 
 describe('the army', () => {
-  it("paints the helicopter olive where the refinery's is hazard yellow and red (hv.py's palette)", () => {
-    // The palette's colors in order, as hv.py lists them, 16 to a row.
-    const start = hv.indexOf('COLORS = {')
-    const names = [...hv.slice(start, hv.indexOf('}', start)).matchAll(/'(\w+)': '#/g)].map((m) => m[1])
-    expect(names.length).toBeGreaterThan(60)
-    for (const { name, swatch } of HELICOPTER_PAINT) {
-      const i = names.indexOf(name)
-      expect(i, name).toBeGreaterThanOrEqual(0)
-      expect({ column: i % 16, row: Math.floor(i / 16) }, name).toEqual(swatch)
+  it("paints the helicopter olive where the refinery's is yellow and red", async () => {
+    const gltf = await loadModelFile('/public/models/hearthvale/oil-refinery.helicopter.glb')
+    unpackVertices(gltf.scene)
+    for (const { from, color } of HELICOPTER_PAINT) {
+      let changed = 0
+      gltf.scene.traverse((o) => {
+        const mesh = o as THREE.Mesh
+        if (mesh.isMesh) changed += repaint(mesh.geometry.clone(), [[from, color]])
+      })
+      expect(changed, from).toBeGreaterThan(3)
     }
-    // The picture's grid (16 by 8), with its last row left black.
-    expect(hv).toMatch(/COLS, ROWS = 16, 8/)
-    expect(PALETTE_GRIDS.hearthvale.rows).toBe(8)
-    expect(names.length).toBeLessThanOrEqual(16 * PALETTE_GRIDS.hearthvale.blank)
   })
 
   it("flies the refinery's helicopter, which is made nose to +z (its long tail to -z)", async () => {

@@ -23,6 +23,9 @@ import hv  # noqa: E402
 
 OUT = os.path.join(HERE, '..', '..', 'public', 'models', 'hearthvale')
 MODELS = os.path.join(HERE, 'models')
+# Redrawn as cartoon models (assets-src/cartoon): building these would put
+# the old ones back.
+REPLACED = {'oil-refinery', 'semi'}
 
 
 def load(name):

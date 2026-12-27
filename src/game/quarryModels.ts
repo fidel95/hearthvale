@@ -1,3 +1,4 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { toyShape } from './toyShape'
 import * as THREE from 'three'
 import { ownPart } from './modelLoading'
@@ -592,8 +593,8 @@ export function buildOilRefinery(group: THREE.Group, add: Add, w: number, d: num
   chopper.add(ownPart('oil-refinery.helicopter', () => fuselage))
   const mainRotor = new THREE.Group()
   mainRotor.position.set(0, 0.23, 0.02)
-  mainRotor.add(part(new THREE.BoxGeometry(0.62, 0.01, 0.04), '#2b2d33', 0, 0, 0))
-  mainRotor.add(part(new THREE.BoxGeometry(0.04, 0.01, 0.62), '#2b2d33', 0, 0, 0))
+  mainRotor.add(part(new RoundedBoxGeometry(0.62, 0.014, 0.04, 2, 0.007), '#3d4452', 0, 0, 0))
+  mainRotor.add(part(new RoundedBoxGeometry(0.04, 0.014, 0.62, 2, 0.007), '#3d4452', 0, 0, 0))
   chopper.add(mainRotor)
   const tailRotor = new THREE.Group()
   tailRotor.position.set(0.025, 0.17, -0.39)

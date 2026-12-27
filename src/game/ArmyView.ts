@@ -1,3 +1,5 @@
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { repaint } from './cartoonPaints'
 import * as THREE from 'three'
 import type { Army } from './Army'
 import { freeSkeletons, HEIGHT, loadCharacters, type Character } from './characters'
@@ -6,8 +8,8 @@ import { edgeTiles } from './communityRules'
 import { footprintCenter, tileToWorld } from './grid'
 import { GroundShadows } from './groundShadows'
 import { isStill } from './liveState'
-import { ownPart } from './modelLoading'
-import { ARMY_BASE, PALETTE_GRIDS, repaintSwatches } from './models'
+import { markShared, ownPart } from './modelLoading'
+import { ARMY_BASE } from './models'
 import { pathToFarthest, Polyline } from './routes'
 import type * as Uniforms from './soldiers'
 import type { Pose } from './soldiers'
@@ -215,36 +217,29 @@ function enlist(role: Soldier['role']): Soldier {
 
 // ---- The helicopter
 
-// The refinery's colors that become olive: 'hazard' (the body and the tail
-// boom) and 'roofred' (the stripe and the tail fin). Our palette's swatches
-// sit in the order of hv.py's COLORS, 16 to a row: 'hazard' is the 63rd
-// (column 14, row 3), 'roofred' the 35th (column 2, row 2).
+// The refinery's colors that become olive: its yellow body and tail boom, and
+// the red band and tail fin (assets-src/cartoon/refinery.js).
 export const HELICOPTER_PAINT = [
-  { name: 'hazard', swatch: { column: 14, row: 3 }, color: OLIVE },
-  { name: 'roofred', swatch: { column: 2, row: 2 }, color: DARK_OLIVE },
+  { from: '#ffc62e', color: OLIVE },
+  { from: '#e0483a', color: DARK_OLIVE },
 ]
 // A third bigger than the refinery's: it fills the base's helipad.
 const HELICOPTER_SIZE = 1.3
 
-// The army's copy of a material of the model: painted from an olive copy of
-// the palette. Made once for each material.
-const olivePaint = new Map<THREE.Material, THREE.Material>()
+// The army's olive copy of the model's shapes. Made once for each shape.
+const olivePaint = new Map<THREE.BufferGeometry, THREE.BufferGeometry>()
 function paintOlive(model: THREE.Object3D) {
   model.traverse((o) => {
     const mesh = o as THREE.Mesh
-    const original = mesh.material as THREE.MeshStandardMaterial | undefined
-    if (!mesh.isMesh || !original?.map) return
-    let paint = olivePaint.get(original)
+    if (!mesh.isMesh || !mesh.geometry.getAttribute('color')) return
+    let paint = olivePaint.get(mesh.geometry)
     if (!paint) {
-      const copy = original.clone()
-      copy.map = repaintSwatches(
-        original.map,
-        HELICOPTER_PAINT.map(({ swatch, color }) => ({ swatch, color, shading: true })),
-        PALETTE_GRIDS.hearthvale,
-      )
-      olivePaint.set(original, (paint = copy))
+      paint = mesh.geometry.clone()
+      repaint(paint, HELICOPTER_PAINT.map(({ from, color }) => [from, color]))
+      markShared(paint)
+      olivePaint.set(mesh.geometry, paint)
     }
-    mesh.material = paint
+    mesh.geometry = paint
   })
 }
 
@@ -279,7 +274,7 @@ function makeHelicopter() {
   const rotor = new THREE.Group()
   rotor.position.set(0, 0.23, 0.02)
   for (const [w, d] of [[0.62, 0.04], [0.04, 0.62]]) {
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(w, 0.01, d), material('#2b2d33'))
+    const blade = new THREE.Mesh(new RoundedBoxGeometry(w, 0.014, d, 2, 0.007), material('#3d4452'))
     blade.castShadow = true
     rotor.add(blade)
   }
