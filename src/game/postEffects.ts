@@ -5,7 +5,6 @@ import { Pass } from 'three/addons/postprocessing/Pass.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js'
 import { AmbientOcclusionPass } from './ambientOcclusion'
-import { OutlinePass } from './outline'
 import { TiltShift } from './tiltShift'
 import { SHARP_ENOUGH } from './quality'
 
@@ -15,7 +14,8 @@ import { SHARP_ENOUGH } from './quality'
 // - the soft shade where things meet (ambientOcclusion.ts), at the "best"
 //   drawing quality (quality.ts);
 // - the miniature look (tiltShift.ts), if it's switched on in Settings;
-// - ink outlines round things (outline.ts), at every quality.
+// - stretching to fit: on a 3x screen the town is drawn at 2x and smoothly
+//   stretched up (scenePixelRatio, quality.ts), which takes these steps too.
 //
 // The town is drawn into a picture off screen (a render target) instead of
 // straight to the screen. It's in half-float colors (so bright and dark parts
@@ -36,7 +36,7 @@ import { SHARP_ENOUGH } from './quality'
 
 export interface PostOptions {
   occlusion: boolean
-  outline: boolean
+  stretch: boolean // the town is drawn with fewer pixels than the screen's canvas
   tiltShift: boolean
 }
 
@@ -48,7 +48,6 @@ export class PostEffects {
   private scene: THREE.WebGLRenderTarget | null = null
   private occlusion: AmbientOcclusionPass | null = null
   private tiltShift: TiltShift | null = null
-  private outline: OutlinePass | null = null
   private smaa: SMAAPass | null = null
 
   constructor(renderer: THREE.WebGLRenderer, options: PostOptions) {
@@ -58,7 +57,7 @@ export class PostEffects {
     // choose, iPhones and iPads store it with too few steps: the shade then
     // reads the flat ground as a staircase and draws stripes across the
     // land, the sea and the mountains.
-    const depths = options.occlusion || options.outline
+    const depths = options.occlusion
     if (depths) {
       // The town is drawn into a picture of its own, with its depths, which
       // no later step ever draws into (ScenePass, below). The steps after it
@@ -71,7 +70,7 @@ export class PostEffects {
       this.scenePass = new ScenePass(this.scene)
       this.composer.addPass(this.scenePass)
     } else {
-      this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 }))
+      this.composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: options.stretch && !options.tiltShift ? 0 : 4 }))
       this.scenePass = new RenderPass(new THREE.Scene(), new THREE.Camera())
       this.composer.addPass(this.scenePass)
     }
@@ -79,13 +78,6 @@ export class PostEffects {
       this.occlusion = new AmbientOcclusionPass()
       this.occlusion.source = this.scene
       this.composer.addPass(this.occlusion)
-    }
-    if (options.outline) {
-      this.outline = new OutlinePass()
-      this.outline.depth = this.scene!.depthTexture
-      // (Straight from the town's picture, unless the shade comes first.)
-      if (!this.occlusion) this.outline.source = this.scene
-      this.composer.addPass(this.outline)
     }
     if (options.tiltShift) {
       this.tiltShift = new TiltShift()
@@ -105,7 +97,6 @@ export class PostEffects {
     // Drawn this sharp, edges don't look jagged: no smoothing needed.
     if (this.smaa) this.smaa.enabled = pixelRatio < SHARP_ENOUGH
     this.scene?.setSize(Math.round(width * pixelRatio), Math.round(height * pixelRatio))
-    this.outline?.setPixelRatio(pixelRatio)
     this.composer.setPixelRatio(pixelRatio)
     this.composer.setSize(width, height)
     this.tiltShift?.setSize(width, height)
@@ -115,7 +106,6 @@ export class PostEffects {
     this.scenePass.scene = scene
     this.scenePass.camera = camera
     if (this.occlusion) this.occlusion.camera = camera
-    if (this.outline) this.outline.camera = camera
     this.composer.render()
   }
 
@@ -124,8 +114,8 @@ export class PostEffects {
     this.scene?.depthTexture?.dispose()
     this.scene?.dispose()
     // (The composer frees its own pictures, but not its steps': the shade,
-    // the outlines, the miniature blur, the edge smoothing's lookup pictures
-    // and the output step's shader. Each frees its own.)
+    // the miniature blur, the edge smoothing's lookup pictures and the output
+    // step's shader. Each frees its own.)
     for (const pass of this.composer.passes) pass.dispose()
     this.composer.dispose()
   }

@@ -1556,14 +1556,14 @@ export class Game {
   }
 
   // Make, change or free the steps run on the finished picture, to match the
-  // drawing quality (the shade where things meet) and Settings (the miniature
-  // look). They're made afresh when that changes, which is rare.
+  // drawing quality (the shade where things meet, or drawing the town smaller
+  // than the canvas) and Settings (the miniature look). They're made afresh when that changes, which is rare.
   private updatePost() {
-    const want = { occlusion: this.drawing.ambientOcclusion, outline: this.drawing.outline, tiltShift: this.settings.values.tiltShift }
+    const want = { occlusion: this.drawing.ambientOcclusion, stretch: this.sceneRatio < this.renderer.getPixelRatio(), tiltShift: this.settings.values.tiltShift }
     const have = this.post?.options
-    if (have && have.occlusion === want.occlusion && have.outline === want.outline && have.tiltShift === want.tiltShift) return
+    if (have && have.occlusion === want.occlusion && have.stretch === want.stretch && have.tiltShift === want.tiltShift) return
     this.post?.dispose()
-    this.post = want.occlusion || want.outline || want.tiltShift ? new PostEffects(this.renderer, want) : null
+    this.post = want.occlusion || want.stretch || want.tiltShift ? new PostEffects(this.renderer, want) : null
     this.post?.setSize(this.container.clientWidth, this.container.clientHeight, this.sceneRatio)
   }
 
