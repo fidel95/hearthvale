@@ -116,14 +116,11 @@ describe('Drawing sharpness', () => {
     }
   })
 
-  it("draws the town itself no sharper than the level allows, even where the canvas is sharper", () => {
-    // An iPhone at the top levels: a canvas of 3, the town drawn at 2 (2.25 times fewer pixels).
-    expect(scenePixelRatio(3, 2)).toBe(2)
-    expect(scenePixelRatio(2.625, 2)).toBe(2)
-    // Where the canvas is already within the level's cap, the town matches it.
-    expect(scenePixelRatio(3, 1.5)).toBe(1.5)
-    expect(scenePixelRatio(2, 2)).toBe(2)
-    expect(scenePixelRatio(2, 1.5)).toBe(1.5)
-    expect(scenePixelRatio(1, 2)).toBe(1)
+  it('draws the town at the canvas size, never stretched (which striped iPhones)', () => {
+    for (const screen of [1, 2, 2.625, 3]) {
+      for (const level of QUALITY_LEVELS) {
+        expect(scenePixelRatio(screen, level.maxPixelRatio)).toBe(drawingPixelRatio(screen, level.maxPixelRatio))
+      }
+    }
   })
 })
