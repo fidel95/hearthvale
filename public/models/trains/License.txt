@@ -27,3 +27,4 @@
 	• Twitter:   twitter.com/KenneyNL
 	• Instagram: instagram.com/kenney_nl
 	• Mastodon:  mastodon.gamedev.place/@kenney
+Several models here were replaced with our own (sources in assets-src/cartoon/things.js).

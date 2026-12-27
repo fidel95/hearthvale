@@ -27,6 +27,7 @@ dist-ssr
 # except our own Blender model scripts, and spare models kept for later (out
 # of public/ so players don't download them; see assets-src/spare-models).
 assets-src/*
+!assets-src/cartoon/
 !assets-src/blender/
 !assets-src/spare-models/
 

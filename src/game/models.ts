@@ -1,4 +1,9 @@
+import { toyShape } from './toyShape'
 import * as THREE from 'three'
+import { lotDressing } from './lotDressing'
+import { CARTOON_PAINTS, paintHome } from './cartoonPaints'
+import { CARTOON_MODELS, GROWING_SHOPS, SCALED_TO_FIT, cartoonFile } from './cartoonModels'
+import { MAX_LEVEL } from './construction'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { BuildingType } from './buildings'
 import { isSharedGeometry, loadModel, markShared, modelCopy } from './modelLoading'
@@ -84,7 +89,7 @@ const schemeMaterials = new Map<string, THREE.Material>()
 
 // The Nature Kit's leaves and grass are a teal green; ours are greener.
 export const NATURE_GREENS = new Set(['leafsGreen', 'grass'])
-const natureGreen = new THREE.MeshStandardMaterial({ color: '#5cb85c', flatShading: true })
+const natureGreen = new THREE.MeshStandardMaterial({ color: '#5cb85c', roughness: 0.45 })
 
 // The material for a building's colors: a copy of the model's material using
 // a repainted texture. One per scheme (and original material), shared by
@@ -250,7 +255,38 @@ export function createBuildingObject(type: BuildingType, overrideMaterial?: THRE
   // userData.ready resolves once the content is in, for code that needs the
   // finished object (the build menu's thumbnails).
   const url = type.model
-  if (url) {
+  if (CARTOON_MODELS.has(type.id)) {
+    group.userData.ready = loadModel(`${import.meta.env.BASE_URL}models/cartoon/${cartoonFile(type.id, level)}.glb`)
+      .then((model) => {
+        let copy = SCALED_TO_FIT.has(type.id) ? fitToFootprint(model.clone(), type) : model.clone()
+        // A home gets its own colors, for good (cartoonPaints.ts).
+        if (!overrideMaterial && CARTOON_PAINTS[type.id]) {
+          const home = colorKey % HOME_SCHEMES.length
+          copy = paintHome(copy, type.id, home, HOME_SCHEMES[home])
+        }
+        // Its winter snow cap (snowCaps.ts), on the houses, shops and works.
+        // (Only from roof height up: not on bushes and awnings.)
+        const cap = !overrideMaterial && wallStyleOf(type.model) ? snowCapFor(`cartoon:${cartoonFile(type.id, level)}`, copy, 0.45) : null
+        fill(copy)
+        if (cap) group.add(cap)
+      })
+      .catch((err) => {
+        console.warn(`Couldn't load the model for ${type.id}, using placeholder`, err)
+        fill(createPlaceholder(type))
+      })
+      // The clock's hands, the fountain's water and so on (liveParts.ts).
+      .then(async () => {
+        if (!url?.startsWith('kit:')) return
+        const live = await import('./liveParts').then(
+          (parts) => parts.createLiveParts(url),
+          () => null,
+        )
+        if (live) fill(live)
+      })
+  } else if (url) {
+    // (Not on the see-through ghost.)
+    const lot = overrideMaterial ? null : lotDressing(type)
+    if (lot) group.add(lot)
     group.userData.ready = loadModel(url)
       .then(async (model) => {
         if (!type.modelLive) {
@@ -327,6 +363,8 @@ const shopRows = new Map<string, [number, number][]>()
 // How many floors a shop at this level has folded away (floors.ts): 0 if
 // none, or if its model hasn't been looked at yet.
 export function floorsFolded(type: BuildingType, level: number): number {
+  // A cartoon shop has a model for each level (cartoonModels.ts).
+  if (GROWING_SHOPS.has(type.id)) return Math.max(0, MAX_LEVEL - level)
   const rows = shopRows.get(type.id)
   return rows && type.category === 'business' && foldFor(rows, foldedFloors(rows, level)) ? foldedFloors(rows, level) : 0
 }
@@ -428,8 +466,9 @@ function createPlaceholder(type: BuildingType, solid = true): THREE.Group {
   // Adds a mesh whose bottom (not center) sits at y.
   const add = Object.assign(
     (geometry: THREE.BufferGeometry, c: string, x: number, y: number, z: number) => {
+      geometry = toyShape(geometry)
       geometry.computeBoundingBox()
-      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: c, flatShading: true }))
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 }))
       mesh.position.set(x, y - geometry.boundingBox!.min.y, z)
       if (solid) group.add(mesh)
       else detached.push(mesh)
@@ -526,7 +565,13 @@ function createPlaceholder(type: BuildingType, solid = true): THREE.Group {
       const rows = w * 4
       for (let i = 0; i < rows; i++) {
         const x = -w * 0.95 / 2 + (i + 0.5) * (w * 0.95 / rows)
-        add(new THREE.BoxGeometry(0.08, 0.015, d * 0.9), accent, x, height, 0)
+        add(new THREE.CylinderGeometry(0.055, 0.055, d * 0.86, 10).rotateX(Math.PI / 2), accent, x, height - 0.03, 0)
+      }
+      // A wooden border with round posts, like the town's other gardens.
+      for (const s of [-1, 1]) {
+        add(new THREE.BoxGeometry(w * 0.98, 0.05, 0.05), '#c98f4e', 0, height, s * d * 0.465)
+        add(new THREE.BoxGeometry(0.05, 0.05, d * 0.98), '#c98f4e', s * w * 0.465, height, 0)
+        for (const t of [-1, 1]) add(new THREE.SphereGeometry(0.05, 10, 8), '#8a5a34', s * w * 0.465, height + 0.05, t * d * 0.465)
       }
       break
     }
@@ -1141,8 +1186,9 @@ export function createConstructionSite(type: BuildingType): THREE.Group {
   const group = new THREE.Group()
   group.userData.ownsResources = true
   const add = (geometry: THREE.BufferGeometry, color: string, x: number, y: number, z: number) => {
+    geometry = toyShape(geometry)
     geometry.computeBoundingBox()
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, flatShading: true }))
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.45 }))
     mesh.position.set(x, y - geometry.boundingBox!.min.y, z)
     mesh.castShadow = true
     mesh.receiveShadow = true
@@ -1168,7 +1214,7 @@ export function createConstructionSite(type: BuildingType): THREE.Group {
   // Traffic cones at the front corners (Kenney's Car Kit).
   const carKit = (name: string) => `${import.meta.env.BASE_URL}models/cars/${name}.glb`
   const coneShape = () => {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 8).translate(0, 0.09, 0), new THREE.MeshStandardMaterial({ color: '#f07a2a', flatShading: true }))
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 8).translate(0, 0.09, 0), new THREE.MeshStandardMaterial({ color: '#f07a2a', roughness: 0.45 }))
     cone.castShadow = true
     return cone
   }
@@ -1259,7 +1305,7 @@ const cropMaterials = new Map<string, THREE.MeshStandardMaterial>()
 function cropMaterial(color: string) {
   let material = cropMaterials.get(color)
   if (!material) {
-    material = new THREE.MeshStandardMaterial({ color, flatShading: true })
+    material = new THREE.MeshStandardMaterial({ color, roughness: 0.45 })
     cropMaterials.set(color, material)
   }
   return material

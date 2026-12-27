@@ -4,3 +4,5 @@ Parts used: mini excavator, scaffold bay, site lighting tower, spoil heap, rigid
 
 Low poly models by Polyfork, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 Changes: compressed with gltf-transform (meshopt, merged duplicate materials); no change to the shapes.
+
+The machines here have since been replaced with our own (assets-src/cartoon/things.js).

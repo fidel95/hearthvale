@@ -104,7 +104,7 @@ export function createSea(clock: WaveClock, tint = new THREE.Color('#ffffff')): 
   const geometry = gridGeometry(positions, columns, rows.length)
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   // flatShading: each triangle is lit as one flat face, so the waves show as facets.
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1, flatShading: true })
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1 })
   // The material's color multiplies the points' colors: shared with LandView,
   // so changing that one color tints the whole sea.
   material.color = tint

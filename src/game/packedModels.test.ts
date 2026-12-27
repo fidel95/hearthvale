@@ -45,7 +45,7 @@ describe('the model files', () => {
       const { extensionsRequired = [] } = glbJson(await modelBytes(path))
       expect(extensionsRequired, path).toEqual(expect.arrayContaining(['EXT_meshopt_compression', 'KHR_mesh_quantization']))
     }
-  })
+  }, 30000) // (300 files to read)
 
   it("keep a kit's shared palette as its own file, not a copy inside every model", async () => {
     // The folders with a Textures/ folder: Kenney's kits and our own models,
@@ -63,14 +63,15 @@ describe('the model files', () => {
         pictures++
       }
     }
-    expect(pictures).toBeGreaterThan(100)
+    expect(pictures).toBeGreaterThan(80) // (the cartoon trees, boats and trains need none)
   })
 
   it('our own models all link to one palette, a 512 × 512 picture', async () => {
     // Blender saves it (palette_image in assets-src/blender/hv.py), and the
     // packing turns each model's copy into a link (compress-models.mjs).
-    const ours = MODEL_PATHS.filter((p) => p.startsWith('/public/models/hearthvale/'))
-    expect(ours.length).toBeGreaterThan(40)
+    // (The semi trucks are cartoon models now, painted per corner: assets-src/cartoon/heavy.js.)
+    const ours = MODEL_PATHS.filter((p) => p.startsWith('/public/models/hearthvale/') && !p.includes('/semi.'))
+    expect(ours.length).toBeGreaterThan(30)
     for (const path of ours) expect(glbJson(await modelBytes(path)).images, path).toEqual([{ name: 'palette', uri: 'Textures/palette.png' }])
     // A PNG file starts with 8 fixed bytes, then its header (IHDR) gives the
     // width and the height, 4 bytes each, from byte 16.

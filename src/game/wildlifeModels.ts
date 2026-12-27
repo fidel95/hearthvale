@@ -95,8 +95,8 @@ function hips(front: number, back: number, y: number, side: number): THREE.Vecto
 
 function deerBody(k: Kit) {
   // The body (lighter on top, like the town's paint), deeper at the chest.
-  k.box(0.28, 0.11, 0.11, 0, 0.17, 0, C.deer, { gradient: true })
-  k.box(0.09, 0.125, 0.105, 0.095, 0.16, 0, C.deer, { gradient: true })
+  k.ball(0.07, -0.02, 0.23, 0, C.deer, { sx: 2.1, sy: 0.95, gradient: true })
+  k.ball(0.072, 0.08, 0.23, 0, C.deer, { sy: 0.98 })
   // The white rump, and the short tail above it.
   k.box(0.02, 0.07, 0.075, -0.142, 0.19, 0, C.rump)
   k.box(0.025, 0.05, 0.03, -0.15, 0.235, 0, C.deer)
@@ -105,9 +105,9 @@ function deerBody(k: Kit) {
 function deerLeg(k: Kit) {
   // From the hip (y = 0) down to the hoof (y = -DEER.hip): a thigh, a thin
   // shin and a dark hoof. (Boxes are placed by the middle of their base.)
-  k.box(0.045, 0.09, 0.04, 0, -0.09, 0, C.deer)
-  k.box(0.024, 0.085, 0.024, 0, -0.175, 0, C.deerLeg)
-  k.box(0.03, 0.015, 0.03, 0.003, -0.19, 0, C.hoof)
+  k.cyl(0.0248, 0.09, 0, -0.09, 0, C.deer, { seg: 10 })
+  k.cyl(0.0132, 0.085, 0, -0.175, 0, C.deerLeg, { seg: 10 })
+  k.cyl(0.0165, 0.015, 0.003, -0.19, 0, C.hoof, { seg: 10 })
 }
 
 function deerHead(k: Kit, antlers: boolean) {
@@ -115,55 +115,56 @@ function deerHead(k: Kit, antlers: boolean) {
   // the head is down; the long neck, up and forward to the head, thicker
   // where it starts.
   k.ball(0.036, 0, 0, 0, C.deer, { seg: 8 })
-  k.strut([0, 0, 0], [0.085, 0.145, 0], 0.027, C.deer, { seg: 6 })
-  k.strut([0, -0.01, 0], [0.04, 0.07, 0], 0.036, C.deer, { seg: 6 })
+  k.strut([0, 0, 0], [0.085, 0.145, 0], 0.027, C.deer, { seg: 10 })
+  k.strut([0, -0.01, 0], [0.04, 0.07, 0], 0.036, C.deer, { seg: 10 })
   // The head, the muzzle and a black nose.
-  k.box(0.08, 0.058, 0.064, 0.105, 0.135, 0, C.deer, { gradient: true })
+  k.ball(0.05, 0.11, 0.166, 0, C.deer, { sy: 0.9, gradient: true })
   k.box(0.05, 0.042, 0.046, 0.16, 0.131, 0, C.deer)
   k.box(0.012, 0.02, 0.03, 0.186, 0.15, 0, C.nose)
   for (const side of [-1, 1]) {
     // An eye on each side of the head, and the big ears, out to the sides.
-    k.box(0.012, 0.012, 0.006, 0.122, 0.167, side * 0.032, C.eye)
-    k.strut([0.09, 0.185, side * 0.022], [0.076, 0.23, side * 0.068], 0.013, C.deer, { seg: 4 })
+    k.ball(0.014, 0.135, 0.18, side * 0.042, C.rump)
+    k.ball(0.009, 0.142, 0.18, side * 0.048, C.eye)
+    k.strut([0.09, 0.185, side * 0.022], [0.076, 0.23, side * 0.068], 0.013, C.deer, { seg: 10 })
     if (!antlers) continue
     // A stag's antlers: a beam up and out from the top of the head, with a
     // tine forward from its middle and a fork at its top.
     const beam: [number, number, number] = [0.08, 0.3, side * 0.075]
-    k.strut([0.105, 0.19, side * 0.018], beam, 0.008, C.antler, { seg: 4 })
-    k.strut([0.094, 0.24, side * 0.044], [0.13, 0.275, side * 0.05], 0.006, C.antler, { seg: 4 })
-    k.strut(beam, [0.06, 0.335, side * 0.07], 0.006, C.antler, { seg: 4 })
-    k.strut(beam, [0.105, 0.33, side * 0.09], 0.006, C.antler, { seg: 4 })
+    k.strut([0.105, 0.19, side * 0.018], beam, 0.008, C.antler, { seg: 10 })
+    k.strut([0.094, 0.24, side * 0.044], [0.13, 0.275, side * 0.05], 0.006, C.antler, { seg: 10 })
+    k.strut(beam, [0.06, 0.335, side * 0.07], 0.006, C.antler, { seg: 10 })
+    k.strut(beam, [0.105, 0.33, side * 0.09], 0.006, C.antler, { seg: 10 })
   }
 }
 
 function goatBody(k: Kit) {
   // A stocky body with a shaggy chest, and a short tail that sticks up.
-  k.box(0.22, 0.105, 0.12, 0, 0.105, 0, C.goat, { gradient: true })
-  k.box(0.08, 0.12, 0.125, 0.07, 0.095, 0, C.goat, { gradient: true })
+  k.ball(0.072, -0.02, 0.163, 0, C.goat, { sx: 1.6, gradient: true })
+  k.ball(0.072, 0.055, 0.16, 0, C.goat)
   k.box(0.02, 0.045, 0.025, -0.115, 0.19, 0, C.goat)
 }
 
 function goatLeg(k: Kit) {
   // Short legs (GOAT.hip long): a thigh, a shin and a hoof.
-  k.box(0.04, 0.06, 0.035, 0, -0.06, 0, C.goat)
-  k.box(0.024, 0.045, 0.024, 0, -0.105, 0, C.goatLeg)
-  k.box(0.028, 0.015, 0.028, 0.002, -0.12, 0, C.hoof)
+  k.cyl(0.0220, 0.06, 0, -0.06, 0, C.goat, { seg: 10 })
+  k.cyl(0.0132, 0.045, 0, -0.105, 0, C.goatLeg, { seg: 10 })
+  k.cyl(0.0154, 0.015, 0.002, -0.12, 0, C.hoof, { seg: 10 })
 }
 
 function goatHead(k: Kit) {
   // The joint, a short thick neck, the head, muzzle, nose and beard.
   k.ball(0.034, 0, 0, 0, C.goat, { seg: 8 })
-  k.strut([0, 0, 0], [0.06, 0.09, 0], 0.03, C.goat, { seg: 6 })
-  k.box(0.075, 0.052, 0.056, 0.08, 0.085, 0, C.goat, { gradient: true })
+  k.strut([0, 0, 0], [0.06, 0.09, 0], 0.03, C.goat, { seg: 10 })
+  k.ball(0.044, 0.083, 0.113, 0, C.goat, { gradient: true })
   k.box(0.035, 0.04, 0.042, 0.122, 0.081, 0, C.goat)
   k.box(0.01, 0.015, 0.024, 0.14, 0.1, 0, C.nose)
   k.box(0.02, 0.04, 0.018, 0.11, 0.047, 0, C.goatLeg)
   for (const side of [-1, 1]) {
     // Eyes, ears out to the sides, and horns that curve back.
-    k.box(0.01, 0.01, 0.006, 0.098, 0.115, side * 0.028, C.eye)
-    k.strut([0.065, 0.125, side * 0.025], [0.05, 0.113, side * 0.07], 0.01, C.goat, { seg: 4 })
-    k.strut([0.07, 0.133, side * 0.014], [0.045, 0.175, side * 0.022], 0.009, C.horn, { seg: 5 })
-    k.strut([0.045, 0.175, side * 0.022], [0.005, 0.165, side * 0.03], 0.007, C.horn, { seg: 5 })
+    k.ball(0.009, 0.112, 0.128, side * 0.038, C.eye)
+    k.strut([0.065, 0.125, side * 0.025], [0.05, 0.113, side * 0.07], 0.01, C.goat, { seg: 10 })
+    k.strut([0.07, 0.133, side * 0.014], [0.045, 0.175, side * 0.022], 0.009, C.horn, { seg: 10 })
+    k.strut([0.045, 0.175, side * 0.022], [0.005, 0.165, side * 0.03], 0.007, C.horn, { seg: 10 })
   }
 }
 
@@ -172,11 +173,11 @@ function rabbitBody(k: Kit) {
   // the ground, little front paws, and a white tail.
   k.ball(0.045, -0.01, 0.044, 0, C.rabbit, { sx: 1.3, sy: 0.95, seg: 8 })
   for (const side of [-1, 1]) {
-    k.ball(0.028, -0.032, 0.03, side * 0.03, C.rabbit, { seg: 6 })
+    k.ball(0.028, -0.032, 0.03, side * 0.03, C.rabbit, { seg: 10 })
     k.box(0.055, 0.014, 0.02, -0.018, 0, side * 0.033, C.rabbitFoot)
     k.box(0.016, 0.03, 0.014, 0.038, 0, side * 0.016, C.rabbit)
   }
-  k.ball(0.016, -0.068, 0.055, 0, C.tail, { seg: 6 })
+  k.ball(0.016, -0.068, 0.055, 0, C.tail, { seg: 10 })
 }
 
 function rabbitHead(k: Kit) {
@@ -185,7 +186,7 @@ function rabbitHead(k: Kit) {
   k.box(0.008, 0.008, 0.012, 0.054, 0.006, 0, C.pink)
   for (const side of [-1, 1]) {
     k.box(0.008, 0.01, 0.004, 0.036, 0.02, side * 0.022, C.eye)
-    k.strut([0.012, 0.03, side * 0.01], [-0.014, 0.098, side * 0.02], 0.01, C.rabbit, { seg: 4 })
+    k.strut([0.012, 0.03, side * 0.01], [-0.014, 0.098, side * 0.02], 0.01, C.rabbit, { seg: 10 })
   }
 }
 
@@ -194,7 +195,7 @@ function eagleBody(k: Kit) {
   // tail fanned out flat behind.
   k.ball(0.045, 0, 0, 0, C.eagle, { sx: 1.9, sy: 0.8, seg: 8 })
   k.ball(0.03, 0.085, 0.012, 0, C.head, { seg: 8 })
-  k.rod(0.012, 0.03, 0.118, 0.008, 0, C.beak, 'x', { rEnd: 0.003, seg: 5 })
+  k.rod(0.012, 0.03, 0.118, 0.008, 0, C.beak, 'x', { rEnd: 0.003, seg: 10 })
   k.slab([[-0.06, -0.022], [-0.13, -0.05], [-0.14, 0], [-0.13, 0.05], [-0.06, 0.022]], -0.006, 0.01, C.head)
 }
 

@@ -493,7 +493,7 @@ export const BUILDING_TYPES: BuildingType[] = [
     income: { coins: 250, seconds: 240 },
     residents: 28,
     needs: { water: 14, power: 16, trash: 12 },
-    heightLimit: 3.6,
+    heightLimit: 5.6,
     model: commercial('building-m'),
     placeholder: { shape: 'apartment', color: '#c9d9e6', accent: '#3d5a75', height: 3.4 },
   },

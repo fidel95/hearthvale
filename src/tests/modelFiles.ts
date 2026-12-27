@@ -5,7 +5,7 @@ import { createModelLoader } from '../game/modelLoading'
 // Loading the real model files in a test, as the game loads them (with the
 // meshopt decoder), so the tests check the files players download.
 
-// Every .glb under public/models, by its path ('/public/models/cars/sedan.glb').
+// Every .glb under public/models, cartoon ones included, by its path ('/public/models/cars/sedan.glb').
 // Each is only read when asked for. `?url&inline` makes Vite hand over a
 // "data: URL" holding the file's bytes, written as text (base64); `?raw`
 // would read the bytes as letters, and garble them.

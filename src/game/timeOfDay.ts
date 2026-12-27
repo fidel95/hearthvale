@@ -34,7 +34,7 @@ interface Stage {
   glow: number // windows and street lamps: 0 (off) to 1 (fully lit)
 }
 
-// The day's height of the sun, from lighting.ts's SUN_OFFSET: about 48°.
+// The day's height of the sun, from lighting.ts's SUN_OFFSET: about 58°.
 const DAY_HEIGHT = THREE.MathUtils.radToDeg(Math.asin(SUN_OFFSET.y / SUN_OFFSET.length()))
 
 // Midday: exactly the lights the game has always had (lighting.ts).

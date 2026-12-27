@@ -21,3 +21,4 @@
 
 	Follow on Twitter for updates:
 	http://twitter.com/KenneyNL
+Several models here were replaced with our own (sources in assets-src/cartoon/things.js).

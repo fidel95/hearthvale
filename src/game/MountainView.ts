@@ -173,7 +173,7 @@ export class MountainView {
     const geometry = mergeGeometries(parts.map((part) => part.geometry))
     for (const part of parts) part.geometry.dispose()
     geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true }))
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }))
     mesh.receiveShadow = true
     mesh.castShadow = true
     scene.add(mesh)

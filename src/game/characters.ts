@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js'
 import { loadAnimatedModel } from './modelLoading'
+import { ROUND_HEIGHT, roundMaterial, roundPerson, type Uniform } from './roundPeople'
 
 // The town's people: Kenney's Mini Characters (CC0), six women and six men,
 // each rigged with its own walk, idle and sit animations. They load in the
@@ -87,6 +88,7 @@ export interface Character {
 // Which character to make, and dressed how (anything left out is picked at random).
 export interface CharacterOptions {
   name?: string // one of CHARACTER_NAMES
+  uniform?: Uniform // soldiers' olive and a helmet, instead of their own clothes
   outfit?: number // which set of clothes' colors: 0 as made, up to 6 (see outfit)
 }
 
@@ -99,17 +101,7 @@ export function loadCharacters(): Promise<void> {
     CHARACTER_NAMES.map(async (name) => {
       // The game's own loader: the files are packed (meshopt), and it unpacks them.
       const gltf = await loadAnimatedModel(url(name))
-      // Measured standing (idle, skinned), not by the raw shapes, which are bigger.
-      const pose = new THREE.AnimationMixer(gltf.scene)
-      const idle = THREE.AnimationClip.findByName(gltf.animations, 'idle')
-      if (idle) pose.clipAction(idle).play()
-      pose.update(0)
-      gltf.scene.updateMatrixWorld(true)
-      gltf.scene.traverse((o) => o instanceof THREE.SkinnedMesh && o.skeleton.update())
-      const box = new THREE.Box3().setFromObject(gltf.scene, true)
-      pose.stopAllAction()
-      pose.uncacheRoot(gltf.scene)
-      const scale = HEIGHT / Math.max(0.01, box.max.y - box.min.y)
+      const scale = HEIGHT / ROUND_HEIGHT
       gltf.scene.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           // No sun shadow: a soft smudge under their feet instead (PeopleView),
@@ -147,9 +139,14 @@ export function makeCharacter(options: CharacterOptions = {}): Character | null 
   body.scale.setScalar(model.scale)
   // Dressed in one of its outfits.
   const clothes = (body.getObjectByName('body-mesh') as THREE.SkinnedMesh | undefined) ?? null
-  if (clothes && model.outfits.length > 0) {
-    const step = options.outfit ?? Math.floor(Math.random() * model.outfits.length)
-    clothes.geometry = model.outfits[step % model.outfits.length]
+  const face = (body.getObjectByName('head-mesh') as THREE.SkinnedMesh | undefined) ?? null
+  if (clothes) {
+    // Drawn as a round cartoon person on the same bones: one shape for the
+    // whole body, head and all.
+    const step = options.outfit ?? Math.floor(Math.random() * ATLAS.pairs)
+    clothes.geometry = roundPerson(clothes.skeleton.bones.map((b) => b.name), model.name, step, options.uniform)
+    clothes.material = roundMaterial
+    if (face) face.visible = false
   }
   const root = new THREE.Group()
   root.add(body)
@@ -168,7 +165,7 @@ export function makeCharacter(options: CharacterOptions = {}): Character | null 
     name: model.name,
     bones,
     body: clothes,
-    head: (body.getObjectByName('head-mesh') as THREE.SkinnedMesh | undefined) ?? null,
+    head: face,
     hold(bone, thing) {
       // The bones sit inside the model, which is shrunk to HEIGHT
       // (model.scale): a holder grown by as much again undoes that, so the

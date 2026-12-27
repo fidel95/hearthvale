@@ -1,3 +1,4 @@
+import { toyShape } from './toyShape'
 import * as THREE from 'three'
 import { ownPart } from './modelLoading'
 import { BULLDOZER_TURN, construction, DUMP_TRUCK_TURN, modelFitted } from './models'
@@ -20,8 +21,9 @@ const KIT_SCALE = 0.15
 
 // A shape of its own (its bottom at y), for the moving parts.
 function part(geometry: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0): THREE.Mesh {
+  geometry = toyShape(geometry)
   geometry.computeBoundingBox()
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, flatShading: true }))
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.45 }))
   mesh.position.set(x, y - geometry.boundingBox!.min.y, z)
   mesh.castShadow = true
   mesh.receiveShadow = true
@@ -454,7 +456,7 @@ export function buildOilRefinery(group: THREE.Group, add: Add, w: number, d: num
   const smokePuffs = Array.from({ length: 7 }, () => {
     const m = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.11, 0),
-      new THREE.MeshStandardMaterial({ color: '#45484f', transparent: true, opacity: 0, flatShading: true, depthWrite: false }),
+      new THREE.MeshStandardMaterial({ color: '#45484f', transparent: true, opacity: 0, roughness: 0.45, depthWrite: false }),
     )
     smokeGroup.add(m)
     return m

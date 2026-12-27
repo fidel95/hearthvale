@@ -26,3 +26,6 @@
 	• Twitter:	 twitter.com/KenneyNL
 	• BlueSky:	 kenney.bsky.social
 	• Instagram: instagram.com/kenney_nl
+The car models ambulance, delivery, delivery-flat, firetruck, garbage-truck, hatchback-sports,
+police, sedan, sedan-sports, suv, suv-luxury, taxi, truck and van were replaced with our own
+(sources in assets-src/cartoon/cars.js).

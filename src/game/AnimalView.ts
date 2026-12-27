@@ -12,9 +12,8 @@ import { freeSkeletons } from './characters'
 // minds the sheep. Each wanders to a spot in the yard, stops to eat for a
 // bit, and wanders on. Worked out again when pens change.
 //
-// Pigs, sheep, cows, the horse and the dog are Quaternius's Farm Animals
-// (CC0), with their idle and walk animations; chickens (which the pack
-// doesn't have) and anyone still loading are simple shapes. Each animal's
+// Pigs, sheep, cows, the horse and the dog are our own round cartoon animals
+// (assets-src/cartoon/animals.js), with idle and walk animations; chickens and anyone still loading are simple shapes. Each animal's
 // file is only loaded once a pen that needs it is in the town (packAnimalsFor):
 // a town without a pig pen never loads the pig.
 
@@ -30,8 +29,6 @@ const PACK: Partial<Record<Kind, { file: string; length: number }>> = {
 }
 // Companions: one per pen of these kinds.
 const COMPANION: Partial<Record<string, Kind>> = { 'cow-pasture': 'horse', 'sheep-meadow': 'dog' }
-// The pack came as .fbx files; assets-src/blender/animals.py turned them into
-// .glb, which load like every other model (so the game needs no FBX loader).
 const animalFile = (name: string) => `${import.meta.env.BASE_URL}models/animals/${name}.glb`
 // Chickens are a separate model (Chicken by jeremy, CC-BY), facing -x.
 const CHICKEN_URL = `${import.meta.env.BASE_URL}models/farm/chicken.glb`

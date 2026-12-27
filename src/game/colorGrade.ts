@@ -15,8 +15,8 @@ import * as THREE from 'three'
 // shader, so it costs nothing extra and works at every drawing quality.
 
 // How much more saturated (1: unchanged) and how much more contrast (1: unchanged).
-export const SATURATION = 1.32
-export const CONTRAST = 1.22
+export const SATURATION = 1.1
+export const CONTRAST = 1.06
 
 const GRADE = /* glsl */ `
 vec3 CustomToneMapping( vec3 color ) {

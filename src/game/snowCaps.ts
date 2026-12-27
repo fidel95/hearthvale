@@ -24,7 +24,7 @@ const DRIP_EVERY = 0.07
 // The shared amount: 0 (no caps) to 1 (full caps). Set by setSnowCaps.
 const CAP = { value: 0 }
 
-const material = new THREE.MeshStandardMaterial({ color: '#f6f9fc', roughness: 0.92, metalness: 0, flatShading: true })
+const material = new THREE.MeshStandardMaterial({ color: '#f6f9fc', roughness: 0.92, metalness: 0 })
 material.visible = false
 material.onBeforeCompile = (shader) => {
   shader.uniforms.uCap = CAP
@@ -49,8 +49,8 @@ const cache = new Map<string, THREE.BufferGeometry | null>()
 
 // The cap for a model already fitted to its lot (null if it has no roof to
 // snow on). key: which kind of building it is, to build each only once.
-export function snowCapFor(key: string, fitted: THREE.Object3D): THREE.Mesh | null {
-  if (!cache.has(key)) cache.set(key, buildCap(fitted))
+export function snowCapFor(key: string, fitted: THREE.Object3D, minY?: number): THREE.Mesh | null {
+  if (!cache.has(key)) cache.set(key, buildCap(fitted, minY))
   const geometry = cache.get(key)
   if (!geometry) return null
   const mesh = new THREE.Mesh(geometry, material)
@@ -67,7 +67,7 @@ interface Tri {
   n: THREE.Vector3
 }
 
-export function buildCap(fitted: THREE.Object3D): THREE.BufferGeometry | null {
+export function buildCap(fitted: THREE.Object3D, minY = 0.12): THREE.BufferGeometry | null {
   fitted.updateMatrixWorld(true)
   // The roof's triangles: facing the sky, and above the ground.
   const tris: Tri[] = []
@@ -85,7 +85,7 @@ export function buildCap(fitted: THREE.Object3D): THREE.BufferGeometry | null {
       const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a))
       if (n.lengthSq() < 1e-10) continue
       n.normalize()
-      if (n.y < 0.5 || Math.min(a.y, b.y, c.y) < 0.12) continue
+      if (n.y < 0.5 || Math.min(a.y, b.y, c.y) < minY) continue
       tris.push({ a, b, c, n })
     }
   })

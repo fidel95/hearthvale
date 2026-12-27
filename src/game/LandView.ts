@@ -43,11 +43,11 @@ export function gridOpacity(strong: boolean, zoom: number): number {
   const fade = THREE.MathUtils.smoothstep(zoom, GRID_GONE_ZOOM, GRID_FULL_ZOOM)
   return strong ? GRID_STRONG * Math.max(0.5, fade) : GRID_FAINT * fade
 }
-const COLORS = { owned: ['#69c055', '#93db6e', '#4ea544'], grid: '#ffffff', river: '#3cb0e6', bank: '#d8c68e' }
+const COLORS = { owned: ['#86c56c', '#8bc971', '#81c067'], grid: '#ffffff', river: '#3cb0e6', bank: '#d8c68e' }
 // The countryside: paler than the town's grass, a little darker and cooler
 // under the woods and lighter and warmer in the meadows (scenery.ts puts its
 // groves and flowers in the same places).
-const FIELD = { grass: new THREE.Color('#a8dc8c'), woods: new THREE.Color('#8ecb79'), meadow: new THREE.Color('#bde394') }
+const FIELD = { grass: new THREE.Color('#95cc7e'), woods: new THREE.Color('#89c273'), meadow: new THREE.Color('#9fd288') }
 
 // Smooth noise (0 to 1) over the ground, so the grass varies gently instead
 // of tile by tile: a few overlapping waves at different angles.
@@ -107,7 +107,7 @@ function lawnTexture(contrast = 1): THREE.CanvasTexture {
 }
 
 // Mown stripes: every other row of tiles a shade lighter.
-const STRIPE = 0.045
+const STRIPE = 0
 
 // Where the town's land meets land it doesn't own, its grass fades out over
 // this much of a tile instead of stopping at a hard edge.
@@ -196,14 +196,14 @@ export class LandView {
   private lawnTimer = 0
   private lawnMaterial = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    map: lawnTexture(),
+    map: lawnTexture(0.28),
     // Brighter than white, so the texture's gray comes out as the grass's own green.
     color: new THREE.Color(255 / LAWN_GRAY, 255 / LAWN_GRAY, 255 / LAWN_GRAY),
   })
   // The fade at the land's edge: the lawn, see-through by vertex.
   private edgeMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, map: this.lawnMaterial.map, color: this.lawnMaterial.color.clone(), transparent: true, depthWrite: false })
   // The countryside: the same blades, fainter, colored by vertex (FIELD).
-  private worldMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, map: lawnTexture(0.55), color: this.lawnMaterial.color.clone() })
+  private worldMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, map: lawnTexture(0.2), color: this.lawnMaterial.color.clone() })
   private season = -1
 
   // showSigns: false for a neighbor's town, where there's nothing for you to buy.

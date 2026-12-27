@@ -26,3 +26,4 @@
 	• Twitter:	 twitter.com/KenneyNL
 	• BlueSky:	 kenney.bsky.social
 	• Instagram: instagram.com/kenney_nl
+Several models here were replaced with our own (sources in assets-src/cartoon/things.js).

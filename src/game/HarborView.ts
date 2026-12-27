@@ -207,7 +207,7 @@ const spotOf = (b: PlacedBuilding) => `${b.tile.x},${b.tile.z},${b.rotation}`
 const materials = new Map<string, THREE.MeshStandardMaterial>()
 function material(color: string) {
   let m = materials.get(color)
-  if (!m) materials.set(color, (m = new THREE.MeshStandardMaterial({ color, flatShading: true })))
+  if (!m) materials.set(color, (m = new THREE.MeshStandardMaterial({ color, roughness: 0.45 })))
   return m
 }
 

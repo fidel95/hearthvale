@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<body style="margin:0;background:#8cc468">
+<script type="module">
+// Contact sheet of what the game draws today for the things not yet restyled.
+import { BUILDING_TYPES } from '../../src/game/buildings.ts'
+import { createBuildingObject } from '../../src/game/models.ts'
+import { CARTOON_MODELS } from '../../src/game/cartoonModels.ts'
+import { show } from './show.js'
+const skip = /road|avenue|highway|cobble|^rail|overpass/
+const all = {}
+for (const t of BUILDING_TYPES) if (!CARTOON_MODELS.has(t.id) && !skip.test(t.id)) {
+  const o = createBuildingObject(t)
+  await o.userData.ready
+  all[t.id] = () => ({ build: () => o })
+}
+show(all, 6)
+window.ready = true
+</script>

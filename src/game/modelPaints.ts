@@ -53,8 +53,8 @@ const shed = (walls: string, roofs: string, band: string) => [swatch(15, 2, wall
 export const MODEL_PAINTS: Record<string, ModelPaint> = {
   // Rocks: the Boulders and the Stone Pile, the rocks out in the land, and
   // the Stone Path's flagstones.
-  'forest/rocks-low': { swatches: [swatch(1, 3, STONE_GREY)] },
-  'forest/stones': { swatches: [swatch(15, 3, STONE_GREY)] },
+  'forest/rocks-low': { materials: { rock: STONE_GREY } },
+  'forest/stones': { materials: { rock: STONE_GREY } },
   'nature/rock_largeA': { materials: { dirt: STONE_GREY } }, // (its grassy top stays green)
   'suburban/path-stones-short': { swatches: [swatch(1, 2, STONE_GREY)] },
   // The Picket Fence: one flat white (a gradient reads as dirt on a fence).
@@ -73,6 +73,13 @@ export const MODEL_PAINTS: Record<string, ModelPaint> = {
 // without a canvas to paint on.
 export function paintModel(model: THREE.Object3D, url: string, repaint = repaintSwatches) {
   if (url.includes('/commercial/')) dressFlatRoofs(model, repaint)
+  // Our Blender models: glossy paint, like the cartoon models.
+  if (url.includes('/hearthvale/models/hearthvale/')) {
+    model.traverse((o) => {
+      const material = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined
+      if (material && 'roughness' in material) material.roughness = 0.38
+    })
+  }
   const key = chimneyKey(url)
   const paint = key ? MODEL_PAINTS[key] : undefined
   if (!paint) return

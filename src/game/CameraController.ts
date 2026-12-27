@@ -5,7 +5,8 @@ import { farthestZoom, fitView, type GroundBox, type Insets } from './viewFit'
 // Where the camera sits relative to the ground point it looks at (before
 // turning the view). Equal X, Y and Z = looking down diagonally from a
 // corner = isometric.
-export const OFFSET = new THREE.Vector3(20, 20, 20)
+// (16.33 up: 30 degrees above the ground, the classic city-builder angle.)
+export const OFFSET = new THREE.Vector3(20, 16.33, 20)
 // How far two fingers must twist (radians) before a pinch also turns the view,
 // so an ordinary pinch to zoom doesn't wobble it.
 const TWIST_THRESHOLD = 0.2

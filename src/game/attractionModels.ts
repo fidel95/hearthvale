@@ -1,3 +1,4 @@
+import { toyShape } from './toyShape'
 import * as THREE from 'three'
 import { ownPart } from './modelLoading'
 
@@ -24,8 +25,9 @@ function shapes(...parts: THREE.Object3D[]): () => THREE.Group {
 type Animate = (seconds: number) => void
 
 function part(geometry: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0, material?: THREE.Material): THREE.Mesh {
+  geometry = toyShape(geometry)
   geometry.computeBoundingBox()
-  const mesh = new THREE.Mesh(geometry, material ?? new THREE.MeshStandardMaterial({ color, flatShading: true }))
+  const mesh = new THREE.Mesh(geometry, material ?? new THREE.MeshStandardMaterial({ color, roughness: 0.45 }))
   mesh.position.set(x, y - geometry.boundingBox!.min.y, z)
   mesh.castShadow = true
   mesh.receiveShadow = true
@@ -273,7 +275,7 @@ export function buildFerrisWheel(group: THREE.Group, add: Add, w: number, d: num
     spoke.translate(0, radius / 2, 0)
     spoke.rotateZ(angle - Math.PI / 2)
     for (const sz of [-0.22, 0.22]) {
-      const sMesh = new THREE.Mesh(spoke, new THREE.MeshStandardMaterial({ color: '#f4f7fa', flatShading: true }))
+      const sMesh = new THREE.Mesh(spoke, new THREE.MeshStandardMaterial({ color: '#f4f7fa', roughness: 0.45 }))
       sMesh.position.z = sz
       frame.push(sMesh)
     }
@@ -339,7 +341,7 @@ export function buildReverseBungee(group: THREE.Group, add: Add, w: number, d: n
   for (const sx of [-0.68, 0.68]) {
     const cord = new THREE.Mesh(
       new THREE.CylinderGeometry(0.018, 0.018, 1, 6),
-      new THREE.MeshStandardMaterial({ color: '#e8eef5', flatShading: true }),
+      new THREE.MeshStandardMaterial({ color: '#e8eef5', roughness: 0.45 }),
     )
     cord.position.set(sx / 2, 1.5, 0)
     cords.push(cord)
@@ -553,7 +555,7 @@ export function buildRollerCoaster(group: THREE.Group, add: Add, w: number, d: n
     if (add.solid !== false) {
       const seg = new THREE.Mesh(
         new THREE.BoxGeometry(0.18, 0.06, len),
-        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? '#e63946' : '#ff6b4a', flatShading: true }),
+        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? '#e63946' : '#ff6b4a', roughness: 0.45 }),
       )
       seg.position.copy(mid)
       seg.lookAt(p1)

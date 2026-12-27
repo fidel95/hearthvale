@@ -97,7 +97,7 @@ const paints = new Map<string, THREE.MeshStandardMaterial>()
 function paint(color: string): THREE.MeshStandardMaterial {
   let material = paints.get(color)
   if (!material) {
-    material = new THREE.MeshStandardMaterial({ color, roughness: 0.8, flatShading: true })
+    material = new THREE.MeshStandardMaterial({ color, roughness: 0.8 })
     paints.set(color, material)
   }
   return material

@@ -73,7 +73,8 @@ describe('model paints', () => {
   it('paints every rock and stone one stone grey', async () => {
     // Every model file of a rock or stones: the Boulders, the Stone Pile, the
     // Stone Path, and the rocks of the countryside (scenery.ts) and the wilds (WildsView.ts).
-    const stones = MODEL_PATHS.filter((path) => /rock|stone/.test(keyOf(path)))
+    // (The cartoon models are painted per corner, not from a kit's picture.)
+    const stones = MODEL_PATHS.filter((path) => !path.includes('/cartoon/') && /rock|stone/.test(keyOf(path)))
     expect(stones.map(keyOf).sort()).toEqual(['forest/rocks-low', 'forest/stones', 'nature/rock_largeA', 'suburban/path-stones-short'])
     for (const path of stones) {
       const share = await shareIn(path, STONE_GREY)

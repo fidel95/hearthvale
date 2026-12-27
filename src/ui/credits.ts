@@ -10,7 +10,7 @@
 // named here and in the README, so a credit can't quietly go missing again.
 export const CREDITS =
   'Models by Kenney (kenney.nl), CC0: the City Kits, Car Kit, Train Kit, Watercraft Kit, Nature Kit, Mini Forest, Mini Characters and Modular Road Kit; ' +
-  "Quaternius's Farm Animals and Majadroid's construction site, CC0; " +
+  "Quaternius's Farm Animals and Majadroid's construction site, CC0 (some since replaced by our own models); " +
   "Polyfork's construction kit, CC BY 4.0; " +
   '"Jet" and "Bulldozer" by Poly by Google, and "Chicken" and "Dump truck" by jeremy (poly.pizza), CC BY 3.0. ' +
   'Font: Fredoka (SIL Open Font License). Sounds are made by the game. Built with three.js.'

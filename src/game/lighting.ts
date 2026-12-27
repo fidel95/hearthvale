@@ -23,10 +23,10 @@ import type { Look } from './timeOfDay'
 
 // Where the camera sits relative to the point it looks at, before any turning
 // (CameraController's OFFSET): up and back along both ground axes.
-const VIEW = new THREE.Vector3(20, 20, 20)
-// The sun, relative to the same point: square to the viewer's left and 48°
+const VIEW = new THREE.Vector3(20, 16.33, 20)
+// The sun, relative to the same point: square to the viewer's left and 58°
 // above the ground. (The view's left on the ground is (-1, 0, 1) here.)
-export const SUN_OFFSET = new THREE.Vector3(-14, 22, 14)
+export const SUN_OFFSET = new THREE.Vector3(-12, 27, 12)
 const UP = new THREE.Vector3(0, 1, 0)
 // How far the sun sits from the point it shines at, whatever its height.
 const SUN_DISTANCE = SUN_OFFSET.length()

@@ -1,3 +1,4 @@
+import { toyShape } from './toyShape'
 import * as THREE from 'three'
 import { mountainHeight, type Peak } from './terrain'
 
@@ -28,8 +29,9 @@ const clamp01 = (t: number) => Math.max(0, Math.min(1, t))
 
 // A shape of its own (its bottom at y), for the moving parts.
 function part(geometry: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0, material?: THREE.Material): THREE.Mesh {
+  geometry = toyShape(geometry)
   geometry.computeBoundingBox()
-  const mesh = new THREE.Mesh(geometry, material ?? new THREE.MeshStandardMaterial({ color, flatShading: true }))
+  const mesh = new THREE.Mesh(geometry, material ?? new THREE.MeshStandardMaterial({ color, roughness: 0.45 }))
   mesh.position.set(x, y - geometry.boundingBox!.min.y, z)
   mesh.castShadow = true
   return mesh
@@ -363,7 +365,7 @@ export function buildSpaceport(group: THREE.Group, add: Add) {
   puffs.userData.flies = true
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2
-    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: '#f1f1ee', transparent: true, opacity: 0, flatShading: true, depthWrite: false }))
+    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: '#f1f1ee', transparent: true, opacity: 0, roughness: 0.45, depthWrite: false }))
     mesh.position.set(pad.x, 0.35, pad.z)
     puffs.add(mesh)
     smoke.push({ mesh, dir: new THREE.Vector3(Math.cos(a), 0.15 + (i % 3) * 0.1, Math.sin(a)) })

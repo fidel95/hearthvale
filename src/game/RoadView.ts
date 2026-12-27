@@ -47,7 +47,7 @@ interface Look {
 }
 
 const LOOKS: Record<RoadStyle, Look> = {
-  asphalt: { surface: '#5d6168', top: ROAD_TOP.asphalt, curb: '#d8d4cb', edge: '#a9a397', paint: '#f2f2f2', lamp: 'classic' },
+  asphalt: { surface: '#55585f', top: ROAD_TOP.asphalt, curb: '#ddd6bf', edge: '#f3eeda', paint: '#f4c63d', lamp: 'classic' },
   dirt: { surface: '#9a7650', top: ROAD_TOP.dirt, curb: null, edge: '#7d5f3f', paint: null, lamp: null },
   cobble: { surface: '#8d7f70', top: ROAD_TOP.cobble, curb: '#cbbfa8', edge: '#a39680', paint: null, lamp: 'lantern' },
   avenue: { surface: '#6f7689', top: ROAD_TOP.avenue, curb: '#c2c2cd', edge: '#505565', paint: '#d8dcea', lamp: 'kit' },
@@ -55,6 +55,8 @@ const LOOKS: Record<RoadStyle, Look> = {
   highway: { surface: '#8e939b', top: ROAD_TOP.highway, curb: null, edge: '#8e939b', paint: '#f2f2f2', lamp: null },
 }
 const HIGHWAY = { lane: '#4b4f57', yellow: '#f2c230', barrier: '#c9ccd2', rail: '#aeb4bc', sign: '#2f8f4e', glow: '#fff1c4' }
+const ZEBRA = '#f4f4ee' // zebra crossings
+const FLAGSTONE = '#b9b29c' // the joints between paving slabs
 const RUTS = '#b08e64' // a dirt road's wheel tracks
 const JOINTS = '#76695b' // between a cobbled street's bricks
 const MEDIAN = '#c2c2cd'
@@ -278,7 +280,7 @@ export class RoadView {
               const across = -0.32 + i * 0.16
               const w = d.dx !== 0 ? 0.16 : 0.08
               const depth = d.dz !== 0 ? 0.16 : 0.08
-              box(look.paint, w, 0.005, depth, c.x + d.dx * 0.38 + (d.dz !== 0 ? across : 0), top, c.z + d.dz * 0.38 + (d.dx !== 0 ? across : 0))
+              box(ZEBRA, w, 0.005, depth, c.x + d.dx * 0.38 + (d.dz !== 0 ? across : 0), top, c.z + d.dz * 0.38 + (d.dx !== 0 ? across : 0))
             }
           }
         } else if (look.curb && HAS_SIDEWALK[style]) {
@@ -287,6 +289,15 @@ export class RoadView {
           const w = d.dx !== 0 ? SIDEWALK : 1
           const depth = d.dz !== 0 ? SIDEWALK : 1
           box(look.curb, w, SIDEWALK_TOP, depth, c.x + d.dx * (0.5 - SIDEWALK / 2), 0, c.z + d.dz * (0.5 - SIDEWALK / 2))
+          // Joints between the paving slabs, four to a tile.
+          if (style === 'asphalt') {
+            const out = 0.5 - SIDEWALK / 2
+            for (const along of [-0.375, -0.125, 0.125, 0.375]) {
+              const x = c.x + d.dx * out + (d.dz !== 0 ? along : 0)
+              const z = c.z + d.dz * out + (d.dx !== 0 ? along : 0)
+              box(FLAGSTONE, d.dx !== 0 ? SIDEWALK : 0.012, 0.003, d.dz !== 0 ? SIDEWALK : 0.012, x, SIDEWALK_TOP, z)
+            }
+          }
           const edge = 0.5 - SIDEWALK - (style === 'avenue' ? 0.03 : 0)
           const thick = style === 'avenue' ? 0.06 : 0.025 // the kit's dark band along the curb
           box(look.edge, d.dx !== 0 ? thick : 1, style === 'avenue' ? top + 0.004 : 0.055, d.dz !== 0 ? thick : 1, c.x + d.dx * edge, 0, c.z + d.dz * edge)

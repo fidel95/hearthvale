@@ -26,23 +26,23 @@ export const PALETTE = {
   // Kenney City Kit colors
   green: '#61cb8b', yellow: '#ffc044', orange: '#ff7e44', red: '#cf534f',
   blue: '#6794d9', skyblue: '#d0e8ff', purple: '#a878e8', pink: '#f378f0',
-  steel: '#868ba1', charcoal: '#4f5260', lavender: '#a0a8c9', white: '#ffffff',
+  steel: '#868ba1', charcoal: '#4f5260', lavender: '#a0a8c9', white: '#fdfbf3',
   salmon: '#f1976c', brown: '#b06041', peach: '#f2bf99', cream: '#fde4c7',
   terracotta: '#cf735b', apricot: '#faae8a', black: '#3a3c3f', slate: '#515566',
   slate2: '#666b80', bluegray: '#8e95b3', ink: '#38383d', leaf: '#3da679',
   // Our buildings
   glass: '#5b8fd6', glassdark: '#3e5f96', brick: '#b9503e', brickdark: '#8f3b30',
-  wood: '#9a6a43', wooddark: '#6e4a2f', stone: '#c9c3b6', stonedark: STONE_GREY, // (the one stone grey of every rock: modelPaints.ts)
+  wood: '#8a5a34', wooddark: '#6e4a2f', stone: '#c9c2b2', stonedark: STONE_GREY, // (the one stone grey of every rock: modelPaints.ts)
   concrete: '#b8bcc4', asphalt: '#5a5e66', roofred: '#c8463a', roofblue: '#3f6fc4',
-  roofgreen: '#3f9a6a', roofgray: '#6d7380', gold: '#f2c14e', firered: '#d83a33',
+  roofgreen: '#3f9a6a', roofgray: '#6d7380', gold: '#f1c04a', firered: '#d83a33',
   navy: '#2f4f8a', mint: '#cdeee0', butter: '#ffe9b0', snow: '#f6f7fb',
-  lilac: '#e3d8ff', lightwood: '#d8a86a', grass: '#6cc24a', hedge: '#3f9a4f',
+  lilac: '#e3d8ff', lightwood: '#d8a86a', grass: '#6cc24a', hedge: '#5aa83a',
   sand: '#f0dca8', rust: '#b8642e', light: '#fff6c8', teal: '#2fae8f',
   water: '#38b6e0', turf: '#5eb84d', sail: '#f8f4e8', hull: '#7a4928',
   rose: '#ff5c8a', sunny: '#ffd23f', coral: '#ff6b4a', darkwood: '#5c381e',
   lime: '#7be068', violet: '#b46cf0', aqua: '#2bb3b1', tyre: '#2b2e33',
   pipe: '#c8d0d8', paleblue: '#9fd3f0', soil: '#8a5a3c', hay: '#e8c55a',
-  lawn: '#7cc85a', path: '#e3d3a8', foliage: '#4caf50', foliagedark: '#2f8a44',
+  lawn: '#7cc85a', path: '#e3d3a8', foliage: '#6cbb45', foliagedark: '#4c9636',
   olive: '#6b7a3a', khaki: '#b8a878', barnred: '#c23b30', solar: '#2c4a8a',
 }
 export type Paint = keyof typeof PALETTE | `#${string}`
@@ -64,7 +64,7 @@ export interface PartOptions {
 const windowGlass = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05 })
 lightWindows(windowGlass, null)
 const materials: Record<Finish, THREE.Material> = {
-  matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 }),
+  matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0 }),
   shiny: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, metalness: 0.05 }),
   glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
   window: windowGlass,
@@ -154,7 +154,8 @@ export class Kit {
 
   // A box w (x) × h (y) × d (z), its base centered at (x, y, z), its edges bevelled.
   box(w: number, h: number, d: number, x: number, y: number, z: number, color: Paint, o: PartOptions = {}) {
-    const b = Math.min(o.bevel ?? 0.015, w / 3, h / 3, d / 3)
+    // Fat rounded edges, like the cartoon models.
+    const b = Math.min((o.bevel ?? 0.015) * 2, w / 3, h / 3, d / 3)
     let g: THREE.BufferGeometry
     if (b < 0.004 || Math.min(w, h, d) < 0.05) g = new THREE.BoxGeometry(w, h, d)
     else {
@@ -575,6 +576,8 @@ export class Kit {
     for (const name of Object.keys(geo.attributes)) if (name !== 'position' && name !== 'normal') geo.deleteAttribute(name)
     if (!geo.attributes.normal) geo.computeVertexNormals()
     const base = new THREE.Color(color in PALETTE ? PALETTE[color as keyof typeof PALETTE] : color)
+    // Brighter and richer, to sit with the cartoon models.
+    base.offsetHSL(0, 0.12, 0.015)
     const pos = geo.attributes.position
     let lo = Infinity
     let hi = -Infinity

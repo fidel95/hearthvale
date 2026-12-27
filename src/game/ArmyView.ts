@@ -62,7 +62,7 @@ const RUN_ANIMATION = RUN_SPEED / (0.7 * (SOLDIER_HEIGHT / HEIGHT))
 // up, and how high it's lifted then (a share of its height). The body
 // tips over its feet, which pushes the front of the boots down: lifted this
 // much, the boots' toes rest on the ground, and the helmet clears it.
-export const PUSH_UP = { lean: [1.3, 1.1], lift: [0.14, 0.13] }
+export const PUSH_UP = { lean: [1.3, 1.1], lift: [-0.05, -0.098] }
 // The smudge under each soldier's feet (groundShadows.ts): how wide, how dark.
 const SHADOW = { size: SOLDIER_HEIGHT * 0.7, darkness: 0.4 }
 const MAX_BASES = 4

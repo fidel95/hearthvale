@@ -8,7 +8,8 @@ import { SEA_LEVEL } from './coast'
 import { lieOnTowel, LIFT_CHAIR, SWIMMER } from './LeisureView'
 import { unpackVertices } from './modelLoading'
 import { ARMY_BASE, BEACH, PALETTE_GRIDS } from './models'
-import { dressHead, SOLDIER_NAMES, strikePose } from './soldiers'
+import { ROUND_HEIGHT, roundPerson } from './roundPeople'
+import { SOLDIER_NAMES, strikePose, UNIFORM } from './soldiers'
 
 // The Army Base's squad and helicopter (ArmyView.ts) and the beach and ski
 // people (LeisureView.ts): the numbers they're placed and posed by, checked
@@ -29,7 +30,6 @@ async function loadCharacter(name: string) {
     gltf.scene.updateMatrixWorld(true)
   }
   pose('idle')
-  const standing = new THREE.Box3().setFromObject(gltf.scene, true)
   const body = gltf.scene.getObjectByName('body-mesh') as THREE.SkinnedMesh
   const head = gltf.scene.getObjectByName('head-mesh') as THREE.SkinnedMesh
   const bones: Record<string, THREE.Bone> = {}
@@ -37,7 +37,7 @@ async function loadCharacter(name: string) {
     if (o instanceof THREE.Bone) bones[o.name] = o
   })
   // How much the game shrinks it, to HEIGHT tall.
-  const scale = HEIGHT / (standing.max.y - standing.min.y)
+  const scale = HEIGHT / ROUND_HEIGHT
   return { scene: gltf.scene, body, head, bones, scale, pose }
 }
 
@@ -98,9 +98,9 @@ describe('the army', () => {
   it('does push-ups on the toes, the helmet off the ground, without landing on the rank in front', async () => {
     for (const name of SOLDIER_NAMES) {
       const soldier = await loadCharacter(name)
-      // The helmet, as soldiers.ts puts it on.
-      const headBone = soldier.head.skeleton.bones.findIndex((b) => b.name === 'head')
-      soldier.head.geometry = dressHead(soldier.head.geometry, headBone, soldier.head.skeleton.boneInverses[headBone])
+      // In uniform and helmet, as soldiers.ts draws one.
+      soldier.body.geometry = roundPerson(soldier.body.skeleton.bones.map((b) => b.name), name, 0, UNIFORM)
+      soldier.head.removeFromParent()
       // ArmyView's soldier: an outer group that leans, the character inside
       // facing +x, grown to SOLDIER_HEIGHT.
       soldier.scene.scale.setScalar(soldier.scale)

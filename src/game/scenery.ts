@@ -262,10 +262,10 @@ export class Scenery {
           ? { tree: 0.16, rock: 0.05, bush: 0.04, flowers: 0.02, grass: 0.05 }
           : {
               tree: 0.012 + 0.3 * ease(0.52, 0.8, wood),
-              rock: 0.015,
-              bush: 0.012 + 0.07 * ease(0.42, 0.6, wood) * (1 - ease(0.7, 0.85, wood)),
-              flowers: 0.32 * ease(0.6, 0.85, field) * (1 - ease(0.5, 0.7, wood)),
-              grass: 0.025 + 0.06 * ease(0.45, 0.7, field),
+              rock: 0.004,
+              bush: 0.003 + 0.02 * ease(0.42, 0.6, wood) * (1 - ease(0.7, 0.85, wood)),
+              flowers: 0.08 * ease(0.6, 0.85, field) * (1 - ease(0.5, 0.7, wood)),
+              grass: 0.004 + 0.012 * ease(0.45, 0.7, field),
             }
         let roll = noise(x, z, 1)
         const c = tileToWorld({ x, z })
@@ -307,7 +307,7 @@ export class Scenery {
       mesh.setMatrixAt(i, matrix)
     }
     const instanced = (geometry: THREE.BufferGeometry, color: string, count: number) => {
-      const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ color, flatShading: true }), Math.max(1, count))
+      const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.45 }), Math.max(1, count))
       mesh.count = count
       mesh.castShadow = true
       mesh.receiveShadow = true

@@ -1,19 +1,19 @@
 /* Hearthvale styles. Colors live in variables so the whole look can be
    retuned in one place. */
 :root {
-  --panel: rgba(255, 252, 245, 0.96);
-  --ink: #3b2f22;
-  --ink-soft: #7a6a55;
+  --panel: rgba(246, 250, 254, 0.96);
+  --ink: #1a2943;
+  --ink-soft: #395b96;
   --accent: #e08a2c;
-  --border: #e3d6bf;
+  --border: #bfd0e3;
   --good: #3a8f5c;
   --bad: #c2412d;
   --gold: #ffd84d;
   /* Bright, toy-like controls: a light top, a darker bottom edge that the
      button sinks into when pressed. */
   --font: 'Fredoka Variable', 'Fredoka', system-ui, sans-serif;
-  --raised: 0 3px 0 rgba(120, 82, 36, 0.28), 0 5px 12px rgba(0, 0, 0, 0.12);
-  --cream: linear-gradient(#fffdf6, #f5e8cc);
+  --raised: 0 3px 0 rgba(36, 67, 120, 0.28), 0 5px 12px rgba(0, 0, 0, 0.12);
+  --cream: linear-gradient(#f6faff, #ccdff5);
 }
 
 * {
@@ -123,7 +123,7 @@ button {
 
 .chip:active {
   translate: 0 2px;
-  box-shadow: 0 1px 0 rgba(120, 82, 36, 0.28);
+  box-shadow: 0 1px 0 rgba(36, 67, 120, 0.28);
 }
 
 /* The counter's icon, in a shiny bubble of its own color. */
@@ -133,7 +133,7 @@ button {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff 0, var(--chip-color, #f3e3c3) 75%);
+  background: radial-gradient(circle at 35% 30%, #fff 0, var(--chip-color, #c3d9f3) 75%);
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
   font-size: 16px;
   line-height: 1;
@@ -197,7 +197,7 @@ button {
   background: none;
   box-shadow: none;
   font-size: 34px;
-  filter: drop-shadow(0 2px 0 rgba(150, 90, 0, 0.35));
+  filter: drop-shadow(0 2px 0 rgba(0, 55, 150, 0.35));
 }
 
 .chip-level .icon {
@@ -213,7 +213,7 @@ button {
   color: #fff;
   font-size: 14px;
   font-weight: 700;
-  -webkit-text-stroke: 3px #b86b00;
+  -webkit-text-stroke: 3px #0043b8;
   paint-order: stroke fill;
 }
 
@@ -259,7 +259,7 @@ button {
 
 .chip-settings {
   padding: 4px 9px;
-  color: #7a5634; /* the icon's color (it draws in currentColor) */
+  color: #304d7e; /* the icon's color (it draws in currentColor) */
 }
 
 /* Happiness beside the population: a small colored badge (Hud.showPeople). */
@@ -304,7 +304,7 @@ button {
 }
 
 .chip-group > .chip + .chip {
-  border-left: 1px solid rgba(122, 86, 52, 0.15);
+  border-left: 1px solid rgba(48, 77, 126, 0.15);
 }
 
 .chip-group > .chip:hover {
@@ -313,7 +313,7 @@ button {
 
 .chip-group > .chip:active {
   translate: none;
-  background: rgba(122, 86, 52, 0.08);
+  background: rgba(48, 77, 126, 0.08);
 }
 
 @media (max-width: 440px) {
@@ -462,7 +462,7 @@ button {
 .hint-info {
   font-size: 13px;
   font-weight: 600;
-  color: #ffe3a8;
+  color: #acd1fb;
 }
 
 .hint-done {
@@ -543,11 +543,11 @@ button {
   translate: -50% 0;
   display: flex;
   gap: 6px;
-  background: linear-gradient(#f6e6c4, #e6cc9a);
+  background: linear-gradient(#c4dbf6, #9abde6);
   border: 2px solid #fff;
   border-radius: 22px;
   padding: 6px 6px 8px;
-  box-shadow: 0 4px 0 rgba(120, 82, 36, 0.3), 0 8px 22px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 4px 0 rgba(36, 67, 120, 0.3), 0 8px 22px rgba(0, 0, 0, 0.18);
 }
 
 /* Each tool is a little tile that sinks in when pressed; Build is green. */
@@ -560,8 +560,8 @@ button {
   padding: 6px 6px 5px;
   border: none;
   border-radius: 15px;
-  background: linear-gradient(#fff, #f8edd6);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8), 0 3px 0 #c9a873;
+  background: linear-gradient(#fff, #d6e6f8);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8), 0 3px 0 #739bc9;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -574,12 +574,12 @@ button {
 }
 
 .tool:hover {
-  background: linear-gradient(#fff, #fff4dc);
+  background: linear-gradient(#fff, #deecfd);
 }
 
 .tool:active {
   translate: 0 2px;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8), 0 1px 0 #c9a873;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8), 0 1px 0 #739bc9;
 }
 
 .tool-build,
@@ -620,7 +620,7 @@ button {
   padding: 6px 12px;
   border: none;
   border-radius: 999px;
-  background: #f3e8d2;
+  background: #d2e1f3;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -629,7 +629,7 @@ button {
 
 .catalog-tab.active {
   background: linear-gradient(#f7ad4c, var(--accent));
-  box-shadow: 0 2px 0 #b5661a;
+  box-shadow: 0 2px 0 #1a53b5;
   color: #fff;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
 }
@@ -729,7 +729,7 @@ button {
 }
 
 .catalog-item.locked {
-  background: #f3eee5;
+  background: #e5ecf3;
 }
 
 .catalog-name {
@@ -774,7 +774,7 @@ button {
   border-radius: 999px;
   border: 2px solid #fff;
   background: var(--gold);
-  color: #3b2f22;
+  color: #1a2943;
   font-weight: 700;
   font-size: 13px;
   white-space: nowrap;
@@ -846,7 +846,7 @@ button {
    (a gold coin on a gold bubble was hard to see). */
 .bubble-coins .bubble-face,
 .bubble-coins .bubble-face::after {
-  background: #fffaf0;
+  background: #f1f7fe;
   border-color: #f5b72a;
 }
 
@@ -871,7 +871,7 @@ button {
 
 .bubble-withered .bubble-face,
 .bubble-withered .bubble-face::after {
-  background: #d8d0c2;
+  background: #c2ccd8;
 }
 
 @keyframes bob {
@@ -892,15 +892,15 @@ button {
 .popup-coins {
   font-size: 22px;
   color: var(--gold);
-  -webkit-text-stroke: 1px #6b4108;
-  text-shadow: 0 2px 0 #6b4108, 0 0 8px rgba(0, 0, 0, 0.35);
+  -webkit-text-stroke: 1px #082c6b;
+  text-shadow: 0 2px 0 #082c6b, 0 0 8px rgba(0, 0, 0, 0.35);
 }
 
 /* Notes (sales tax, seed costs): smaller, dark, and starting lower so they don't cover the coins pop-up. */
 .popup-note {
   font-size: 13px;
   color: #fff;
-  background: rgba(59, 47, 34, 0.85);
+  background: rgba(26, 41, 67, 0.85);
   padding: 2px 8px;
   border-radius: 999px;
   translate: 0 24px;
@@ -910,9 +910,9 @@ button {
 
 .popup-goods {
   font-size: 18px;
-  color: #f3dcb0;
-  -webkit-text-stroke: 1px #6b4a1f;
-  text-shadow: 0 2px 0 #6b4a1f;
+  color: #b0cff3;
+  -webkit-text-stroke: 1px #1f3b6b;
+  text-shadow: 0 2px 0 #1f3b6b;
   translate: -40px 8px;
   animation-name: float-up-goods;
 }
@@ -927,7 +927,7 @@ button {
 /* An out-of-stock shop: a grey bubble that doesn't bob. */
 .bubble-stock .bubble-face,
 .bubble-stock .bubble-face::after {
-  background: #d8d0c2;
+  background: #c2ccd8;
 }
 
 .bubble-stock .bubble-face {
@@ -973,7 +973,7 @@ button {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(30, 24, 16, 0.35);
+  background: rgba(13, 20, 33, 0.35);
   z-index: 10;
 }
 
@@ -1181,7 +1181,7 @@ button {
   border: none;
   border-radius: 12px;
   background: linear-gradient(#f7ad4c, var(--accent));
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #b5661a;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #1a53b5;
   color: #fff;
   font-weight: 600;
   font-size: 15px;
@@ -1191,7 +1191,7 @@ button {
 
 .panel-button:active:not(:disabled) {
   translate: 0 2px;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 1px 0 #b5661a;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 1px 0 #1a53b5;
 }
 
 /* XP: blue, and offset to the right so it doesn't sit on top of the coins pop-up. */
@@ -1221,7 +1221,7 @@ button {
   padding: 4px 8px;
   border: 2px solid #fff;
   border-radius: 8px;
-  background: #fff6e0;
+  background: #e2effd;
   color: var(--ink);
   font-size: 12px;
   font-weight: 700;
@@ -1279,8 +1279,8 @@ button {
 }
 
 .panel-button.secondary {
-  background: linear-gradient(#fff, #f1e4c9);
-  box-shadow: inset 0 0 0 1px #e6d5b5, 0 3px 0 #cdb48a;
+  background: linear-gradient(#fff, #c9dcf1);
+  box-shadow: inset 0 0 0 1px #b5cce6, 0 3px 0 #8aa9cd;
   color: var(--ink);
   text-shadow: none;
 }
@@ -1299,7 +1299,7 @@ button {
   flex-direction: column;
   width: min(640px, 100%);
   max-height: 62%;
-  background: #fffcf5; /* solid: the toolbar it slides over shouldn't show through */
+  background: #f6fafe; /* solid: the toolbar it slides over shouldn't show through */
   border: 1px solid var(--border);
   border-bottom: none;
   border-radius: 18px 18px 0 0;
@@ -1350,7 +1350,7 @@ button {
   font-size: 19px;
   font-weight: 600;
   color: #fff;
-  -webkit-text-stroke: 3px #b8641a;
+  -webkit-text-stroke: 3px #1a54b8;
   paint-order: stroke fill;
 }
 
@@ -1632,12 +1632,12 @@ button {
   place-items: center;
   aspect-ratio: 1;
   border-radius: 10px;
-  background: #fff4dc;
+  background: #deecfd;
   border: 2px solid var(--gold);
 }
 
 .slot.missing {
-  background: #f1ede6;
+  background: #e6ebf1;
   border-color: var(--border);
 }
 
@@ -1865,7 +1865,7 @@ button {
 .coach-skip {
   border: none;
   background: none;
-  color: #cbbfa9;
+  color: #a9b9cb;
   font-size: 12px;
   cursor: pointer;
   /* The words are small, but a finger isn't: padding makes the tappable area
@@ -2020,7 +2020,7 @@ button {
 /* A shop cut off from the roads: a warning-striped bubble that doesn't bob. */
 .bubble-noroad .bubble-face,
 .bubble-noroad .bubble-face::after {
-  background: #ffe08a;
+  background: #90c1f9;
 }
 
 .bubble-noroad .bubble-face {
@@ -2143,7 +2143,7 @@ button {
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fffdf6;
+  background: #f6faff;
   color: var(--ink);
   font: inherit;
   font-size: 0.9em;
@@ -2259,13 +2259,13 @@ button {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff 0, #ffe6b0 80%);
+  background: radial-gradient(circle at 35% 30%, #fff 0, #b4d5fb 80%);
   font-size: 28px;
   line-height: 1;
 }
 
 .quest-giver.ready {
-  background: linear-gradient(#ffe680, #f5b52e);
+  background: linear-gradient(#86bcf9, #f5b52e);
   animation: quest-glow 1.2s ease-in-out infinite;
 }
 
@@ -2339,7 +2339,7 @@ button {
   font-size: 28px;
   font-weight: 600;
   color: #fff;
-  -webkit-text-stroke: 4px #b8641a;
+  -webkit-text-stroke: 4px #1a54b8;
   paint-order: stroke fill;
 }
 
@@ -2373,7 +2373,7 @@ button {
 .level-star-icon {
   font-size: 110px;
   line-height: 1;
-  filter: drop-shadow(0 4px 0 rgba(150, 90, 0, 0.35));
+  filter: drop-shadow(0 4px 0 rgba(0, 55, 150, 0.35));
 }
 
 .level-number {
@@ -2385,7 +2385,7 @@ button {
   color: #fff;
   font-size: 34px;
   font-weight: 700;
-  -webkit-text-stroke: 6px #b86b00;
+  -webkit-text-stroke: 6px #0043b8;
   paint-order: stroke fill;
 }
 
@@ -2454,15 +2454,15 @@ button {
 }
 
 .build-card.unaffordable .build-price {
-  background: linear-gradient(#ece2cf, #d3c4a6);
-  box-shadow: 0 2px 0 #b5a483;
+  background: linear-gradient(#cfddec, #a6bbd3);
+  box-shadow: 0 2px 0 #839ab5;
   color: var(--ink-soft);
   text-shadow: none;
 }
 
 .build-card.locked .build-price {
-  background: linear-gradient(#766c5f, #4a4238);
-  box-shadow: 0 2px 0 #2e2922;
+  background: linear-gradient(#3b5e9a, #24395e);
+  box-shadow: 0 2px 0 #16233a;
 }
 
 .build-new {
@@ -2489,7 +2489,7 @@ button {
    something to collect or harvest. ---- */
 
 .bubble-face {
-  background: radial-gradient(circle at 35% 30%, #fff6c8 0, var(--gold) 60%);
+  background: radial-gradient(circle at 35% 30%, #cbe2fc 0, var(--gold) 60%);
 }
 
 .bubble-coins .bubble-face::before,
@@ -2649,7 +2649,7 @@ button {
   inset: 0;
   pointer-events: none;
   z-index: 3;
-  background: #fffbe8;
+  background: #e9f3fe;
   opacity: 0;
 }
 
@@ -2869,7 +2869,7 @@ button {
 
 .fin-col.active,
 .fin-col:hover {
-  background: rgba(59, 47, 34, 0.06);
+  background: rgba(26, 41, 67, 0.06);
 }
 
 .fin-bar {
@@ -2919,7 +2919,7 @@ button {
 .fin-share {
   grid-column: 1 / -1;
   height: 6px;
-  background: rgba(59, 47, 34, 0.08);
+  background: rgba(26, 41, 67, 0.08);
   border-radius: 3px;
 }
 
@@ -3020,7 +3020,7 @@ button {
 
 .daily-day.today {
   border-color: var(--accent);
-  background: linear-gradient(#fff6d6, #ffe08a);
+  background: linear-gradient(#d8e9fd, #90c1f9);
   box-shadow: 0 0 0 3px rgba(224, 138, 44, 0.25);
 }
 
@@ -3056,7 +3056,7 @@ button {
 .market-want {
   padding: 4px 8px;
   border-radius: 999px;
-  background: #f4efe6;
+  background: #e6edf4;
   font-size: 14px;
   font-weight: 600;
 }
@@ -3119,7 +3119,7 @@ button {
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  background: rgba(255, 252, 245, 0.28);
+  background: rgba(246, 250, 254, 0.28);
   border: 2px solid rgba(255, 255, 255, 0.7);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
   backdrop-filter: blur(4px);
@@ -3156,7 +3156,7 @@ button {
   max-width: min(90vw, 460px);
   padding: 8px 14px;
   border-radius: 14px;
-  background: rgba(30, 24, 18, 0.62);
+  background: rgba(13, 21, 35, 0.62);
   color: #fff;
   font-size: 14px;
   text-align: center;
@@ -3193,4 +3193,15 @@ button {
   textarea {
     font-size: max(16px, 1em) !important;
   }
+}
+
+/* The glossy toy-blue frame round the bottom bar, and a shine on the chips. */
+.toolbar {
+  background: linear-gradient(#7db8ff, #2f6fd6 55%, #2457ac);
+  border: 3px solid #fff;
+}
+
+.chip {
+  background: linear-gradient(#ffffff 45%, #dbeafd 52%, #c6ddfb);
+  border: 2px solid #3f78cc;
 }

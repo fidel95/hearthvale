@@ -162,8 +162,9 @@ def _finish_part(obj, color, bevel, gradient):
     dims = obj.dimensions
     if bevel > 0 and min(dims) >= 0.06:
         mod = obj.modifiers.new('bevel', 'BEVEL')
-        mod.width = bevel
-        mod.segments = 1
+        # Fat rounded edges, like the cartoon models.
+        mod.width = min(bevel * 2.2, min(dims) / 3)
+        mod.segments = 2
         mod.limit_method = 'ANGLE'
         mod.angle_limit = math.radians(40)
         bpy.context.view_layer.objects.active = obj
@@ -436,7 +437,7 @@ def export(path):
     obj.data.materials.append(material())
     for poly in obj.data.polygons:
         poly.material_index = 0
-    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35))
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
     bpy.ops.export_scene.gltf(
         filepath=path,
         export_format='GLB',
@@ -487,6 +488,7 @@ def cstrut(a, b, r, color='steel', r_end=None, seg=8):
 
 def csphere(r, x=0, y=0, z=0, color='white', seg=12, rings=8, sy=1):
     """A ball centered at (x, y, z); sy squashes it upright."""
+    seg, rings = max(seg, 18), max(rings, 12)
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=r)
     if sy != 1:
