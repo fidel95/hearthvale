@@ -9,7 +9,7 @@ import { footprintCenter } from './grid'
 // two batches for the whole town (instancing), so it costs two draw calls
 // however big the town gets.
 
-const LAWN = new THREE.Color('#5aa94a')
+const LAWN = new THREE.Color('#8fcb68')
 const PAVING = new THREE.Color('#d9d2c2')
 
 // Green places (parks, gardens, playing fields, the beach) keep their own ground.
@@ -71,17 +71,17 @@ export class LotView {
     this.city = city
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
     const shadowMaterial = new THREE.MeshBasicMaterial({
-      color: '#1f3a12',
+      color: '#3d4a16', // a warm olive shade, not a dark ring
       alphaMap: roundedSquare(10, 18),
       transparent: true,
-      opacity: 0.32,
+      opacity: 0.16,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     })
     const padMaterial = new THREE.MeshStandardMaterial({
-      map: roundedSquare(0, 3, 'rgba(0,0,0,0.18)'),
+      map: roundedSquare(0, 3, 'rgba(0,0,0,0.1)'),
       transparent: true,
       depthWrite: false,
       polygonOffset: true,

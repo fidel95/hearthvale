@@ -45,13 +45,31 @@ async function draw(type: BuildingType): Promise<string> {
   const object = await pictureOf(type)
 
   // Frame the object: an orthographic camera looking from the game's angle,
-  // sized to the object's bounding sphere so big and small buildings both fill the picture.
-  const sphere = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere())
-  const r = Math.max(sphere.radius, 0.5)
+  // fitted closely round it, so big and small buildings both fill the picture.
+  const box = new THREE.Box3().setFromObject(object)
+  const center = box.getCenter(new THREE.Vector3())
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100)
+  camera.position.copy(center).add(new THREE.Vector3(1, 1, 1))
+  camera.lookAt(center)
+  camera.updateMatrixWorld()
+  // See where each of the eight corners of the box round the object lands in
+  // the camera's view: the farthest ones say how big the picture must be.
+  let halfWidth = 0.25
+  let halfHeight = 0.25
+  for (const x of [box.min.x, box.max.x])
+    for (const y of [box.min.y, box.max.y])
+      for (const z of [box.min.z, box.max.z]) {
+        const corner = new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse)
+        halfWidth = Math.max(halfWidth, Math.abs(corner.x))
+        halfHeight = Math.max(halfHeight, Math.abs(corner.y))
+      }
   const aspect = WIDTH / HEIGHT
-  const camera = new THREE.OrthographicCamera(-r * aspect, r * aspect, r, -r, -100, 100)
-  camera.position.copy(sphere.center).add(new THREE.Vector3(1, 1, 1))
-  camera.lookAt(sphere.center)
+  const half = Math.max(halfHeight, halfWidth / aspect) * 1.03 // a hair of room
+  camera.left = -half * aspect
+  camera.right = half * aspect
+  camera.top = half
+  camera.bottom = -half
+  camera.updateProjectionMatrix()
 
   scene.add(object)
   // Pictures are always of a sunny day: windows unlit, even if it's night in town.

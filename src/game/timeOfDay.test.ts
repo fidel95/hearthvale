@@ -25,7 +25,7 @@ describe('Time of day', () => {
     expect(noon.fill.intensity).toBe(LIGHT.fill.intensity)
     expect(noon.sky.intensity).toBe(LIGHT.sky.intensity)
     expect(noon.sun.height).toBeCloseTo(Math.asin(SUN_OFFSET.y / SUN_OFFSET.length()))
-    expect(noon.background.getHexString()).toBe('9fd4f0')
+    expect(noon.background.getHexString()).toBe('b7e0ea')
     expect(noon.glow).toBe(0)
   })
 

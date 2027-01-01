@@ -5,9 +5,9 @@ import { Model, shade, WHITE, DARK, GOLD, STONE, WOOD, GREENS, GLASS } from './k
 export const catalog2 = {}
 const add = (id, fn) => (catalog2[id] = () => { const m = new Model(); fn(m); return m })
 
-const TURF = '#7cbc52', PATH = '#e2d9c2', WATER = '#4fb6e6', RED = '#c2453a', BLUE = '#3f6fb0'
+const TURF = '#93c96a', PATH = '#e2d9c2', WATER = '#4fb6e6', RED = '#c2453a', BLUE = '#3f6fb0'
 const ground = (m, w, d, color = TURF) => m.box(w - 0.04, 0.025, d - 0.04, color)
-const tree = (m, x, z, s = 1, color = GREENS[0]) => m.cyl(0.035 * s, 0.22 * s, WOOD, x, 0, z, 8).leaf(0.19 * s, color, x, 0.34 * s, z).leaf(0.13 * s, GREENS[1], x + 0.09 * s, 0.3 * s, z + 0.07 * s).leaf(0.11 * s, color, x - 0.09 * s, 0.4 * s, z - 0.03 * s)
+const tree = (m, x, z, s = 1, color = GREENS[0]) => m.cyl(0.035 * s, 0.22 * s, WOOD, x, 0, z, 8).foliage(0.19 * s, color, x, 0.34 * s, z).foliage(0.13 * s, GREENS[1], x + 0.09 * s, 0.3 * s, z + 0.07 * s).foliage(0.11 * s, color, x - 0.09 * s, 0.4 * s, z - 0.03 * s)
 const lamp = (m, x, z, h = 0.55) => m.cyl(0.035, 0.04, DARK, x, 0, z, 8).cyl(0.016, h, DARK, x, 0, z, 8).box(0.09, 0.1, 0.09, GLASS, x, h, z).cone(0.08, 0.07, DARK, x, h + 0.1, z, 4, Math.PI / 4)
 const bench = (m, x, z, ry = 0) => {
   const c = Math.cos(ry), s = Math.sin(ry), at = (u, v) => [x + u * c + v * s, z - u * s + v * c]
@@ -120,7 +120,7 @@ add('hospital', (m) => {
 add('park', (m) => {
   ground(m, 2, 2)
   m.box(1.95, 0.008, 0.26, PATH, 0, 0.026, 0).box(0.26, 0.009, 1.95, PATH, 0, 0.026, 0).cyl(0.4, 0.012, PATH, 0, 0.026, 0, 28)
-  m.cyl(0.24, 0.09, STONE, 0, 0.03, 0, 20).cyl(0.21, 0.03, '#6b4a30', 0, 0.1, 0, 20).leaf(0.08, GREENS[0], 0, 0.17, 0)
+  m.cyl(0.24, 0.09, STONE, 0, 0.03, 0, 20).cyl(0.21, 0.03, '#6b4a30', 0, 0.1, 0, 20).foliage(0.08, GREENS[0], 0, 0.17, 0)
   for (let i = 0; i < 10; i++) m.ball(0.04, ['#ff5f8f', '#ffd23f', WHITE][i % 3], Math.cos(i * 0.628) * 0.14, 0.15, Math.sin(i * 0.628) * 0.14)
   tree(m, -0.6, -0.6, 1.3); tree(m, 0.62, -0.55, 1.1, '#e07b2f'); tree(m, -0.65, 0.6, 1.0); tree(m, 0.66, 0.66, 0.8)
   bench(m, -0.42, -0.22); bench(m, 0.42, 0.22, Math.PI); lamp(m, 0.22, -0.3); m.flowers(0.45, -0.3, 8, 0.3).flowers(-0.4, 0.3, 8, 0.3)
@@ -141,7 +141,7 @@ add('flower-bed', (m) => {
 })
 add('bench', (m) => { m.box(0.7, 0.012, 0.4, PATH); bench(m, 0, 0) })
 add('lamp-post', (m) => { lamp(m, 0, 0, 0.75); m.box(0.2, 0.02, 0.02, DARK, 0, 0.6, 0).ball(0.04, '#ff5f8f', -0.11, 0.56, 0).ball(0.04, '#ff5f8f', 0.11, 0.56, 0) })
-add('hedge', (m) => { m.box(0.92, 0.22, 0.26, '#4c9636'); for (let i = 0; i < 9; i++) m.leaf(0.11, GREENS[i % 3], -0.4 + i * 0.1, 0.22 + (i % 2) * 0.02, 0, 0.8) })
+add('hedge', (m) => { m.box(0.92, 0.22, 0.26, '#4c9636'); for (let i = 0; i < 9; i++) m.foliage(0.11, GREENS[i % 3], -0.4 + i * 0.1, 0.22 + (i % 2) * 0.02, 0, 0.8) })
 add('gazebo', (m) => {
   ground(m, 2, 2)
   m.cyl(0.72, 0.1, STONE, 0, 0, 0, 8).cyl(0.66, 0.03, '#d9b98a', 0, 0.1, 0, 8)
@@ -168,8 +168,8 @@ const arches = (m, color, deco) => {
   for (const x of [-0.75, 0.75]) m.box(0.16, 0.85, 0.16, color, x, 0, 0).box(0.22, 0.08, 0.22, STONE, x, 0, 0)
   for (let i = 0; i <= 14; i++) { const a = (i / 14) * Math.PI, x = -Math.cos(a) * 0.75, y = 0.83 + Math.sin(a) * 0.45; m.box(0.2, 0.16, 0.16, color, x, y - 0.08, 0); deco?.(x, y, i) }
 }
-add('blossom-arch', (m) => arches(m, WHITE, (x, y, i) => m.leaf(0.11, i % 2 ? '#ff9ec4' : '#ffc2da', x, y, 0.07).leaf(0.07, GREENS[1], x + 0.05, y + 0.05, -0.08)))
-add('light-arch', (m) => arches(m, '#2f7040', (x, y, i) => m.leaf(0.09, '#397d47', x, y, 0).ball(0.035, [RED, GOLD, '#3f9fd0', '#ff5f8f'][i % 4], x, y - 0.02, 0.11)))
+add('blossom-arch', (m) => arches(m, WHITE, (x, y, i) => m.foliage(0.11, i % 2 ? '#ff9ec4' : '#ffc2da', x, y, 0.07).foliage(0.07, GREENS[1], x + 0.05, y + 0.05, -0.08)))
+add('light-arch', (m) => arches(m, '#2f7040', (x, y, i) => m.foliage(0.09, '#397d47', x, y, 0).ball(0.035, [RED, GOLD, '#3f9fd0', '#ff5f8f'][i % 4], x, y - 0.02, 0.11)))
 add('grand-arch', (m) => {
   for (const x of [-0.7, 0.7]) m.box(0.4, 1.0, 0.45, '#efe4c8', x).box(0.48, 0.09, 0.52, STONE, x).box(0.46, 0.05, 0.5, WHITE, x, 0.72)
   for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI; m.box(0.2, 0.2, 0.4, WHITE, -Math.cos(a) * 0.45, 0.68 + Math.sin(a) * 0.32, 0) }
@@ -260,7 +260,7 @@ add('cow-pasture', (m) => pen(m, 3, 3, RED, '#6b4a4a', () => { bale(m, -0.3, -1.
 function orchard(m, fruit, leaf) {
   ground(m, 2, 2)
   for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.3]) {
-    m.cyl(0.055, 0.28, WOOD, x, 0, z, 9, 0.035).leaf(0.27, leaf, x, 0.47, z, 0.9).leaf(0.17, GREENS[1], x + 0.14, 0.42, z + 0.09)
+    m.cyl(0.055, 0.28, WOOD, x, 0, z, 9, 0.035).foliage(0.27, leaf, x, 0.47, z, 0.9).foliage(0.17, GREENS[1], x + 0.14, 0.42, z + 0.09)
     for (let i = 0; i < 9; i++) { const a = i * 2.4; m.ball(0.045, fruit, x + Math.cos(a) * 0.25, 0.4 + (i % 4) * 0.075, z + Math.abs(Math.sin(a)) * 0.24) }
   }
   rail(m, -0.95, 0.92, 0.3, 0.92, '#c7904e')
@@ -279,7 +279,7 @@ function craft(m, { w, d = 1.0, wall, roof, awning, door = '#6b3f2a' }) {
 }
 add('bakehouse', (m) => { craft(m, { w: 1.3, wall: '#e9c28a', roof: '#a8503a', awning: '#c2453a' }); m.chimney(-0.35, 0.98, -0.5); m.dome(0.24, '#b5653f', 0.7, 0.025, 0.45).box(0.16, 0.13, 0.04, DARK, 0.7, 0.025, 0.67).cyl(0.05, 0.3, '#8a4a3a', 0.7, 0.22, 0.4, 8); for (let i = 0; i < 4; i++) m.ball(0.06, '#d99545', -0.1 + i * 0.13, 0.1, 0.55, 1.4, 0.7, 0.9); m.box(0.55, 0.05, 0.2, WOOD, 0.09, 0.025, 0.55) })
 add('dairy', (m) => { craft(m, { w: 1.3, wall: '#f4f1e8', roof: '#3f6fb0', awning: '#3f6fb0' }); for (const [x, z] of [[0.6, 0.5], [0.75, 0.35], [0.78, 0.6]]) m.cyl(0.075, 0.2, '#c9d2da', x, 0.025, z, 14).cyl(0.045, 0.06, '#c9d2da', x, 0.225, z, 14).cyl(0.055, 0.02, '#8a93a0', x, 0.28, z, 14); m.cyl(0.13, 0.06, '#ffd23f', -0.55, 0.025, 0.55, 20).cyl(0.1, 0.06, '#f7c52a', -0.55, 0.085, 0.55, 20) })
-add('winery', (m) => { craft(m, { w: 2.0, wall: '#d9b99a', roof: '#6b3a5a', awning: '#7a3a6a' }); for (const x of [0.55, 0.72, 0.89]) barrel(m, x, 0.55); barrel(m, 0.64, 0.55, 0.17); barrel(m, 0.8, 0.55, 0.17); for (let i = 0; i < 4; i++) { const x = -1.0 + i * 0.22; m.box(0.03, 0.25, 0.03, WOOD, x, 0, 0.7).leaf(0.11, GREENS[2], x, 0.24, 0.7).ball(0.035, '#7a3a8a', x, 0.17, 0.79).ball(0.03, '#7a3a8a', x + 0.03, 0.13, 0.79) } })
+add('winery', (m) => { craft(m, { w: 2.0, wall: '#d9b99a', roof: '#6b3a5a', awning: '#7a3a6a' }); for (const x of [0.55, 0.72, 0.89]) barrel(m, x, 0.55); barrel(m, 0.64, 0.55, 0.17); barrel(m, 0.8, 0.55, 0.17); for (let i = 0; i < 4; i++) { const x = -1.0 + i * 0.22; m.box(0.03, 0.25, 0.03, WOOD, x, 0, 0.7).foliage(0.11, GREENS[2], x, 0.24, 0.7).ball(0.035, '#7a3a8a', x, 0.17, 0.79).ball(0.03, '#7a3a8a', x + 0.03, 0.13, 0.79) } })
 add('farmers-market', (m) => {
   ground(m, 3, 2, PATH)
   const stall = (x, z, c) => {

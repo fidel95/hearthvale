@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { forest, nature } from './buildings'
+import { forest, nature, wildModel } from './buildings'
 import { tileToWorld } from './grid'
 import { loadStanding, type Part } from './scenery'
 import type { Wild, WildKind, Wilds } from './wilds'
@@ -20,16 +20,18 @@ interface Variant {
   tree?: boolean // sways
 }
 const n = (name: string, height: number, tree = false): Variant => ({ url: nature(name), node: name, height, tree })
+// Our own leafy trees and bushes (assets-src/cartoon/wild.js).
+const leafy = (name: string, height: number, tree = false): Variant => ({ url: wildModel(name), height, tree })
 const VARIANTS = {
-  leafy: n('tree_default', 1.35, true),
-  oak: n('tree_oak', 1.15, true),
-  round: n('tree_fat', 1.2, true),
-  pine: { url: forest('tree'), height: 1.45, tree: true },
-  tallPine: { url: forest('tree-high'), height: 1.8, tree: true },
+  leafy: leafy('tree-round', 1.35, true),
+  oak: leafy('tree-round', 1.15, true),
+  round: leafy('tree-round', 1.25, true),
+  pine: leafy('tree-pine', 1.45, true),
+  tallPine: leafy('tree-pine', 1.8, true),
   rock: n('rock_largeA', 0.32),
   boulders: { url: forest('rocks-low'), height: 0.4 },
-  bush: n('plant_bushLarge', 0.42),
-  shrub: n('plant_bushDetailed', 0.34),
+  bush: leafy('bush', 0.42),
+  shrub: leafy('bush', 0.34),
   stump: n('stump_old', 0.3),
 } satisfies Record<string, Variant>
 type VariantName = keyof typeof VARIANTS

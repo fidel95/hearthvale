@@ -12,6 +12,14 @@ import { el } from './dom'
 // Both have a title, a close button, a scrolling body and an optional footer
 // for buttons, and both close with Escape.
 
+// Window titles are big plain words (the design system puts no picture beside
+// them), so a picture at the start of a title is left off: "🔨 Build" reads
+// "Build". \p{Extended_Pictographic} matches emoji; the other two codes are the
+// invisible parts some emoji are made of.
+export function headline(title: string): string {
+  return title.replace(/^(?:[\p{Extended_Pictographic}\u{FE0F}\u{200D}]+\s*)+/u, '') || title
+}
+
 export class Sheet {
   private static current: Sheet | null = null
 
@@ -23,7 +31,7 @@ export class Sheet {
 
   constructor(container: HTMLElement, title: string, className = '') {
     if (className) this.root.classList.add(className)
-    this.titleEl.textContent = title
+    this.titleEl.textContent = headline(title)
     const header = el('div', 'sheet-header')
     const close = el('button', 'sheet-close', '✕')
     close.setAttribute('aria-label', 'Close')
@@ -40,7 +48,7 @@ export class Sheet {
   }
 
   setTitle(title: string) {
-    this.titleEl.textContent = title
+    this.titleEl.textContent = headline(title)
   }
 
   // Footer buttons; pass none to hide the footer.
@@ -98,7 +106,7 @@ export class Modal {
   // One modal at a time: if another is showing (say Welcome back and a new
   // river notice when the game opens), this one waits and shows when it closes.
   show(title: string, ...buttons: HTMLElement[]) {
-    this.titleEl.textContent = title
+    this.titleEl.textContent = headline(title)
     this.footer.replaceChildren(...buttons)
     this.footer.hidden = buttons.length === 0
     if (Modal.showing && Modal.showing !== this) {

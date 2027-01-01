@@ -204,6 +204,8 @@ const suburban = (name: string) => `${import.meta.env.BASE_URL}models/suburban/$
 export const forest = (name: string) => `${import.meta.env.BASE_URL}models/forest/${name}.glb`
 // Kenney's Nature Kit, CC0: trees, bushes, flowers, rocks and more.
 export const nature = (name: string) => `${import.meta.env.BASE_URL}models/nature/${name}.glb`
+// Our own leafy countryside trees and bushes (assets-src/cartoon/wild.js).
+export const wildModel = (name: string) => `${import.meta.env.BASE_URL}models/wild/${name}.glb`
 // Kenney's City Kit (Commercial) and (Industrial), CC0: shops, apartments, factories and utilities.
 const commercial = (name: string) => `${import.meta.env.BASE_URL}models/commercial/${name}.glb`
 const industrial = (name: string) => `${import.meta.env.BASE_URL}models/industrial/${name}.glb`

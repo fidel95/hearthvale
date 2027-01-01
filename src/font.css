@@ -1,16 +1,13 @@
-/* The game's font: Fredoka (SIL Open Font License 1.1, Copyright 2016 The
-   Fredoka Project Authors), from the @fontsource-variable/fredoka package.
+/* The game's font: Gabarito (SIL Open Font License 1.1, Copyright 2023 The
+   Gabarito Project Authors), from the @fontsource-variable/gabarito package.
+   It's the Diorama design system's font: round, friendly and bold.
 
-   A font file holds the drawings of its letters. The package splits Fredoka
-   into three files, "subsets": latin (English and most of Western Europe,
-   30 kB), latin-ext (the extra letters of languages like Polish and
-   Turkish, 5 kB) and hebrew (9 kB). Importing the package itself declares all three, so the build
-   ships all three, and the offline cache downloads every file the build
-   makes, used or not. All the game's text is in English, in the latin
-   file (src/tests/font.test.ts checks every character), so only that one
-   is declared here, and only it is built and downloaded.
+   A font file holds the drawings of its letters. The package splits Gabarito
+   into files for different alphabets; all the game's text is in English, in
+   the latin file (src/tests/font.test.ts checks every character), so only that
+   one is declared here, and only it is built and downloaded.
 
-   - "Variable": one file has every weight from 300 (light) to 700 (bold).
+   - "Variable": one file has every weight from 400 (regular) to 900 (black).
    - unicode-range: the characters this file has. For any other (an emoji,
      an arrow), the browser uses the next font in --font (style.css).
    - font-display: swap shows the text in that next font until this one
@@ -18,10 +15,10 @@
    - The url names a file in the package; Vite finds it in node_modules and
      copies it into the build (dist/assets/) with a fingerprint in its name. */
 @font-face {
-  font-family: 'Fredoka Variable';
+  font-family: 'Gabarito Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 300 700;
-  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2-variations');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  font-weight: 400 900;
+  src: url('@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212;
 }

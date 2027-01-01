@@ -138,6 +138,7 @@ const SAVE_FAILED_MESSAGE = "⚠️ Your browser isn't letting Hearthvale save, 
 export class Game {
   private container: HTMLElement
   private renderer: THREE.WebGLRenderer
+  private skyShown = '' // the sky color last given to the page
   // Draws HTML labels (bubbles, pop-ups) at 3D positions, on top of the canvas.
   private labelRenderer = new CSS2DRenderer()
   private scene = new THREE.Scene()
@@ -261,9 +262,9 @@ export class Game {
     this.labelRenderer.domElement.style.overflow = 'clip'
     container.appendChild(this.labelRenderer.domElement)
 
-    this.scene.background = new THREE.Color('#9fd4f0')
+    this.scene.background = new THREE.Color('#b7e0ea')
     // A light haze far away gives the view depth (WeatherView keeps its color matched to the sky).
-    this.scene.fog = new THREE.Fog('#9fd4f0', 48, 105)
+    this.scene.fog = new THREE.Fog('#b7e0ea', 48, 105)
 
     // An orthographic camera has no perspective: far things are not smaller.
     // CameraController places it looking down at an angle from a corner,
@@ -695,6 +696,12 @@ export class Game {
     this.disasterView.raining = this.weather.isRaining && !this.weather.snow
     // Roads soak up the rain and dry slowly after (wetRoads.ts).
     this.roadWetness = nextWetness(this.roadWetness, this.weather.isRaining && !this.weather.snow, Math.min(dt, 100) / 1000)
+    // The page fades the top of the town into the sky (style.css, .hud::before),
+    // so it needs the sky's color, which changes with the time and weather.
+    if (this.scene.background instanceof THREE.Color) {
+      const sky = this.scene.background.getHexString()
+      if (sky !== this.skyShown) document.documentElement.style.setProperty('--sky', `#${(this.skyShown = sky)}`)
+    }
     if (this.scene.background instanceof THREE.Color)
       setRoadWetness(this.roadWetness, this.scene.background, this.effects.enabled && this.weather.isRaining && !this.weather.snow ? 1 : 0, (frameTime / 1000) % 1000) // (kept small: big numbers lose precision on the graphics card)
     this.roadView.setWet(this.roadWetness)

@@ -32,7 +32,7 @@ const SAMPLES = 12
 // How far the points reach from the surface, in world units (a tile is 1).
 const RADIUS = 0.3
 // How dark full shade is (0: none, 1: black).
-const STRENGTH = 0.85
+const STRENGTH = 0.6
 // The shade is raised to this power: a little shade stays light, while deep
 // corners get properly dark.
 const POWER = 1.6

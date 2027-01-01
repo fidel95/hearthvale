@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { forest, nature } from './buildings'
+import { forest, nature, wildModel } from './buildings'
 import { GRID_SIZE, tileToWorld, type Tile } from './grid'
 import { nearMountain, underEastRange } from './terrain'
 import { loadMeshParts, NATURE_GREENS } from './models'
@@ -37,22 +37,24 @@ interface Kind {
   group: Group
 }
 const n = (name: string, height: number, group: Group): Kind => ({ url: nature(name), node: name, height, group })
+// Our own leafy trees and bushes (assets-src/cartoon/wild.js).
+const leafy = (name: string, height: number, group: Group): Kind => ({ url: wildModel(name), node: undefined, height, group })
 const KINDS = {
-  pine: { url: forest('tree'), height: 1.5, group: 'tree' },
-  tallPine: { url: forest('tree-high'), height: 2.1, group: 'tree' },
+  pine: leafy('tree-pine', 1.5, 'tree'),
+  tallPine: leafy('tree-pine', 2.1, 'tree'),
   boulders: { url: forest('rocks-low'), height: 0.42, group: 'rock' },
-  leafy: n('tree_default', 1.5, 'tree'),
-  oak: n('tree_oak', 1.25, 'tree'),
-  round: n('tree_fat', 1.3, 'tree'),
-  branchy: n('tree_detailed', 1.5, 'tree'),
-  slim: n('tree_cone', 1.4, 'tree'),
+  leafy: leafy('tree-round', 1.5, 'tree'),
+  oak: leafy('tree-round', 1.25, 'tree'),
+  round: leafy('tree-round', 1.15, 'tree'),
+  branchy: leafy('tree-round', 1.65, 'tree'),
+  slim: leafy('tree-pine', 1.4, 'tree'),
   fallOak: n('tree_oak_fall', 1.25, 'tree'),
   fallBirch: n('tree_default_fall', 1.5, 'tree'),
   rock: n('rock_largeA', 0.3, 'rock'),
   stump: n('stump_old', 0.3, 'rock'),
   logs: n('log_stackLarge', 0.3, 'rock'),
-  bush: n('plant_bushLarge', 0.4, 'bush'),
-  shrub: n('plant_bushDetailed', 0.3, 'bush'),
+  bush: leafy('bush', 0.4, 'bush'),
+  shrub: leafy('bush', 0.3, 'bush'),
   red: n('flower_redA', 0.24, 'flower'),
   yellow: n('flower_yellowA', 0.24, 'flower'),
   purple: n('flower_purpleA', 0.24, 'flower'),

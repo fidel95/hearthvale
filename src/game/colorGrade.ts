@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 
-// The town's color grade: richer colors and a little more contrast.
+// The town's color grade: a gentle last touch on every color.
 //
-// The town was looking washed out, pastel and soft: bright, saturated toy
-// towns read as cheerful and alive. So every color, at the very end of
-// drawing (the "tone mapping" step, where the light's colors are turned
-// into screen colors), is pushed a little:
+// The Diorama look is light and soft, so the push is small: a touch richer,
+// and no extra contrast (darks stay open). At the very end of drawing (the
+// "tone mapping" step, where the light's colors are turned into screen
+// colors), every color is:
 //   - more saturated: each color moved away from its own grey,
 //   - more contrast: darks a little darker, lights a little lighter.
 //
@@ -15,8 +15,8 @@ import * as THREE from 'three'
 // shader, so it costs nothing extra and works at every drawing quality.
 
 // How much more saturated (1: unchanged) and how much more contrast (1: unchanged).
-export const SATURATION = 1.1
-export const CONTRAST = 1.06
+export const SATURATION = 1.04
+export const CONTRAST = 1
 
 const GRADE = /* glsl */ `
 vec3 CustomToneMapping( vec3 color ) {

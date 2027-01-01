@@ -22,7 +22,7 @@ const REACH = 0.3
 // part is hidden under the walls and what shows is the fade out from them.
 const INSET = 0.05
 // How dark it is at its darkest (0: not at all, 1: black).
-const DARKNESS = 0.3
+const DARKNESS = 0.2
 
 // The shade is worked out by the graphics card for every pixel, from how far
 // that pixel is from the model's outline, in tiles: so it's the same soft

@@ -13,4 +13,4 @@ export const CREDITS =
   "Quaternius's Farm Animals and Majadroid's construction site, CC0 (some since replaced by our own models); " +
   "Polyfork's construction kit, CC BY 4.0; " +
   '"Jet" and "Bulldozer" by Poly by Google, and "Chicken" and "Dump truck" by jeremy (poly.pizza), CC BY 3.0. ' +
-  'Font: Fredoka (SIL Open Font License). Sounds are made by the game. Built with three.js.'
+  'Font: Gabarito (SIL Open Font License). Sounds are made by the game. Built with three.js.'

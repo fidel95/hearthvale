@@ -258,8 +258,8 @@ again", and Update now applied straight away.
 | Merging | Every car merges into one mesh per material with the same triangles and size, and three.js reports no failed merge |
 | Mesh parts | The avenue lamp's 3 parts come out in the lamp's own coordinates; a missing part gives nothing |
 | The tractor's wheels | Found by name, the sizes measured before packing (0.875 and 0.539 across), and a turning wheel stays in place (packing moved each wheel's turning point to its middle, still on the axle) |
-| One font file, the latin one | `font.css` has a single `@font-face`: Fredoka's latin file, with the very characters the package lists for it; no code imports the package's own CSS (which declares all three files); the game and the Studio import `font.css` |
-| It has every character the game shows | Every character in the game's code, data, styles and page that Fredoka has at all is in the latin file (over 1.6 million characters read). A Polish place name added to `buildings.ts` fails it (Ł and ź); the latin-ext ő and the hebrew א are caught, and × · − … é ↑ are in |
+| One font file, the latin one | `font.css` has a single `@font-face`: Gabarito's latin file, with the very characters the package lists for it; no code imports the package's own CSS (which declares all three files); the game and the Studio import `font.css` |
+| It has every character the game shows | Every character in the game's code, data, styles and page that Gabarito has at all is in the latin file, except → ● ○ π, which the phone's own font draws (over 1.6 million characters read). A Polish place name added to `buildings.ts` fails it (Ł and ź); the latin-ext ő is caught, and × · − … é ↑ are in |
 
 **In the game:** the tractor drives out of its shed and across the fields as
 the Car Kit's green tractor, wheels turning; the 26 spare suburban models are

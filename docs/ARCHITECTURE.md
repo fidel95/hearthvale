@@ -96,9 +96,10 @@ The HUD (`ui/Hud.ts`) is a top bar of stat chips, each also a button, and a
 bottom toolbar. On a desktop the top bar is one row; on a phone it's two: the
 counters wrap on the left while the round buttons sit in two rows of three on
 the right (`style.css`, under 440px), which `scripts/topbar-check.mjs`
-measures. Their icons are the game's own (`ui/icons.ts`): small SVG
-drawings, so they look the same on every device, where emoji differ from one
-brand of phone to the next. The coin, goods, energy and star emoji in any text
+measures. Their icons are the game's own (`ui/icons.ts`), so they look the
+same on every device, where emoji differ from one brand of phone to the next:
+the main ones are little 3D pictures (`src/art/`, drawn in Blender by
+`assets-src/diorama/icons.py`), the small buttons' are one-color SVG drawings. The coin, goods, energy and star emoji in any text
 become the same icons too: `el()` and `setText()` pass text through
 `withIcons()`, which swaps each of those emoji for its icon (with a label for
 screen readers). So do five newer emoji older devices draw as empty boxes
@@ -593,13 +594,14 @@ sheets fetch (`scripts/offlineFiles.ts`). So a model file has to earn its place:
   and palette as before. Because all of them read the one file, a color
   changed in `COLORS` retints every model at once, and a new color must go
   at the end (the models find colors by where the swatches sit).
-- **The font: only the letters the game uses.** The `@fontsource-variable/fredoka`
-  package splits Fredoka into three files (latin, latin-ext and hebrew), and
+- **The font: only the letters the game uses.** The `@fontsource-variable/gabarito`
+  package splits Gabarito into three files (latin, latin-ext and extra), and
   importing the package declares all three, so the build made all three and
   the offline cache downloaded them. `src/font.css` declares only the latin
   file (its `url()` names the file in the package; Vite copies it into the
   build), and both the game (`main.ts`) and the Studio import it. Every
-  character in the game's text is in that file, and `src/tests/font.test.ts`
+  character in the game's text is in that file, apart from a few symbols the
+  test lists and leaves to the phone's own font, and `src/tests/font.test.ts`
   keeps it so. The tests read `.css` files as text, which Vitest only allows
   for the files listed in `test.css.include` (vite.config.ts); before that
   was set, the offline test's check of the styles was reading empty text.
@@ -1073,6 +1075,14 @@ keeps backups. The layout is in [DATA_MODEL.md](DATA_MODEL.md#the-copy-and-backu
   `/icon.svg`, with the service worker blocked (Playwright's
   `serviceWorkers: 'block'`), since it answers every page of the site with
   the game.
+
+## The look
+
+The screens follow one design system, a soft toy-model ("diorama") style: warm
+cream surfaces, deep green ink, gold for the main button, no borders, soft warm
+shadows. Colors and shadows are variables at the top of `style.css`, so a
+change there changes every screen. Window titles are plain words (`headline()`
+in `ui/Sheet.ts` leaves off a leading emoji).
 
 ## Layers on screen
 

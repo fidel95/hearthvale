@@ -34,7 +34,7 @@ export function dress(catalog) {
       // As wide as the thing, within its lot (the arches take two tiles).
       const fit = (v) => Math.min(Math.max(v + 0.14, 0.72), v > 1 ? 1.9 : 0.88)
       const w = fit(2 * Math.max(-box.min.x, box.max.x)), d = fit(2 * Math.max(-box.min.z, box.max.z))
-      const top = WINTER.includes(id) ? '#f4f8ff' : PAVED.includes(id) ? '#e8e0cc' : '#7cbc52'
+      const top = WINTER.includes(id) ? '#f4f8ff' : PAVED.includes(id) ? '#e8e0cc' : '#93c96a'
       for (const g of m.paint) g.translate(0, 0.03, 0)
       for (const g of m.glass) g.translate(0, 0.03, 0)
       slab(m, w, d, 0.035, STONE)
@@ -43,21 +43,21 @@ export function dress(catalog) {
       let i = id.length
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
         const x = sx * (w / 2 - 0.11), z = sz * (d / 2 - 0.11)
-        m.leaf(0.055, GREENS[i % 3], x, 0.065, z, 0.8).leaf(0.038, GREENS[(i + 1) % 3], x - sx * 0.06, 0.055, z, 0.8)
+        m.foliage(0.055, GREENS[i % 3], x, 0.065, z, 0.8).foliage(0.038, GREENS[(i + 1) % 3], x - sx * 0.06, 0.055, z, 0.8)
         for (const [u, v] of [[-0.025, 0.02], [0.028, 0.012], [0, -0.03]]) m.ball(0.022, BLOOMS[i % 5], x + u, 0.11, z + v)
         i++
       }
       if (TREES.includes(id) && !id.includes('pine') && id !== 'palm-tree') {
         // Sunlit leaves on top, a shade lighter.
-        const crown = box.max.y + 0.03, light = id === 'autumn-oak' ? '#ffb84d' : id === 'golden-birch' ? '#ffe66d' : '#9ad85a'
-        for (const [u, y, v, r] of [[-0.09, -0.09, 0.1, 0.1], [0.11, -0.13, 0.08, 0.085], [0, -0.06, -0.04, 0.09]]) m.leaf(r, light, u, crown + y, v, 0.75)
+        const crown = box.max.y + 0.03, light = id === 'autumn-oak' ? '#ffb84d' : id === 'golden-birch' ? '#ffe66d' : '#b4dd7a'
+        for (const [u, y, v, r] of [[-0.09, -0.09, 0.1, 0.1], [0.11, -0.13, 0.08, 0.085], [0, -0.06, -0.04, 0.09]]) m.foliage(r, light, u, crown + y, v, 0.75)
       }
       return m
     }
   }
   // The flat ones: flowers and leaves tucked in along them.
   const tuft = (m, x, z, k) => {
-    m.leaf(0.06, GREENS[k % 3], x, 0.05, z, 0.85).leaf(0.04, GREENS[(k + 1) % 3], x + 0.05, 0.035, z + 0.02, 0.85)
+    m.foliage(0.06, GREENS[k % 3], x, 0.05, z, 0.85).foliage(0.04, GREENS[(k + 1) % 3], x + 0.05, 0.035, z + 0.02, 0.85)
     for (const [u, v] of [[-0.02, 0.03], [0.03, 0.02], [0.005, -0.025]]) m.ball(0.023, BLOOMS[k % 5], x + u, 0.1, z + v)
   }
   const flat = {

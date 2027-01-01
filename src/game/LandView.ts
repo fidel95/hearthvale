@@ -43,11 +43,11 @@ export function gridOpacity(strong: boolean, zoom: number): number {
   const fade = THREE.MathUtils.smoothstep(zoom, GRID_GONE_ZOOM, GRID_FULL_ZOOM)
   return strong ? GRID_STRONG * Math.max(0.5, fade) : GRID_FAINT * fade
 }
-const COLORS = { owned: ['#86c56c', '#8bc971', '#81c067'], grid: '#ffffff', river: '#3cb0e6', bank: '#d8c68e' }
+const COLORS = { owned: ['#9bd274', '#a1d77a', '#96ce6f'], grid: '#ffffff', river: '#63bcdc', bank: '#ead4a6' }
 // The countryside: paler than the town's grass, a little darker and cooler
 // under the woods and lighter and warmer in the meadows (scenery.ts puts its
 // groves and flowers in the same places).
-const FIELD = { grass: new THREE.Color('#95cc7e'), woods: new THREE.Color('#89c273'), meadow: new THREE.Color('#9fd288') }
+const FIELD = { grass: new THREE.Color('#a8da85'), woods: new THREE.Color('#97cd78'), meadow: new THREE.Color('#b4e08e') }
 
 // Smooth noise (0 to 1) over the ground, so the grass varies gently instead
 // of tile by tile: a few overlapping waves at different angles.

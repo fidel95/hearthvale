@@ -48,7 +48,7 @@ export class Visit {
     this.neighbor = neighbor
     this.neighbors = neighbors
     this.controls = controls
-    this.scene.background = new THREE.Color('#9fd4f0')
+    this.scene.background = new THREE.Color('#b7e0ea')
     // Lit just like your town (lighting.ts), with shadows as sharp as yours.
     this.lights = new TownLights(this.scene, shadowMapSize)
 

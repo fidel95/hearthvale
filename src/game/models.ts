@@ -59,14 +59,14 @@ const ROOF_SWATCH = { column: 1, row: 1 }
 const WALL_SWATCH = { column: 7, row: 2 }
 
 export const HOME_SCHEMES: { roof: string; walls: string }[] = [
-  { roof: '#e0533f', walls: '#ffe9b0' }, // red roof, butter walls
-  { roof: '#3b7fe0', walls: '#fffaf0' }, // blue, white
-  { roof: '#8a56d6', walls: '#ffd9a8' }, // purple, apricot
-  { roof: '#2fae8f', walls: '#ffcfc0' }, // teal, coral
-  { roof: '#f08a24', walls: '#c9e4ff' }, // orange, sky blue
-  { roof: '#d84f8f', walls: '#e6dcff' }, // pink, lavender
-  { roof: '#4fae4a', walls: '#fff09a' }, // green, lemon
-  { roof: '#7a4b34', walls: '#c8f0d4' }, // brown, mint
+  { roof: '#c4573f', walls: '#f7e4bb' }, // brick red roof, butter walls
+  { roof: '#54698c', walls: '#fbf5e8' }, // slate blue, cream
+  { roof: '#7d6090', walls: '#f6d9b0' }, // plum, apricot
+  { roof: '#3f8a80', walls: '#f4d2c4' }, // teal, coral
+  { roof: '#d6852f', walls: '#d6e5ea' }, // orange, pale blue
+  { roof: '#b55f74', walls: '#eae3ef' }, // rose, lavender
+  { roof: '#62904f', walls: '#f6e8ac' }, // leaf green, lemon
+  { roof: '#85593d', walls: '#d8ebd6' }, // brown, mint
 ]
 
 // Shops and apartments (the City Kit Commercial models) are pale gray with
@@ -76,13 +76,13 @@ const SHOP_WALL_SWATCH = { column: 7, row: 2 }
 const SHOP_TRIM_SWATCH = { column: 1, row: 2 }
 
 export const SHOP_SCHEMES: { walls: string; trim: string }[] = [
-  { walls: '#ffeccc', trim: '#d9534a' }, // cream, red
-  { walls: '#d4f2e4', trim: '#2f9e7a' }, // mint, teal
-  { walls: '#ffd9e2', trim: '#c2457a' }, // pink, berry
-  { walls: '#d6e8ff', trim: '#3a6fc4' }, // sky, blue
-  { walls: '#fff3b0', trim: '#e08a2c' }, // butter, orange
-  { walls: '#e6dcff', trim: '#7a56c4' }, // lavender, purple
-  { walls: '#f2e2d0', trim: '#8a5a44' }, // sand, brown
+  { walls: '#f8ecd4', trim: '#c4573f' }, // cream, brick
+  { walls: '#dcebd8', trim: '#3f8a72' }, // mint, teal
+  { walls: '#f6dcda', trim: '#a94d68' }, // pink, berry
+  { walls: '#dbe7ee', trim: '#486a9a' }, // sky, slate blue
+  { walls: '#f8ebb2', trim: '#cf8628' }, // butter, orange
+  { walls: '#e7e0ee', trim: '#705c92' }, // lavender, plum
+  { walls: '#f1e3d0', trim: '#85593d' }, // sand, brown
 ]
 
 const schemeMaterials = new Map<string, THREE.Material>()

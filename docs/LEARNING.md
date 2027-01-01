@@ -1004,8 +1004,8 @@ their tests (`chimneys.test.ts`, `motion.test.ts`, `rollingNumber.test.ts`,
   `hv.py` saves the palette as a file first, and the packing step that runs
   after Blender (`compress-models.mjs`) can tell, by fingerprint, that each
   copy is that file, and swap it for a link: 0.54 MB less.
-- **A package's defaults ship everything.** `import '@fontsource-variable/fredoka'`
-  declared all three of the font's files, hebrew too, and the build shipped
+- **A package's defaults ship everything.** `import '@fontsource-variable/gabarito'`
+  would declare all three of the font's files, and the build would ship
   them all. Declaring the one file the game needs (`src/font.css`) is a few
   lines, and a test that reads every character of the game's text keeps it
   honest. The same test found a quiet gap: Vitest hands tests empty text for

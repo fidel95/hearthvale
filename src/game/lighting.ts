@@ -33,10 +33,12 @@ const SUN_DISTANCE = SUN_OFFSET.length()
 
 // Colors and strengths. Strengths are in three.js's light units; together
 // they add up to about the brightness the game had before, just shaped better.
+// A warm sun and a lot of soft light from the sky and the grass, so shade is
+// pale and gentle, as in the Diorama pictures (warm sun, blue-white sky).
 export const LIGHT = {
-  sun: { color: '#ffeccc', intensity: 2.5 },
-  fill: { color: '#dfeaff', intensity: 0.7 },
-  sky: { color: '#e8f4ff', ground: '#8fbf6a', intensity: 0.85 },
+  sun: { color: '#fff0d2', intensity: 2.35 },
+  fill: { color: '#e6eeff', intensity: 0.65 },
+  sky: { color: '#d9eaff', ground: '#c4d391', intensity: 1.2 },
 }
 
 // How far the shadow-drawing box reaches from the middle of the view.
@@ -44,7 +46,7 @@ const SHADOW_REACH = 24
 // How soft the shadows' edges are: each pixel checks five spots spread over
 // this many of the shadow picture's pixels, and blends what it finds. 1 is
 // a crisp edge; much more and the spread shows as fine speckle.
-const SHADOW_SOFTNESS = 3
+const SHADOW_SOFTNESS = 4
 
 // Reused by setLook, so no new color is made every frame.
 const SNOW_BOUNCE = new THREE.Color()

@@ -47,7 +47,7 @@ const DAY: Stage = {
   sky: LIGHT.sky.color,
   ground: LIGHT.sky.ground,
   skyPower: LIGHT.sky.intensity,
-  background: '#9fd4f0',
+  background: '#b7e0ea',
   unlit: '#ffffff',
   glow: 0,
 }

@@ -47,20 +47,20 @@ interface Look {
 }
 
 const LOOKS: Record<RoadStyle, Look> = {
-  asphalt: { surface: '#55585f', top: ROAD_TOP.asphalt, curb: '#ddd6bf', edge: '#f3eeda', paint: '#f4c63d', lamp: 'classic' },
-  dirt: { surface: '#9a7650', top: ROAD_TOP.dirt, curb: null, edge: '#7d5f3f', paint: null, lamp: null },
-  cobble: { surface: '#8d7f70', top: ROAD_TOP.cobble, curb: '#cbbfa8', edge: '#a39680', paint: null, lamp: 'lantern' },
-  avenue: { surface: '#6f7689', top: ROAD_TOP.avenue, curb: '#c2c2cd', edge: '#505565', paint: '#d8dcea', lamp: 'kit' },
+  asphalt: { surface: '#918c84', top: ROAD_TOP.asphalt, curb: '#ead9b4', edge: '#f6efd9', paint: '#f7e6b4', lamp: 'classic' },
+  dirt: { surface: '#c9a574', top: ROAD_TOP.dirt, curb: null, edge: '#ab8a5e', paint: null, lamp: null },
+  cobble: { surface: '#b3a08a', top: ROAD_TOP.cobble, curb: '#e2d3b6', edge: '#c4b19a', paint: null, lamp: 'lantern' },
+  avenue: { surface: '#8f8d93', top: ROAD_TOP.avenue, curb: '#c2c2cd', edge: '#505565', paint: '#d8dcea', lamp: 'kit' },
   // The highway draws its own lanes, barrier and rails (drawHighway); this is its concrete shoulder.
   highway: { surface: '#8e939b', top: ROAD_TOP.highway, curb: null, edge: '#8e939b', paint: '#f2f2f2', lamp: null },
 }
-const HIGHWAY = { lane: '#4b4f57', yellow: '#f2c230', barrier: '#c9ccd2', rail: '#aeb4bc', sign: '#2f8f4e', glow: '#fff1c4' }
+const HIGHWAY = { lane: '#7c7972', yellow: '#f2c230', barrier: '#c9ccd2', rail: '#aeb4bc', sign: '#2f8f4e', glow: '#fff1c4' }
 const ZEBRA = '#f4f4ee' // zebra crossings
 const FLAGSTONE = '#b9b29c' // the joints between paving slabs
-const RUTS = '#b08e64' // a dirt road's wheel tracks
+const RUTS = '#b5936a' // a dirt road's wheel tracks
 const JOINTS = '#76695b' // between a cobbled street's bricks
 const MEDIAN = '#c2c2cd'
-const POST = '#3b3f46'
+const POST = '#625d57'
 const BRIDGE = { stone: '#b9b2a4', rail: '#f2efe6' }
 const GLOW = { classic: '#fff1c4', lantern: '#ffd89a' }
 

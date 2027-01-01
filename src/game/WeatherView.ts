@@ -12,7 +12,7 @@ const DROPS = 1400
 const AREA = 26 // half-width of the box of rain around the view
 const HEIGHT = 16
 const FALL = 16 // world units per second
-const SKY = { clear: new THREE.Color('#9fd4f0'), rain: new THREE.Color('#8b9aa6'), winter: new THREE.Color('#c9d8e4') }
+const SKY = { clear: new THREE.Color('#b7e0ea'), rain: new THREE.Color('#8b9aa6'), winter: new THREE.Color('#c9d8e4') }
 // How rain and winter change the sky, as amounts to multiply each of its red,
 // green and blue by: worked out from the daytime colors above, so a clear day
 // turns exactly the gray it always did, and the same change works on any sky

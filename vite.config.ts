@@ -28,6 +28,7 @@ export default defineConfig({
     // here. The game's own are, so tests can read them: font.test.ts checks
     // the font and every character the styles show, offlinePlay.test.ts
     // that no style loads anything from another site.
-    css: { include: [/\/src\/.*\.css/] },
+    // The font package's stylesheet too: font.test.ts reads its character lists.
+    css: { include: [/\/src\/.*\.css/, /gabarito\/index\.css/] },
   },
 })

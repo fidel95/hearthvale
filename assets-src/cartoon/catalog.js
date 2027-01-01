@@ -78,14 +78,14 @@ home('eco-house', { w: 1.2, d: 0.9, floors: 2, wall: '#d9b98a', roof: '#4f9a55',
   extra: (m, h) => {
     const slope = Math.atan2(h.d / 2, h.d / 2)
     for (const u of [-0.32, 0.05, 0.42]) m.add(new THREE.BoxGeometry(0.32, 0.02, 0.36), '#24436e', h.x + u - 0.05, h.top + 0.22, h.z + 0.25, 0, 0, Math.atan2(0.3, h.d / 2))
-    for (let i = 0; i < 8; i++) m.leaf(0.07, GREENS[i % 3], h.x + h.w / 2 + 0.02, h.base + 0.06 + i * 0.09, h.z + 0.2 - (i % 3) * 0.14)
+    for (let i = 0; i < 8; i++) m.foliage(0.07, GREENS[i % 3], h.x + h.w / 2 + 0.02, h.base + 0.06 + i * 0.09, h.z + 0.2 - (i % 3) * 0.14)
   } }, { path: -0.3 })
 home('villa', { w: 1.45, d: 0.95, floors: 2, wall: '#f7dcc0', roof: '#d9693f', roofType: 'hip', door: '#6b3f2a', doorAt: 1, arch: true,
   extra: (m, h) => {
     m.box(0.75, 0.03, 0.22, STONE, h.x - 0.1, h.base + 0.4, h.z + h.d / 2 + 0.11)
     for (let i = 0; i <= 8; i++) m.box(0.022, 0.1, 0.022, WHITE, h.x - 0.45 + i * 0.0875, h.base + 0.43, h.z + h.d / 2 + 0.2)
     m.box(0.74, 0.025, 0.025, WHITE, h.x - 0.1, h.base + 0.53, h.z + h.d / 2 + 0.2)
-    for (const u of [-0.78, 0.74]) m.cyl(0.04, 0.3, WOOD, u, 0, 0.5, 8).cone(0.09, 0.45, '#3f8a3a', u, 0.2, 0.5, 10)
+    for (const u of [-0.78, 0.74]) m.cyl(0.04, 0.3, WOOD, u, 0, 0.5, 8).needles(0.1, 0.45, '#5f9d4c', u, 0.2, 0.5, 0, { leafSize: 0.06 })
   } }, { path: -0.1 })
 home('manor', { w: 1.6, d: 1.0, floors: 2, wall: '#b9574a', roof: '#414a5c', roofType: 'hip', door: '#2e2a3a', doorAt: 2, rise: 0.48, z: -0.22,
   extra: (m, h) => {
@@ -280,28 +280,28 @@ function round(colors, { h = 0.34, r = 0.3 } = {}) {
   const m = new Model()
   trunk(m, h)
   const y = h + r * 0.75
-  m.leaf(r, colors[0], 0, y, 0, 0.95)
-  for (const [x, dy, z, k] of [[-0.2, -0.07, 0.08, 0.66], [0.21, -0.04, 0.05, 0.62], [0.02, 0.2, -0.05, 0.6], [0.06, -0.06, 0.22, 0.55], [-0.05, 0.02, -0.21, 0.6]]) m.leaf(r * k, colors[(x > 0 ? 1 : 2) % colors.length], x * (r / 0.3), y + dy * (r / 0.3), z * (r / 0.3))
+  m.foliage(r, colors[0], 0, y, 0, 0.95)
+  for (const [x, dy, z, k] of [[-0.2, -0.07, 0.08, 0.66], [0.21, -0.04, 0.05, 0.62], [0.02, 0.2, -0.05, 0.6], [0.06, -0.06, 0.22, 0.55], [-0.05, 0.02, -0.21, 0.6]]) m.foliage(r * k, colors[(x > 0 ? 1 : 2) % colors.length], x * (r / 0.3), y + dy * (r / 0.3), z * (r / 0.3))
   return m
 }
-function pine(h, colors = ['#3f8a44', '#4a9a4c']) {
+function pine(h, colors = ['#579a4e', '#66a957']) {
   const m = new Model()
   trunk(m, h * 0.2, 0.055)
-  for (let i = 0; i < 4; i++) m.cone(0.34 - i * 0.06, h * 0.33, colors[i % 2], 0, h * (0.13 + i * 0.19), 0, 11, i * 0.3)
+  for (let i = 0; i < 4; i++) m.needles(0.34 - i * 0.06, h * 0.33, colors[i % 2], 0, h * (0.13 + i * 0.19), 0, i * 0.3)
   return m
 }
-catalog['oak-tree'] = () => round(['#5aa83a', '#6cbb45', '#4c9636'], { r: 0.33 })
-catalog['leafy-tree'] = () => round(['#6cbb45', '#80c950', '#5aa83a'])
-catalog['round-tree'] = () => round(['#4fa04a', '#62b255', '#43903f'], { h: 0.28, r: 0.32 })
-catalog['autumn-oak'] = () => round(['#e07b2f', '#f09a35', '#c95a28'], { r: 0.32 })
+catalog['oak-tree'] = () => round(['#7fbb55', '#93c96a', '#66a447'], { r: 0.33 })
+catalog['leafy-tree'] = () => round(['#93c96a', '#a8d676', '#7fbb55'])
+catalog['round-tree'] = () => round(['#6fae58', '#83bf66', '#5a9a4b'], { h: 0.28, r: 0.32 })
+catalog['autumn-oak'] = () => round(['#e97f3d', '#f29a3e', '#d2662e'], { r: 0.32 })
 catalog['golden-birch'] = () => {
-  const m = round(['#f2c230', '#f7d44f', '#e0a526'], { h: 0.52, r: 0.26 })
+  const m = round(['#f3c041', '#f7d152', '#e0a72e'], { h: 0.52, r: 0.26 })
   m.cyl(0.048, 0.5, '#f2efe4', 0, 0, 0, 9, 0.038)
   for (const y of [0.12, 0.27, 0.4]) m.cyl(0.05, 0.025, DARK, 0, y, 0, 9)
   return m
 }
 catalog['pine-tree'] = () => pine(1.0)
-catalog['tall-pine'] = () => pine(1.45, ['#2f7040', '#397d47'])
+catalog['tall-pine'] = () => pine(1.45, ['#47874c', '#529355'])
 catalog['palm-tree'] = () => {
   const m = new Model()
   for (let i = 0; i < 7; i++) m.cyl(0.075 - i * 0.005, 0.17, i % 2 ? '#a9784a' : '#96673f', Math.sin(i / 4) * 0.12, i * 0.16, 0, 10, 0.06 - i * 0.004)
