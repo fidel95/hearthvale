@@ -36,8 +36,8 @@ export class WelcomeBackPanel {
       this.modal.close()
       this.onCollectAll()
     })
-    if (waiting > 0) this.modal.show('👋 Welcome back!', later, collect)
-    else this.modal.show('👋 Welcome back!', later)
+    if (waiting > 0) this.modal.show('👋 Welcome back', later, collect)
+    else this.modal.show('👋 Welcome back', later)
   }
 }
 

@@ -321,7 +321,7 @@ export class Game {
     this.emergencyView.onSiren = () => this.sound.siren()
     this.emergencyView.onPutOut = () => {
       this.player.grantXp(5)
-      this.hud.toast('🧯 You put out the fire! +5 XP')
+      this.hud.toast('🧯 You put out the fire. +5 XP')
     }
     this.tractorView = new TractorView(this.scene, this.city, this.roadSpace)
     this.tractorView.onTend = (plot) => {
@@ -389,7 +389,7 @@ export class Game {
           },
           fulfill: (n) => {
             const thanks = this.neighbors.fulfill(n, Date.now())
-            if (thanks) this.hud.toast(`${n.avatar} ${n.name} thanks you with a gift of 🪙 ${thanks}!`)
+            if (thanks) this.hud.toast(`${n.avatar} ${n.name} thanks you with a gift of 🪙 ${thanks}.`)
           },
           openFranchise: (n) => franchisePanel.open(n),
           collectFranchise: (n) => {
@@ -493,8 +493,8 @@ export class Game {
       const snow = this.weather.snow
       this.peopleView.setRaining(raining && !snow)
       this.leisureView.raining = raining || snow
-      if (snow) this.hud.toast(raining ? '❄️ It\'s snowing hard!' : '❄️ The snow is easing off.', 'info')
-      else this.hud.toast(raining ? '🌧️ It\'s starting to rain. Umbrellas out!' : '☀️ The rain has stopped.', 'info')
+      if (snow) this.hud.toast(raining ? '❄️ It\'s snowing hard.' : '❄️ The snow is easing off.', 'info')
+      else this.hud.toast(raining ? '🌧️ It\'s starting to rain. Umbrellas out.' : '☀️ The rain has stopped.', 'info')
     }
     this.showTaxEvents(taxPanel)
     const cropPicker = new CropPicker(container, this.city, this.player, (message) => this.hud.toast(message))
@@ -524,13 +524,13 @@ export class Game {
     // Trees, rocks and bushes on your land: a tap clears one.
     builder.wildAt = (tile) => !!this.state.wilds.at(tile)
     this.city.onChange((e) => {
-      if (e.kind === 'land' && e.bought && this.loaded) this.hud.toast('🌳 New land! Tap its trees, rocks and bushes to clear them for coins and XP (and sometimes lumber or bricks).')
+      if (e.kind === 'land' && e.bought && this.loaded) this.hud.toast('🌳 New land. Tap its trees, rocks and bushes to clear them for coins and XP (and sometimes lumber or bricks).')
     })
     builder.onWildTap = (tile) => {
       const now = Date.now()
       if (!this.player.hasEnergy(now)) return this.hud.toast(outOfEnergyMessage(this.player, now), 'warn')
       const cleared = this.state.wilds.clear(tile, now)
-      if (cleared?.material) this.hud.toast(`${WILDS[cleared.wild.kind].icon} Cleared! It left ${MATERIALS[cleared.material].icon} 1 ${MATERIALS[cleared.material].name.toLowerCase()}`)
+      if (cleared?.material) this.hud.toast(`${WILDS[cleared.wild.kind].icon} Cleared. It left ${MATERIALS[cleared.material].icon} 1 ${MATERIALS[cleared.material].name.toLowerCase()}`)
     }
     this.incomeView.marketReady = () => this.state.market.anyDeliverable()
 
@@ -986,7 +986,7 @@ export class Game {
       this.city.economy.award(gift.coins, sleigh ? 'A present from the sleigh' : 'A gift from the UFO')
       this.player.grantXp(gift.xp)
       this.sound.play(sleigh ? 'fanfare' : 'ufo')
-      this.hud.toast(sleigh ? `🎁 The sleigh left a present: +${gift.coins} coins, +${gift.xp} XP!` : `🛸 The visitors left a gift: +${gift.coins} coins, +${gift.xp} XP!`)
+      this.hud.toast(sleigh ? `🎁 The sleigh left a present: +${gift.coins} coins, +${gift.xp} XP` : `🛸 The visitors left a gift: +${gift.coins} coins, +${gift.xp} XP`)
     }
     const notice = builder.onNotice
     builder.onNotice = (message) => {
@@ -1175,7 +1175,7 @@ export class Game {
   private holdParade() {
     const result = this.state.army.holdParade(Date.now())
     if (result.ok) {
-      this.hud.toast(`🎖️ Parade! The squad marches through town: +${PARADE.bonus * 100}% to all rent and sales for ${PARADE.durationMs / 60_000} minutes.`)
+      this.hud.toast(`🎖️ Parade. The squad marches through town: +${PARADE.bonus * 100}% to all rent and sales for ${PARADE.durationMs / 60_000} minutes.`)
       return
     }
     const message =
@@ -1473,8 +1473,8 @@ export class Game {
       )
     }
     events.onChange((e) => {
-      if (e.kind === 'goalDone') this.hud.toast(`🎉 ${e.where}: “${e.label}” done! Claim it in Quests → Events.`)
-      if (e.kind === 'prize') this.hud.toast(`🏆 You won the ${e.name}! It's in your Inventory, ready to place.`)
+      if (e.kind === 'goalDone') this.hud.toast(`🎉 ${e.where}: “${e.label}” done. Claim it in Quests → Events.`)
+      if (e.kind === 'prize') this.hud.toast(`🏆 You won the ${e.name}. It's in your Inventory, ready to place.`)
       badge()
     })
     // A new festival or week can start while you play (the first check is
@@ -1483,7 +1483,7 @@ export class Game {
     this.quests.onChange((e) => {
       if (e.kind === 'questDone') {
         this.sound.play('fanfare')
-        this.hud.toast(`📜 Quest complete: ${e.quest.title}! Claim your reward in Quests.`)
+        this.hud.toast(`📜 Quest complete: ${e.quest.title}. Claim your reward in Quests.`)
       }
       if (e.kind === 'achievement') this.hud.toast(`${e.achievement.icon} Achievement: ${e.achievement.name} ${'★'.repeat(e.tier)}`)
       badge()
@@ -1491,11 +1491,11 @@ export class Game {
     this.state.goals.onChange((e) => {
       if (e.kind === 'mastery') this.hud.toast(`${e.mastery.icon || '🏅'} ${e.mastery.name} mastery ${'★'.repeat(e.stars)} · +${e.coins} coins, +${e.xp} XP`)
       if (e.kind === 'milestone') {
-        this.hud.toast(`${e.milestone.icon} ${e.milestone.label} ${e.goal.toLocaleString()}! +${e.coins} coins, +${e.xp} XP`)
-        if (e.title) this.hud.toast(`🏘️ Your town is now a ${e.title}!`)
+        this.hud.toast(`${e.milestone.icon} ${e.milestone.label} ${e.goal.toLocaleString()}. +${e.coins} coins, +${e.xp} XP`)
+        if (e.title) this.hud.toast(`🏘️ Your town is now a ${e.title}.`)
       }
       if (e.kind === 'ambition') {
-        this.hud.toast(`${e.ambition.icon} Ambition reached: ${e.ambition.name}! +${e.ambition.coins.toLocaleString()} coins, +${e.ambition.xp} XP`)
+        this.hud.toast(`${e.ambition.icon} Ambition reached: ${e.ambition.name}. +${e.ambition.coins.toLocaleString()} coins, +${e.ambition.xp} XP`)
         if (e.trophy) this.hud.toast(`🏆 The ${e.trophy} is in your Inventory, ready to place.`)
       }
     })
@@ -1506,10 +1506,10 @@ export class Game {
     this.collections.onChange((e) => {
       if (e.kind === 'found') {
         const building = 'building' in e.event ? e.event.building : null
-        if (building) this.incomeView.popup(building, `${e.item.icon} ${e.item.name} found!`, 'note')
-        else this.hud.toast(`${e.item.icon} Found a ${e.item.name} for your collections!`)
+        if (building) this.incomeView.popup(building, `${e.item.icon} ${e.item.name} found`, 'note')
+        else this.hud.toast(`${e.item.icon} Found a ${e.item.name} for your collections.`)
       }
-      if (e.kind === 'completed') this.hud.toast(`🏆 ${e.collection.name} complete! Reward collected.`)
+      if (e.kind === 'completed') this.hud.toast(`🏆 ${e.collection.name} complete. Reward collected.`)
     })
   }
 
@@ -1520,7 +1520,7 @@ export class Game {
         levelUpPanel.show(event)
         const reach = collectReach(event.level)
         if (reach > collectReach(event.level - 1))
-          this.hud.toast(reach === collectReach(NEARBY_COLLECT_LEVEL) ? '🧺 New: collecting from one building now collects everything ready around it too!' : `🧺 Collecting now reaches ${reach} tiles around`)
+          this.hud.toast(reach === collectReach(NEARBY_COLLECT_LEVEL) ? '🧺 New: collecting from one building now collects everything ready around it too.' : `🧺 Collecting now reaches ${reach} tiles around`)
       }
     })
   }

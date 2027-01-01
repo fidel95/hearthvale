@@ -93,7 +93,7 @@ export class LandPanel {
   }
 
   private confirm() {
-    if (this.lot && buyLand(this.city, this.inventory, this.player, this.lot, this.quests).ok) this.onNotice('New land! Your town just got bigger.')
+    if (this.lot && buyLand(this.city, this.inventory, this.player, this.lot, this.quests).ok) this.onNotice('New land. Your town just got bigger.')
     this.close()
   }
 }

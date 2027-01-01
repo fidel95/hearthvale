@@ -4,6 +4,7 @@
    can be retuned here. */
 :root {
   /* text */
+  --text-min: 13.4px; /* nothing smaller than this (the design system's rule) */
   --ink: #182f30;
   --ink-soft: #66695e;
   /* surfaces, from the back of the screen to the front */
@@ -162,12 +163,11 @@ button {
   font-size: 16px;
   font-variant-numeric: tabular-nums; /* digits all the same width, so chips don't jiggle */
   cursor: pointer;
-  overflow: hidden;
   transition: scale 120ms ease-out;
 }
 
 .chip:active {
-  scale: 0.96;
+  scale: 0.97;
 }
 
 /* The counter's icon, in a shiny bubble of its own color. */
@@ -191,7 +191,7 @@ button {
   gap: 3px;
   margin-left: 4px;
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--text-min);
   color: var(--ink-soft);
 }
 
@@ -233,7 +233,7 @@ button {
   width: 38px;
   text-align: center;
   color: #6a4200;
-  font-size: 13px;
+  font-size: var(--text-min);
   font-weight: 800;
   -webkit-text-stroke: 3px #fff3c4;
   paint-order: stroke fill;
@@ -254,7 +254,7 @@ button {
 
 .chip-extra {
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--text-min);
   color: var(--ink-soft);
 }
 
@@ -266,11 +266,21 @@ button {
 /* Thin progress bars along a chip's bottom edge (XP, the month). */
 .chip-bar {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 9px;
+  right: 9px;
+  bottom: 2px;
   height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
   background: var(--badge);
+}
+
+/* Room to tap round the small buttons, without making them look bigger. */
+.chip::after,
+.sheet-close::after {
+  content: '';
+  position: absolute;
+  inset: -5px -4px;
 }
 
 .chip-bar-fill {
@@ -289,7 +299,7 @@ button {
   margin-left: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--text-min);
   font-weight: 700;
   color: var(--green-ink);
   background: var(--green);
@@ -326,10 +336,6 @@ button {
   padding: 4px 11px;
 }
 
-.chip-group > .chip + .chip {
-  border-left: 1px solid var(--border);
-}
-
 .chip-group > .chip:hover {
   background: var(--badge);
 }
@@ -350,10 +356,6 @@ button {
     background: var(--pill);
     box-shadow: var(--shadow-pill);
     padding: 4px 9px;
-  }
-
-  .chip-group > .chip + .chip {
-    border-left: 2px solid #fff;
   }
 }
 
@@ -485,7 +487,7 @@ button {
 }
 
 .hint-info {
-  font-size: 13px;
+  font-size: var(--text-min);
   font-weight: 600;
   color: var(--gold);
 }
@@ -528,12 +530,14 @@ button {
   padding: 10px 16px;
   font-size: 14px;
   font-weight: 600;
-  box-shadow: inset 5px 0 0 var(--leaf), var(--shadow-card);
+  box-shadow: var(--shadow-card);
   animation: toast 3.5s ease-in-out forwards;
 }
 
+/* A warning wears the design system's peach tag colors. */
 .toast-warn {
-  box-shadow: inset 5px 0 0 var(--marker), var(--shadow-card);
+  background: var(--peach);
+  color: var(--peach-ink);
 }
 
 /* With Reduce motion, every animation is cut to 0.01ms (below), and a cut
@@ -586,7 +590,7 @@ button {
   border: none;
   border-radius: 18px;
   background: none;
-  font-size: 12px;
+  font-size: var(--text-min);
   font-weight: 600;
   cursor: pointer;
   transition: translate 120ms ease-out;
@@ -608,7 +612,7 @@ button {
 }
 
 .tool:active {
-  translate: 0 2px;
+  scale: 0.97;
 }
 
 /* Building is the main thing to do: its tile is gold. */
@@ -625,7 +629,7 @@ button {
   /* Smaller tiles, so all five tools fit across a 320px screen. */
   .tool {
     min-width: 0;
-    font-size: 11px;
+    font-size: var(--text-min);
   }
 
   /* Room either side of the words, so "Inventory" and "Collections" don't run together. */
@@ -652,6 +656,7 @@ button {
 }
 
 .catalog-tab {
+  min-height: 44px;
   padding: 9px 15px;
   border: none;
   border-radius: 999px;
@@ -708,13 +713,13 @@ button {
 }
 
 .build-meta {
-  font-size: 12px;
+  font-size: var(--text-min);
   line-height: 1.25;
   color: var(--ink-soft);
 }
 
 .build-status {
-  font-size: 12px;
+  font-size: var(--text-min);
   font-weight: 700;
   color: var(--bad);
 }
@@ -737,7 +742,7 @@ button {
 .build-details {
   margin: 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: var(--text-min);
   color: var(--ink-soft);
 }
 
@@ -774,7 +779,7 @@ button {
 }
 
 .catalog-meta {
-  font-size: 12px;
+  font-size: var(--text-min);
   color: var(--ink-soft);
 }
 
@@ -812,7 +817,7 @@ button {
   background: var(--gold);
   color: var(--ink);
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--text-min);
   white-space: nowrap;
   pointer-events: none;
   box-shadow: var(--shadow-card);
@@ -821,8 +826,7 @@ button {
 .civic-row {
   display: grid;
   gap: 4px;
-  padding: 8px 0;
-  border-top: 1px solid rgb(0 0 0 / 0.08);
+  padding: 11px 0;
 }
 
 .civic-row p {
@@ -931,7 +935,7 @@ button {
 
 /* Notes (sales tax, seed costs): smaller, dark, and starting lower so they don't cover the coins pop-up. */
 .popup-note {
-  font-size: 13px;
+  font-size: var(--text-min);
   color: #fff;
   background: rgba(26, 41, 67, 0.85);
   padding: 2px 8px;
@@ -990,7 +994,7 @@ button {
   color: var(--on-deep);
   padding: 8px 12px;
   border-radius: 16px;
-  font-size: 13px;
+  font-size: var(--text-min);
   white-space: nowrap;
 }
 
@@ -1062,7 +1066,7 @@ button {
 
 .tax-section h3 {
   margin: 16px 0 6px;
-  font-size: 13px;
+  font-size: var(--text-min);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--ink-soft);
@@ -1086,8 +1090,7 @@ button {
 
 .tax-table .total td {
   font-weight: 700;
-  border-top: 1px solid var(--border);
-  padding-top: 5px;
+  padding-top: 10px;
 }
 
 .tax-table .minus td,
@@ -1140,7 +1143,7 @@ button {
 }
 
 .bracket-detail {
-  font-size: 12px;
+  font-size: var(--text-min);
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1176,7 +1179,7 @@ button {
 
 .crop-profit {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--text-min);
   font-weight: 600;
   color: var(--good);
 }
@@ -1215,7 +1218,7 @@ button {
 
 .level-subtitle {
   margin: 16px 0 0;
-  font-size: 13px;
+  font-size: var(--text-min);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--ink-soft);
@@ -1268,7 +1271,7 @@ button {
   border-radius: 8px;
   background: var(--pill);
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--text-min);
   font-weight: 700;
   white-space: nowrap;
   box-shadow: var(--shadow-card);
@@ -1364,7 +1367,6 @@ button {
     width: 400px;
     max-height: none;
     border-radius: 18px;
-    border-bottom: 1px solid var(--border);
     animation-name: sheet-in;
   }
 
@@ -1393,6 +1395,7 @@ button {
 
 /* A round red ✕. */
 .sheet-close {
+  position: relative;
   display: grid;
   place-items: center;
   flex: none;
@@ -1409,7 +1412,7 @@ button {
 }
 
 .sheet-close:active {
-  scale: 0.92;
+  scale: 0.97;
 }
 
 .sheet-body {
@@ -1449,13 +1452,13 @@ button {
   border-radius: 24px;
   background: var(--panel);
   box-shadow: var(--shadow-card);
-  font-size: 13px;
+  font-size: var(--text-min);
   white-space: nowrap;
 }
 
 .context-menu > span {
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: var(--text-min);
 }
 
 .context-buttons {
@@ -1470,7 +1473,7 @@ button {
   border: none;
   border-radius: 14px;
   background: var(--pill);
-  font-size: 11px;
+  font-size: var(--text-min);
   font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
@@ -1520,7 +1523,7 @@ button {
 
 .detail-section h3 {
   margin: 14px 0 6px;
-  font-size: 13px;
+  font-size: var(--text-min);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--ink-soft);
@@ -1555,7 +1558,7 @@ button {
   padding: 3px 8px;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--text-min);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1598,7 +1601,7 @@ button {
 .item-row .panel-button {
   margin: 0;
   padding: 6px 10px;
-  font-size: 12px;
+  font-size: var(--text-min);
 }
 
 .item-icon {
@@ -1630,7 +1633,7 @@ button {
   padding: 8px 4px;
   border-radius: 18px;
   background: var(--card);
-  font-size: 12px;
+  font-size: var(--text-min);
   text-align: center;
   box-shadow: var(--shadow-card);
 }
@@ -1651,7 +1654,7 @@ button {
 
 .collection-source {
   margin: 2px 0 8px;
-  font-size: 12px;
+  font-size: var(--text-min);
 }
 
 .collection-slots {
@@ -1667,13 +1670,11 @@ button {
   place-items: center;
   aspect-ratio: 1;
   border-radius: 10px;
-  background: var(--tile);
-  border: 2px solid var(--gold);
+  background: var(--tile); /* found: a green tile; missing: a grey one */
 }
 
 .slot.missing {
   background: var(--badge);
-  border-color: var(--border);
 }
 
 .slot.missing .slot-icon {
@@ -1688,7 +1689,7 @@ button {
   position: absolute;
   right: 4px;
   bottom: 2px;
-  font-size: 11px;
+  font-size: var(--text-min);
   font-weight: 700;
   color: var(--ink-soft);
 }
@@ -1723,7 +1724,7 @@ button {
   justify-content: space-between;
   gap: 8px;
   margin: 6px 0 4px;
-  font-size: 13px;
+  font-size: var(--text-min);
 }
 
 .quest-task .done {
@@ -1761,7 +1762,7 @@ button {
 .achievement-detail,
 .achievement .progress {
   grid-column: 2 / span 2;
-  font-size: 12px;
+  font-size: var(--text-min);
 }
 
 /* A count on a toolbar button, e.g. quests ready to claim. */
@@ -1796,7 +1797,7 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 12px;
+  font-size: var(--text-min);
   color: var(--ink-soft);
 }
 
@@ -1893,7 +1894,7 @@ button {
 @media (max-width: 640px) {
   .coach.tip-card {
     padding: 9px 12px;
-    font-size: 13px;
+    font-size: var(--text-min);
   }
 }
 
@@ -1918,7 +1919,7 @@ button {
   border: none;
   background: none;
   color: #c4b4a2;
-  font-size: 12px;
+  font-size: var(--text-min);
   cursor: pointer;
   /* The words are small, but a finger isn't: padding makes the tappable area
      about 40px tall. The negative margin takes back all but a button's usual
@@ -1962,7 +1963,7 @@ button {
 .neighbor-buttons .panel-button {
   margin: 0;
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: var(--text-min);
 }
 
 /* ---- Photo mode ----
@@ -2048,7 +2049,7 @@ button {
   display: flex;
   flex-direction: column;
   flex: 1;
-  font-size: 13px;
+  font-size: var(--text-min);
 }
 
 .visit-bar .panel-button {
@@ -2131,12 +2132,12 @@ button {
   align-items: center;
   gap: 8px;
   margin: 6px 0 2px;
-  font-size: 13px;
+  font-size: var(--text-min);
 }
 
 .rating-hint {
   margin: 0 0 4px 118px;
-  font-size: 12px;
+  font-size: var(--text-min);
 }
 
 .bracket-fill.partial {
@@ -2145,17 +2146,50 @@ button {
 
 /* ---- Help and debug ---- */
 
+/* Each topic is a card, opened by the design system's round + badge. */
 .help-topic {
-  padding: 8px 0;
+  margin-bottom: 10px;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
 }
 
 .help-topic summary {
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 12px 6px 16px;
+  font-weight: 700;
+  list-style: none; /* no triangle */
   cursor: pointer;
 }
 
+.help-topic summary::-webkit-details-marker {
+  display: none; /* Safari's triangle */
+}
+
+.help-topic summary::after {
+  content: '+';
+  flex: none;
+  margin-left: auto; /* over at the right-hand side */
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--badge);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 27px;
+  text-align: center;
+}
+
+.help-topic[open] summary::after {
+  content: '−';
+}
+
 .help-topic p {
-  margin: 6px 0 2px;
+  margin: 0;
+  padding: 2px 16px 14px;
 }
 
 .debug-grid {
@@ -2237,7 +2271,7 @@ button {
   flex-shrink: 0;
   margin: 0;
   padding: 6px 12px;
-  font-size: 13px;
+  font-size: var(--text-min);
 }
 
 /* Settings → keeping the storage: its note, and the button that asks. */
@@ -2247,8 +2281,13 @@ button {
 
 /* ---- Keyboard focus: a clear ring on whatever has focus (not on mouse clicks). */
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+
+.hint :focus-visible,
+.coach :focus-visible {
+  outline-color: var(--gold);
 }
 
 
@@ -2300,7 +2339,7 @@ button {
 }
 
 .quest-giver:active {
-  translate: 0 2px;
+  scale: 0.97;
 }
 
 .quest-face {
@@ -2479,7 +2518,7 @@ button {
   border-radius: 12px;
   background: var(--badge);
   color: var(--ink-soft);
-  font-size: 11.5px;
+  font-size: var(--text-min);
   font-weight: 700;
   text-align: center;
 }
@@ -2490,7 +2529,7 @@ button {
   border-radius: 999px;
   background: var(--gold);
   color: var(--deep);
-  font-size: 13px;
+  font-size: var(--text-min);
   font-weight: 700;
   text-align: center;
   white-space: nowrap;
@@ -2516,7 +2555,7 @@ button {
   border-radius: 12px;
   background: var(--pink);
   color: var(--pink-ink);
-  font-size: 11.5px;
+  font-size: var(--text-min);
   font-weight: 700;
 }
 
@@ -2563,7 +2602,7 @@ button {
   .chip {
     min-height: 30px;
     padding: 2px 9px 2px 2px;
-    font-size: 13px;
+    font-size: var(--text-min);
   }
 
   .chip-icon {
@@ -2610,7 +2649,7 @@ button {
   .tool {
     min-width: 54px;
     gap: 1px;
-    font-size: 10px;
+    font-size: var(--text-min);
   }
 
   .tool-icon {
@@ -2649,7 +2688,7 @@ button {
     bottom: 8px;
     width: min(400px, calc(100% - 160px));
     padding: 8px 12px;
-    font-size: 13px;
+    font-size: var(--text-min);
   }
 
   .coach p {
@@ -2658,13 +2697,13 @@ button {
 
   .context-menu {
     padding: 6px 8px;
-    font-size: 12px;
+    font-size: var(--text-min);
   }
 
   .context-buttons button {
     min-width: 46px;
     padding: 4px 4px 3px;
-    font-size: 10px;
+    font-size: var(--text-min);
   }
 
   .overlay {
@@ -2737,7 +2776,7 @@ button {
   background: var(--gold);
   color: var(--deep);
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--text-min);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
   cursor: pointer;
   white-space: nowrap;
@@ -2836,7 +2875,7 @@ button {
 
 .event-claimed {
   margin: 2px 0 6px;
-  font-size: 13px;
+  font-size: var(--text-min);
 }
 
 /* The financial report (FinancePanel). Blue for profit, red for a loss:
@@ -2863,7 +2902,7 @@ button {
 }
 
 .fin-tile-label {
-  font-size: 12px;
+  font-size: var(--text-min);
   color: var(--ink-soft);
 }
 
@@ -2935,14 +2974,14 @@ button {
   left: 0;
   right: 0;
   bottom: -16px;
-  font-size: 11px;
+  font-size: var(--text-min);
   color: var(--ink-soft);
   text-align: center;
 }
 
 .fin-readout {
   min-height: 2.6em;
-  font-size: 13px;
+  font-size: var(--text-min);
 }
 
 .fin-row {
@@ -3047,7 +3086,7 @@ button {
   background: var(--card);
   border-radius: 18px;
   padding: 6px 2px;
-  font-size: 12px;
+  font-size: var(--text-min);
   line-height: 1.3;
   box-shadow: var(--shadow-card);
 }
@@ -3086,7 +3125,7 @@ button {
 /* The Farmers' Market: orders, and the stall. */
 .market-order.empty {
   color: var(--muted, #6b6f78);
-  font-size: 13px;
+  font-size: var(--text-min);
 }
 
 .market-wants {

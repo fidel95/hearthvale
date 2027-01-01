@@ -45,6 +45,6 @@ export class LevelUpPanel {
       for (const item of unlocked) unlocks.append(el('li', '', item))
       this.modal.body.append(el('h3', 'level-subtitle', 'Now unlocked'), unlocks)
     }
-    this.modal.show(`Level ${e.level}!`, button('Nice!', () => this.modal.close()))
+    this.modal.show(`Level ${e.level}`, button('Keep building', () => this.modal.close()))
   }
 }

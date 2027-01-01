@@ -74,7 +74,7 @@ export class DisasterView {
     if (this.active && kind !== 'lightning') return
     switch (kind) {
       case 'lightning':
-        this.hooks.notice(`${DISASTER_INFO.lightning.icon} A thunderstorm rolls in!`, true)
+        this.hooks.notice(`${DISASTER_INFO.lightning.icon} A thunderstorm rolls in.`, true)
         this.hooks.setStorm(true)
         this.stormBolts = 6
         this.untilBolt = 1
@@ -128,7 +128,7 @@ export class DisasterView {
     this.hooks.thunder()
     if (target && this.enabled) {
       const hit = this.disasters.strike('lightning', [target.tile], storm ? 0.45 : 0.15)
-      if (hit.length) this.hooks.notice(`⚡ Lightning struck the ${hit[0].type.name}! Tap it to repair.`, true)
+      if (hit.length) this.hooks.notice(`⚡ Lightning struck the ${hit[0].type.name}. Tap it to repair.`, true)
     }
     if (storm) {
       this.stormBolts--

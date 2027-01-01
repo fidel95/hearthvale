@@ -74,7 +74,7 @@ export class MarketPanel {
       wants.append(item)
     }
     const deliver = button(`Deliver: 🪙 ${order.coins} · ⭐ ${order.xp}`, () => {
-      if (this.market.deliver(slot, Date.now())) this.onNotice(`🧺 Order delivered! +${order.coins} coins, +${order.xp} XP`)
+      if (this.market.deliver(slot, Date.now())) this.onNotice(`🧺 Order delivered. +${order.coins} coins, +${order.xp} XP`)
     })
     deliver.disabled = !this.market.canDeliver(order)
     const skip = button('Skip', () => this.market.skip(slot, Date.now()), 'panel-button secondary')

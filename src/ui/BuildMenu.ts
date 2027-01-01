@@ -42,8 +42,8 @@ const TABS: Tab[] = [
 
 // One line on what a building does, for its card.
 function headline(type: BuildingType): string {
-  if (type.produce) return `${PRODUCTS[type.produce.product].icon} ${type.produce.units} + 🪙 ${type.income!.coins} every ${timeSpan(type.income!.seconds)}`
-  if (type.income) return `🪙 ${type.income.coins} every ${type.income.seconds}s`
+  if (type.produce) return `${PRODUCTS[type.produce.product].icon} ${type.produce.units} + 🪙 ${type.income!.coins} per ${timeSpan(type.income!.seconds)}`
+  if (type.income) return `🪙 ${type.income.coins} per ${type.income.seconds}s` // short: it has to fit one line of a card
   if (type.factory) return `${inputsText(type.factory)} → ${PRODUCTS[type.factory.product].icon} ${type.factory.output}`
   if (type.id === 'farmers-market') return 'Buys farm products'
   if (type.id === 'tractor-shed') return 'Tends your crops'
@@ -186,7 +186,7 @@ export class BuildMenu {
       const price = el('span', 'build-price')
       const footer = el('span', 'build-footer')
       footer.append(el('span', 'build-size', `${type.size.x}×${type.size.z}`), price)
-      card.append(picture, el('span', 'build-new', 'New!'), el('span', 'build-name', type.name), el('span', 'build-meta', headline(type)), status, footer)
+      card.append(picture, el('span', 'build-new', 'New'), el('span', 'build-name', type.name), el('span', 'build-meta', headline(type)), status, footer)
       card.addEventListener('click', () => this.choose(type))
       this.grid.append(card)
       this.cards.push({ card, status, price, type })

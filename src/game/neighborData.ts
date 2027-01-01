@@ -19,9 +19,9 @@ export interface Neighbor {
 }
 
 export const NEIGHBORS: Neighbor[] = [
-  { id: 'rosa', name: 'Rosa', avatar: '👩‍🌾', town: 'Maple Hollow', greeting: 'Welcome! Mind the strawberries, they bruise easily.', seed: 11, levelOffset: 1 },
-  { id: 'theo', name: 'Theo', avatar: '👨‍🍳', town: 'Brightwater', greeting: 'Hungry? The bakery opens when the shelves are full!', seed: 23, levelOffset: 0 },
-  { id: 'amara', name: 'Amara', avatar: '👩‍🏫', town: 'Pinecrest', greeting: 'Hello neighbor! Our school just won a spelling bee.', seed: 37, levelOffset: 2 },
+  { id: 'rosa', name: 'Rosa', avatar: '👩‍🌾', town: 'Maple Hollow', greeting: 'Welcome. Mind the strawberries, they bruise easily.', seed: 11, levelOffset: 1 },
+  { id: 'theo', name: 'Theo', avatar: '👨‍🍳', town: 'Brightwater', greeting: 'Hungry? The bakery opens when the shelves are full.', seed: 23, levelOffset: 0 },
+  { id: 'amara', name: 'Amara', avatar: '👩‍🏫', town: 'Pinecrest', greeting: 'Hello, neighbor. Our school just won a spelling bee.', seed: 37, levelOffset: 2 },
   { id: 'kenji', name: 'Kenji', avatar: '🧑‍🔧', town: 'Copperfield', greeting: 'Careful, the power plant is a little grumpy today.', seed: 41, levelOffset: -1 },
   { id: 'lucia', name: 'Lucía', avatar: '👩‍🎨', town: 'Sunnyvale Bay', greeting: 'Come see the fountain, I painted the tiles myself.', seed: 53, levelOffset: 1 },
 ]

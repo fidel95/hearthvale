@@ -94,7 +94,7 @@ export class QuestsPanel {
           for (const { quest, waitingFor } of next) list.append(el('p', '', `🔒 ${quest.title} · ${waitingFor}`))
           parts.push(list)
         }
-        if (this.quests.activeQuests().length === 0 && next.length === 0) parts.push(el('p', 'muted', 'Every quest is done. Well played!'))
+        if (this.quests.activeQuests().length === 0 && next.length === 0) parts.push(el('p', 'muted', 'Every quest is done. Well played.'))
         break
       }
       case 'Goals':
@@ -266,8 +266,8 @@ export class QuestsPanel {
       text.append(
         el('strong', '', `🏆 Prize: ${prizeNames}`),
         el('p', 'muted', festival.morePrizes?.length
-          ? period.bonus ? 'Won! Find them in your Inventory.' : 'Claim every goal to win them: only at this festival. They brighten the neighborhood and draw visitors.'
-          : period.bonus ? 'Won! Find it in your Inventory.' : 'Claim every goal to win it: only at this festival. It brightens the neighborhood and draws visitors.'),
+          ? period.bonus ? 'Won. Find them in your Inventory.' : 'Claim every goal to win them: only at this festival. They brighten the neighborhood and draw visitors.'
+          : period.bonus ? 'Won. Find it in your Inventory.' : 'Claim every goal to win it: only at this festival. It brightens the neighborhood and draws visitors.'),
       )
       prizeRow.append(img, text)
       card.append(prizeRow)
@@ -281,7 +281,7 @@ export class QuestsPanel {
       card.append(el('strong', '', '📅 Weekly challenges'), el('p', 'muted', `New ones every Monday. ${timeLeft(week.endsAt)}.`))
       goals('week', week.period.goals, week.period.claimed, card)
       const bonus = weekBonus(this.player.level)
-      if (this.events.bonusReady('week')) card.append(button(`All three done! Claim ${rewardText(bonus)} · ⚡ ${bonus.energy}`, () => this.events.claimBonus('week')))
+      if (this.events.bonusReady('week')) card.append(button(`All three done. Claim ${rewardText(bonus)} · ⚡ ${bonus.energy}`, () => this.events.claimBonus('week')))
       else card.append(el('p', 'muted', week.period.bonus ? 'All three done this week ✓' : `Finish all three for a bonus: ${rewardText(bonus)} · ⚡ ${bonus.energy}`))
       parts.push(card)
     }

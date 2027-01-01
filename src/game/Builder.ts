@@ -392,8 +392,8 @@ export class Builder {
         const done = this.cargo.unload(building, now)
         if (done.taken === 0) this.onNotice?.('Storage is full. Sell goods at your shops, or build a Barn or Warehouse.')
         else {
-          if (done.star) this.onNotice?.(`⭐ Route mastery: ${done.star} ${done.star === 1 ? 'star' : 'stars'}!`)
-          if (done.reward) this.onNotice?.(`🎁 Three stars! Reward: ${rewardText(done.reward)}`)
+          if (done.star) this.onNotice?.(`⭐ Route mastery: ${done.star} ${done.star === 1 ? 'star' : 'stars'}.`)
+          if (done.reward) this.onNotice?.(`🎁 Three stars. Reward: ${rewardText(done.reward)}`)
         }
       }
       return

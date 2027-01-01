@@ -29,7 +29,7 @@ const count = (city: City, test: (category: string) => boolean) => [...city.all(
 export const TUTORIAL: TutorialStep[] = [
   {
     id: 'camera',
-    text: '👋 Welcome to Hearthvale! Drag to look around, and scroll or pinch to zoom. (Arrow keys and + / − work too.)',
+    text: '👋 Welcome to Hearthvale. Drag to look around, and scroll or pinch to zoom. (Arrow keys and + / − work too.)',
   },
   {
     id: 'collect',
@@ -67,7 +67,7 @@ export const TUTORIAL: TutorialStep[] = [
   },
   {
     id: 'done',
-    text: "That's the basics! Tap 🪙 in the top bar for your taxes and 👥 for town services. ❓ has help any time. Enjoy your town.",
+    text: "That's the basics. Tap 🪙 in the top bar for your taxes and 👥 for town services. ❓ has help any time. Enjoy your town.",
     info: true,
   },
 ]
@@ -126,7 +126,7 @@ export const LESSONS: Lesson[] = [
     steps: [
       {
         id: 'harbor-pier',
-        text: '⚓ The harbor is open! Tap 🔨 Build → ⚓ Harbor and put a Fishing Pier on the shore, facing the sea.',
+        text: '⚓ The harbor is open. Tap 🔨 Build → ⚓ Harbor and put a Fishing Pier on the shore, facing the sea.',
         doneWhen: (e) => e.kind === 'added' && e.building.type.id === 'fishing-pier',
         alreadyDone: (city) => has(city, (type) => type.id === 'fishing-pier'),
       },
@@ -143,7 +143,7 @@ export const LESSONS: Lesson[] = [
     steps: [
       {
         id: 'factories-build',
-        text: '🏭 Factories are open! Tap 🔨 Build → 🏭 Industry and put up a Cannery beside a road.',
+        text: '🏭 Factories are open. Tap 🔨 Build → 🏭 Industry and put up a Cannery beside a road.',
         doneWhen: (e) => e.kind === 'added' && isFactory(e.building.type),
         alreadyDone: (city) => has(city, isFactory),
       },

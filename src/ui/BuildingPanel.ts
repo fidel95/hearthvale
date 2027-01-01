@@ -325,7 +325,7 @@ export class BuildingPanel {
       return {
         title: '🚧 Construction',
         share: 1 - left / total,
-        text: left > 0 ? `Ready to finish in ${duration(left)}` : 'Built! Finish it with the materials below.',
+        text: left > 0 ? `Ready to finish in ${duration(left)}` : 'Built. Finish it with the materials below.',
       }
     }
     if (b.type.income) {

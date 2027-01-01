@@ -34,7 +34,7 @@ export class DailyPanel {
     }
     const gift = dailyGift(today, this.level())
     this.modal.body.replaceChildren(
-      el('p', '', today === DAILY_DAYS ? 'Day 7: the big gift!' : `Day ${today} of ${DAILY_DAYS}. Come back tomorrow for a bigger one.`),
+      el('p', '', today === DAILY_DAYS ? 'Day 7: the big gift.' : `Day ${today} of ${DAILY_DAYS}. Come back tomorrow for a bigger one.`),
       calendar,
       el('p', 'muted', 'Miss a day? No problem: you carry on where you left off.'),
     )

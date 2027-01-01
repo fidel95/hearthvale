@@ -17,10 +17,10 @@ import { coastZ } from './terrain'
 export type DisasterKind = 'tornado' | 'lightning' | 'flood' | 'tsunami'
 
 export const DISASTER_INFO: Record<DisasterKind, { name: string; icon: string; warning: string }> = {
-  tornado: { name: 'Tornado', icon: '🌪️', warning: 'A tornado is crossing town!' },
-  lightning: { name: 'Lightning', icon: '⚡', warning: 'Lightning struck!' },
-  flood: { name: 'Flood', icon: '🌊', warning: 'Flooding by the coast!' },
-  tsunami: { name: 'Tsunami', icon: '🌊', warning: 'Tsunami warning! A wave is coming in from the sea!' },
+  tornado: { name: 'Tornado', icon: '🌪️', warning: 'A tornado is crossing town.' },
+  lightning: { name: 'Lightning', icon: '⚡', warning: 'Lightning struck.' },
+  flood: { name: 'Flood', icon: '🌊', warning: 'Flooding by the coast.' },
+  tsunami: { name: 'Tsunami', icon: '🌊', warning: 'Tsunami warning. A wave is coming in from the sea.' },
 }
 
 // How far inland the water reaches, in tiles from the shore.

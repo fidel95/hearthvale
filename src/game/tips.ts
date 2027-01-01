@@ -26,7 +26,7 @@ export const TIPS: Tip[] = [
   },
   {
     id: 'events',
-    text: '🎉 Events are open! Each season has a festival with a prize you can only win there, and there are new challenges every Monday. Look in 📜 Quests → Events.',
+    text: '🎉 Events are open. Each season has a festival with a prize you can only win there, and there are new challenges every Monday. Look in 📜 Quests → Events.',
     ready: (s) => s.townEvents.unlocked,
   },
   {

@@ -248,7 +248,7 @@ export class SkyView {
     const button = document.createElement('button')
     button.className = 'sky-gift'
     button.append(withIcons(visitor === 'sleigh' ? '🎁' : '🛸'))
-    const words = visitor === 'sleigh' ? 'A sleigh! Tap it for a gift' : 'A UFO! Tap it for a gift'
+    const words = visitor === 'sleigh' ? 'A sleigh. Tap it for a gift' : 'A UFO. Tap it for a gift'
     button.setAttribute('aria-label', words)
     button.title = words
     button.addEventListener('click', (e) => {

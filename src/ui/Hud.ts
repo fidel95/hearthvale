@@ -121,7 +121,7 @@ export class Hud {
     this.energy = chip('bolt', 'Energy', () => {
       const next = player.nextEnergyAt(Date.now())
       this.toast(
-        `Energy: ${player.energy(Date.now())} of ${player.maxEnergy}. Collecting, harvesting, planting and unloading a ship use 1; unloading a cargo plane uses 2. ${next ? `Next in ${duration(next - Date.now())}.` : 'Full!'}`,
+        `Energy: ${player.energy(Date.now())} of ${player.maxEnergy}. Collecting, harvesting, planting and unloading a ship use 1; unloading a cargo plane uses 2. ${next ? `Next in ${duration(next - Date.now())}.` : 'Full.'}`,
       )
     })
     this.level = chip('star', 'Level and quests', callbacks.onOpenQuests)
@@ -346,7 +346,7 @@ export class Hud {
     setText(this.visitAvatar, visit.avatar)
     this.visitText.replaceChildren(
       el('strong', '', `${visit.name}'s ${visit.town}`),
-      el('span', 'muted', visit.helpsLeft > 0 ? `Tap 🤝 to help · ${visit.helpsLeft} left today` : 'No helps left today: thanks for visiting!'),
+      el('span', 'muted', visit.helpsLeft > 0 ? `Tap 🤝 to help · ${visit.helpsLeft} left today` : 'No helps left today: thanks for visiting.'),
     )
   }
 

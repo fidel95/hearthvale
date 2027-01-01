@@ -42,7 +42,7 @@ export const FESTIVALS: Record<FestivalId, Festival> = {
     id: 'spring',
     name: 'Blossom Festival',
     icon: '🌸',
-    intro: 'Spring is here! Plant, build and get the town ready for the blossom.',
+    intro: 'Spring is here. Plant, build and get the town ready for the blossom.',
     goals: [
       { label: 'Plant crops', stat: 'plantings', count: 40 },
       { label: 'Finish constructions', stat: 'finished', count: 5 },
@@ -68,7 +68,7 @@ export const FESTIVALS: Record<FestivalId, Festival> = {
     id: 'fall',
     name: 'Harvest Fair',
     icon: '🎃',
-    intro: "The harvest is in! Fill the barns and the shelves for the fair.",
+    intro: "The harvest is in. Fill the barns and the shelves for the fair.",
     goals: [
       { label: 'Harvest crops', stat: 'harvests', count: 30 },
       { label: 'Restock shops', stat: 'restocks', count: 15 },

@@ -141,7 +141,7 @@ export class Visit {
     const kind = this.helpFor(b, now)
     if (!kind) return
     if (!this.neighbors.help(this.neighbor, this.spotOf(b), now)) {
-      this.onNotice?.(`You've helped ${this.neighbor.name} all you can today. Come back tomorrow!`)
+      this.onNotice?.(`You've helped ${this.neighbor.name} all you can today. Come back tomorrow.`)
       return
     }
     // Do it in their town too, so you see the result.

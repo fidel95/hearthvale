@@ -36,7 +36,7 @@ export class FranchisePanel {
       item.disabled = !this.neighbors.canOpenFranchise(n, type)
       item.addEventListener('click', () => {
         if (this.neighbors.openFranchise(n, type, Date.now())) {
-          this.onNotice(`🏪 Your ${type.name} opened in ${n.town}! Collect its takings from the Neighbors tab, starting tomorrow.`)
+          this.onNotice(`🏪 Your ${type.name} opened in ${n.town}. Collect its takings from the Neighbors tab, starting tomorrow.`)
         }
         this.sheet.close()
       })

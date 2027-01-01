@@ -108,7 +108,7 @@ export class IncomeView {
           break
         case 'finished':
           this.removeBubble(event.building.id)
-          this.popup(event.building, `${event.building.type.name} is built! 🎉`, 'note')
+          this.popup(event.building, `${event.building.type.name} is built 🎉`, 'note')
           break
         case 'upgraded':
           this.popup(event.building, `Upgraded to ${'★'.repeat(event.building.level)}`, 'note')
@@ -221,7 +221,7 @@ export class IncomeView {
         case 'ripe':
           return [
             `${b.type.name} · ${state.crop.name}`,
-            `Ripe! Tap to harvest 🪙 ${this.city.production.harvestValue(b, state.crop)}${this.shortNote(b)} · withers in ${duration(state.witherAt - now)}`,
+            `Ripe. Tap to harvest 🪙 ${this.city.production.harvestValue(b, state.crop)}${this.shortNote(b)} · withers in ${duration(state.witherAt - now)}`,
           ]
         case 'withered':
           return [`${b.type.name} · ${state.crop.name}`, 'Withered · tap to clear']
@@ -231,14 +231,14 @@ export class IncomeView {
       const state = this.docks.state(b, now)
       if (state.stage === 'idle') return [b.type.name, 'Tap to order goods by sea']
       if (state.stage === 'sailing') return [b.type.name, `🚢 arriving in ${duration(state.shipment.arrivesAt - now)} with 📦 ${state.shipment.units}`]
-      return [b.type.name, `Ship's in! Tap to unload 📦 ${state.shipment.units}`]
+      return [b.type.name, `Ship's in. Tap to unload 📦 ${state.shipment.units}`]
     }
     if (b.type.category === 'air' && this.cargo) {
       const state = this.cargo.state(b, now)
       if (state.stage === 'idle') return [b.type.name, 'Tap to send a cargo plane']
       const route = CARGO_ROUTES_BY_ID.get(state.flight.routeId)?.name ?? 'Cargo plane'
       if (state.stage === 'flying') return [b.type.name, `✈️ ${route}: back in ${duration(state.flight.returnsAt - now)} with 📦 ${state.flight.units}`]
-      return [b.type.name, `Plane's in! Tap to unload 📦 ${Math.round(state.flight.units)}`]
+      return [b.type.name, `Plane's in. Tap to unload 📦 ${Math.round(state.flight.units)}`]
     }
     const { amenity, supplies, upkeep } = b.type
     if (amenity && !b.type.income) return [b.type.name, `+${Math.round(amenity.bonus * 100)}% for homes & shops within ${amenity.radius} tiles · 🪙 ${upkeep}/month`]
@@ -247,7 +247,7 @@ export class IncomeView {
     if (f) {
       const product = PRODUCTS[f.product]
       const state = this.city.production.factoryState(b, now)
-      if (state === 'done') return [b.type.name, `Ready! Tap to collect ${product.icon} ${b.stock}`]
+      if (state === 'done') return [b.type.name, `Ready. Tap to collect ${product.icon} ${b.stock}`]
       if (state === 'working') return [b.type.name, `${product.icon} ${b.stock} in ${duration(b.readyAt - now)}`]
       return [b.type.name, f.recipe ? `Waiting for ${inputsText(f)}` : `Waiting for 📦 ${f.input} goods (storage has ${this.city.goods})`]
     }
@@ -259,7 +259,7 @@ export class IncomeView {
       return [b.type.name, this.city.production.supplyFor(b) > 0 ? 'Out of stock: tap to restock' : `Out of stock, and storage has no ${sold.name.toLowerCase()}`]
     }
     const status = this.city.production.isReady(b, now)
-      ? `Ready! Click to collect 🪙 ${this.city.production.payout(b)}`
+      ? `Ready. Click to collect 🪙 ${this.city.production.payout(b)}`
       : `🪙 ${this.city.production.payout(b)} in ${duration(b.readyAt - now)}`
     return [b.type.name, status + (uses ? ` · ${soldBy(b.type).icon} ${b.stock}/${this.city.production.stockCapacity(b)}` : '') + this.shortNote(b)]
   }

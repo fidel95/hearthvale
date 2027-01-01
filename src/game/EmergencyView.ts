@@ -152,7 +152,7 @@ export class EmergencyView {
     const button = document.createElement('button')
     button.className = 'sky-gift'
     button.append(withIcons('🔥'))
-    button.title = button.ariaLabel = 'Fire! Tap to put it out'
+    button.title = button.ariaLabel = 'Fire. Tap to put it out'
     button.addEventListener('click', (e) => {
       e.stopPropagation()
       if (this.fire?.building === building) {
@@ -174,10 +174,10 @@ export class EmergencyView {
     this.onSiren?.()
     if (engine) {
       this.fire.helped = true
-      this.onNotice?.(`🔥 Fire at the ${building.type.name}! The fire brigade is on its way 🚒`, true)
+      this.onNotice?.(`🔥 Fire at the ${building.type.name}. The fire brigade is on its way 🚒`, true)
     } else {
       const station = [...this.city.all()].some((b) => b.type.id === STATIONS.firetruck && this.city.isOperating(b))
-      this.onNotice?.(`🔥 Fire at the ${building.type.name}! Tap 🔥 to put it out (${station ? 'no road leads there for the fire engine' : 'a Fire Station would send an engine'}).`, true)
+      this.onNotice?.(`🔥 Fire at the ${building.type.name}. Tap 🔥 to put it out (${station ? 'no road leads there for the fire engine' : 'a Fire Station would send an engine'}).`, true)
     }
   }
 
@@ -310,7 +310,7 @@ export class EmergencyView {
       m.position.y += Math.sin(u * Math.PI) * lift
     })
     if (fire.hosing >= HOSING) {
-      this.onNotice?.(`🚒 The fire brigade put out the fire at the ${fire.building.type.name}!`)
+      this.onNotice?.(`🚒 The fire brigade put out the fire at the ${fire.building.type.name}.`)
       this.endFire()
     }
   }
