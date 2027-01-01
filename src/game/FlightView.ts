@@ -73,8 +73,8 @@ function makePlane(stripe: string): THREE.Group {
 // nose, a high wing with four engines, and a T-tail. Along +x, wheels at y = 0.
 function makeCargoPlane(): THREE.Group {
   const hull = material('#e9e4d6')
-  const accent = material('#d9822b')
-  const dark = material('#4a4f57')
+  const accent = material('#c7823d')
+  const dark = material('#656058')
   const parts: [THREE.BufferGeometry, THREE.Material][] = [
     [new THREE.CylinderGeometry(0.11, 0.1, 1.3, 12).rotateZ(Math.PI / 2).translate(0, 0.22, 0), hull],
     [new THREE.SphereGeometry(0.11, 12, 8).scale(1.5, 1.05, 1).translate(0.65, 0.23, 0), hull],
@@ -100,7 +100,7 @@ function makeCargoPlane(): THREE.Group {
 
 const material = (color: string) => new THREE.MeshLambertMaterial({ color })
 function makeSimplePlane(stripe: string): THREE.Group {
-  const white = material('#f4f6f8')
+  const white = material('#f7f7f6')
   const parts: [THREE.BufferGeometry, THREE.Material][] = [
     [new THREE.CylinderGeometry(0.075, 0.06, 1, 10).rotateZ(Math.PI / 2).translate(0, 0.14, 0), white],
     [new THREE.SphereGeometry(0.075, 10, 6).scale(1.4, 1, 1).translate(0.5, 0.14, 0), white],
@@ -108,9 +108,9 @@ function makeSimplePlane(stripe: string): THREE.Group {
     [new THREE.BoxGeometry(0.26, 0.02, 0.95).translate(0.02, 0.12, 0), white],
     [new THREE.BoxGeometry(0.14, 0.02, 0.36).translate(-0.42, 0.16, 0), white],
     [new THREE.BoxGeometry(0.16, 0.2, 0.02).translate(-0.43, 0.25, 0), material(stripe)],
-    [new THREE.CylinderGeometry(0.035, 0.035, 0.12, 8).rotateZ(Math.PI / 2).translate(0.06, 0.09, -0.22), material('#8a929c')],
-    [new THREE.CylinderGeometry(0.035, 0.035, 0.12, 8).rotateZ(Math.PI / 2).translate(0.06, 0.09, 0.22), material('#8a929c')],
-    [new THREE.BoxGeometry(0.03, 0.07, 0.2).translate(0, 0.035, 0), material('#2b2d33')],
+    [new THREE.CylinderGeometry(0.035, 0.035, 0.12, 8).rotateZ(Math.PI / 2).translate(0.06, 0.09, -0.22), material('#a39d95')],
+    [new THREE.CylinderGeometry(0.035, 0.035, 0.12, 8).rotateZ(Math.PI / 2).translate(0.06, 0.09, 0.22), material('#a39d95')],
+    [new THREE.BoxGeometry(0.03, 0.07, 0.2).translate(0, 0.035, 0), material('#534e48')],
   ]
   const plane = new THREE.Group()
   for (const [geometry, mat] of parts) {
@@ -292,7 +292,7 @@ export class FlightView {
     if (!airport) return
     this.placed = `${airport.tile.x},${airport.tile.z},${airport.rotation}`
     this.curves = [this.flight(1), this.flight(-1)]
-    this.planes = [makePlane('#2f7fe0'), makePlane('#e0453a')]
+    this.planes = [makePlane('#5583ba'), makePlane('#cd554d')]
     for (const p of this.planes) this.scene.add(p)
     // The second plane, a little smaller, waits on the apron beside the
     // hangar, nose toward the runway. (Coordinates are from the runway's

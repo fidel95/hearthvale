@@ -73,7 +73,7 @@ const PAUSE = { bus: 2.5, train: 3, truck: 6, semi: 4 } // seconds stopped at ea
 const SEMI = { kingpin: 0.5, max: 4, perTiles: 6 }
 const HIGHWAY_CREWS = { max: 3, perTiles: 8 } // heavy site vehicles driving in along a highway
 const TRAILERS = ['container-red', 'container-blue', 'tanker', 'logs', 'pipes', 'box']
-const CAR_COLORS = ['#e0453a', '#2f7fe0', '#f2c230', '#f5f5f5', '#3fae6b', '#8a56d6', '#f08a24', '#2b2d33', '#e85d9b']
+const CAR_COLORS = ['#cd554d', '#5583ba', '#e6bc3c', '#f5f5f5', '#48a56d', '#8e6ebe', '#d28a42', '#534e48', '#d76e9d']
 const OLIVE = '#5f6b3a'
 
 // ---- Shapes: one set of geometries shared by every vehicle; built along +x.
@@ -127,7 +127,7 @@ function build(parts: [THREE.BufferGeometry, string][], wheelsAt: number[] = [])
   }
   for (const x of wheelsAt) {
     for (const z of [-0.1, 0.1]) {
-      const wheel = new THREE.Mesh(GEOMETRY.wheel, material('#222222'))
+      const wheel = new THREE.Mesh(GEOMETRY.wheel, material('#373737'))
       wheel.position.set(x, 0.04, z)
       g.add(wheel)
     }
@@ -188,21 +188,21 @@ const SERVICE_VEHICLES: [(id: string, category: string) => boolean, string][] = 
   [(id) => id === 'recycling-center', 'garbage-truck'],
   [(id, category) => category === 'industry' || id === 'warehouse' || id === 'supermarket', 'delivery'],
 ]
-const makeJeep = () => build([[GEOMETRY.jeepBody, OLIVE], [GEOMETRY.jeepBar, '#3b4226']], [-0.12, 0.12])
+const makeJeep = () => build([[GEOMETRY.jeepBody, OLIVE], [GEOMETRY.jeepBar, '#49522f']], [-0.12, 0.12])
 const makeBus = () =>
   build(
     [
-      [GEOMETRY.busBody, '#f2c230'],
+      [GEOMETRY.busBody, '#e6bc3c'],
       [GEOMETRY.busStripe, '#ffffff'],
       [GEOMETRY.busWindows, '#2b3a4a'],
-      [GEOMETRY.busPillars, '#f2c230'],
+      [GEOMETRY.busPillars, '#e6bc3c'],
       [GEOMETRY.busRoof, '#f7f2e6'],
-      [GEOMETRY.busRoofUnit, '#c9ccd2'],
+      [GEOMETRY.busRoofUnit, '#d5d2ce'],
       [GEOMETRY.busWindshield, '#2b3a4a'],
-      [GEOMETRY.busSign, '#ffb238'],
-      [GEOMETRY.busBumpers, '#3a3d42'],
+      [GEOMETRY.busSign, '#deab59'],
+      [GEOMETRY.busBumpers, '#5a554e'],
       [GEOMETRY.busLights, '#fff6d6'],
-      [GEOMETRY.busDoor, '#3a4a5a'],
+      [GEOMETRY.busDoor, '#3f4b57'],
     ],
     [-0.26, 0.24],
   )
@@ -240,16 +240,16 @@ function makeSiteTruck(): THREE.Group {
 // A semi's tractor and trailer: our Blender models, or simple boxes.
 const makeTractor = (i: number) => {
   const g = new THREE.Group()
-  const color = ['#c8463a', '#2f7fe0', '#f4f6f8', '#ffd23f'][i % 4]
+  const color = ['#bf4d43', '#5583ba', '#f7f7f6', '#f2cb4c'][i % 4]
   g.add(ownPart(`semi.tractor-${i % 4}`, () => build([[box(0.36, 0.17, 0.17, 0.06, 0.04), color]], [-0.08, 0.2])))
   return g
 }
 const makeTrailer = (kind: string) => {
   const g = new THREE.Group()
-  g.add(ownPart(`semi.trailer-${kind}`, () => build([[box(0.66, 0.17, 0.17, 0.23, 0.09), '#d8dce4']], [-0.04, 0.04])))
+  g.add(ownPart(`semi.trailer-${kind}`, () => build([[box(0.66, 0.17, 0.17, 0.23, 0.09), '#e3e1df']], [-0.04, 0.04])))
   return g
 }
-const makeLoco = () => build([[GEOMETRY.locoBody, '#d23c32'], [GEOMETRY.locoCab, '#8f2a24'], [GEOMETRY.locoChimney, '#2b2d33']], [-0.22, 0.22])
+const makeLoco = () => build([[GEOMETRY.locoBody, '#c44840'], [GEOMETRY.locoCab, '#87312c'], [GEOMETRY.locoChimney, '#534e48']], [-0.22, 0.22])
 const makeCarriage = (color: string) => build([[GEOMETRY.carriage, color], [GEOMETRY.carriageWindows, '#fff4d6']], [-0.22, 0.22])
 
 const center = (t: Tile) => {
@@ -483,7 +483,7 @@ export class TrafficView {
       this.scene.add(merged)
       this.signalMeshes.push(merged)
     }
-    mesh(posts, material('#3b3f46'))
+    mesh(posts, material('#5b564f'))
     mesh(lamps.x, this.lamps.x)
     mesh(lamps.z, this.lamps.z)
   }
@@ -666,7 +666,7 @@ export class TrafficView {
     const cars = Array.from({ length: carriages }, (_, i) => (i === carriages - 1 && carriages > 1 && Math.random() < 0.5 ? pick(WAGONS) : pick(COACHES)))
     const objects = [
       makeKitTrain(pick(LOCOMOTIVES), makeLoco),
-      ...cars.map((name, i) => makeKitTrain(name, () => makeCarriage(['#3f8f5c', '#2f6fbf', '#3f8f5c'][i]))),
+      ...cars.map((name, i) => makeKitTrain(name, () => makeCarriage(['#45895e', '#4972a5', '#45895e'][i]))),
     ]
     for (const o of objects) this.scene.add(o)
     const length = spacing * (objects.length - 1)

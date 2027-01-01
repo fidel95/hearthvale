@@ -296,7 +296,7 @@ export class HarborView {
     const id = building.type.id
     if (id === 'fishing-pier') {
       const seconds = building.type.income?.seconds ?? 90
-      const model = modelCopy(watercraft('boat-fishing-small'), SCALE, () => plainBoat(0.75, 0.34, '#cf534f'))
+      const model = modelCopy(watercraft('boat-fishing-small'), SCALE, () => plainBoat(0.75, 0.34, '#c75b57'))
       boats.push(
         boat(model, { ...PIER.berth, heading: Math.PI }, fishingTrip(sea, seconds), (now) => {
           // Out while the next catch is on its way; back once it's in.
@@ -319,7 +319,7 @@ export class HarborView {
         )
       })
     } else if (id === 'ferry-terminal') {
-      const model = modelCopy(kitModel('ferry'), 1, () => plainBoat(FERRY.length, 0.5, '#3f6fc4'))
+      const model = modelCopy(kitModel('ferry'), 1, () => plainBoat(FERRY.length, 0.5, '#5475af'))
       const trip = ferryRound(sea)
       const length = tripLength(trip)
       boats.push(

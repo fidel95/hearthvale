@@ -43,7 +43,7 @@ const watercraft = (name: string) => `${import.meta.env.BASE_URL}models/watercra
 const SCALE = 0.25
 // Containers come in three colors; each is 0.69 long, 0.345 wide and this tall.
 const KINDS = ['a', 'b', 'c']
-const FALLBACK_COLORS: Record<string, string> = { a: '#f26b4a', b: '#5b8de0', c: '#4fc98a' }
+const FALLBACK_COLORS: Record<string, string> = { a: '#da7a62', b: '#7694c5', c: '#5dbb8a' }
 const HIGH = 0.275
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]
 
@@ -118,7 +118,7 @@ function createShip(): { object: THREE.Group; slots: THREE.Object3D[] } {
   const g = new THREE.Group()
   g.add(modelCopy(watercraft('ship-cargo-c'), SCALE, () => {
     const hull = new THREE.Group()
-    part(hull, box(0.9, 0.2, 2.6), '#e0553f')
+    part(hull, box(0.9, 0.2, 2.6), '#ce6251')
     part(hull, box(0.5, 0.35, 0.4, 0, 0.2, 0.9), '#f2f2f2')
     return hull
   }))
@@ -134,8 +134,8 @@ function createShip(): { object: THREE.Group; slots: THREE.Object3D[] } {
 const BOOM_Y = 1.38 // the boom's underside, above the deck
 function createCrane() {
   const gantry = new THREE.Group()
-  const yellow = '#e8b33a'
-  const steel = '#3a3d42'
+  const yellow = '#dfaf43'
+  const steel = '#5a554e'
   // A beam between two points, of a given thickness.
   const beam = (a: [number, number, number], b: [number, number, number], thick: number, color: string) => {
     const from = new THREE.Vector3(...a)
@@ -170,7 +170,7 @@ function createCrane() {
   beam([apex[0], apex[1], -0.1], [apex[0], apex[1], 0.1], 0.07, yellow)
   // The machinery house on the back of the boom.
   part(gantry, box(0.42, 0.22, 0.46, -1.6, BOOM_Y + 0.08, 0), '#f2f2f2')
-  part(gantry, box(0.44, 0.04, 0.48, -1.6, BOOM_Y + 0.3, 0), '#2f6fbf')
+  part(gantry, box(0.44, 0.04, 0.48, -1.6, BOOM_Y + 0.3, 0), '#4972a5')
 
   const trolley = new THREE.Group()
   trolley.position.y = BOOM_Y
@@ -179,7 +179,7 @@ function createCrane() {
   part(trolley, box(0.16, 0.13, 0.15, 0.02, -0.17, 0.12), '#f2f2f2') // the driver's cab
   part(trolley, box(0.165, 0.05, 0.155, 0.02, -0.12, 0.12), '#2b3a4a', false) // its windows
   // Each cable hangs from the trolley, 1 long, stretched to the hook's depth.
-  const cables = [-0.12, 0.12].map((z) => part(trolley, box(0.015, 1, 0.015, 0, -1, z), '#2b2d33', false))
+  const cables = [-0.12, 0.12].map((z) => part(trolley, box(0.015, 1, 0.015, 0, -1, z), '#534e48', false))
   const spreader = part(trolley, box(0.7, 0.05, 0.36), yellow)
   return { gantry, trolley, cables, spreader }
 }
@@ -188,12 +188,12 @@ function createCrane() {
 // x = -depth) and `length` long: the crane's rails, the harbor office at the
 // back corner, and lamps along the edge.
 function dressQuay(quay: THREE.Group, depth: number, length: number) {
-  for (const r of [-0.55, -0.05]) part(quay, box(0.05, 0.015, length * 0.98, r, DECK), '#55585e', false) // crane rails
-  part(quay, box(0.5, 0.4, 0.6, -depth + 0.4, DECK, length / 2 - 0.45), '#eef0f2')
-  part(quay, box(0.56, 0.05, 0.66, -depth + 0.4, DECK + 0.4, length / 2 - 0.45), '#2f6fbf')
+  for (const r of [-0.55, -0.05]) part(quay, box(0.05, 0.015, length * 0.98, r, DECK), '#6e6860', false) // crane rails
+  part(quay, box(0.5, 0.4, 0.6, -depth + 0.4, DECK, length / 2 - 0.45), '#f2f1f0')
+  part(quay, box(0.56, 0.05, 0.66, -depth + 0.4, DECK + 0.4, length / 2 - 0.45), '#4972a5')
   part(quay, box(0.02, 0.15, 0.3, -depth + 0.66, DECK + 0.08, length / 2 - 0.45), '#2b3a4a', false) // its window
   for (const zz of [-length / 2 + 0.15, length / 2 - 0.15]) {
-    part(quay, box(0.03, 0.7, 0.03, -0.12, DECK, zz), '#3a3d42')
+    part(quay, box(0.03, 0.7, 0.03, -0.12, DECK, zz), '#5a554e')
     const light = new THREE.Mesh(box(0.1, 0.05, 0.08, -0.12, DECK + 0.7, zz), new THREE.MeshStandardMaterial({ color: '#fff3c4', emissive: '#ffd27a', emissiveIntensity: 0.6 }))
     quay.add(light)
   }
@@ -216,7 +216,7 @@ export function harborPicture(depth: number, length: number): { object: THREE.Gr
     ...IMPORT_SLOTS.slice(0, 4).map((s, i) => containerAt(object, KINDS[(i + 1) % KINDS.length], { x: s.r, y: s.y, z: s.s })),
   ]
   for (const b of boxes) b.visible = true
-  part(object, box(1.2, 0.02, length + 0.4, 0.6, -0.04), '#38b6e0', false) // the sea
+  part(object, box(1.2, 0.02, length + 0.4, 0.6, -0.04), '#55a7c3', false) // the sea
   const ready = Promise.all(boxes.map((b) => b.children[0]?.userData.ready))
   return { object, ready }
 }

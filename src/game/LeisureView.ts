@@ -20,8 +20,8 @@ import { isWater } from './terrain'
 // turns, sitting on the lift's chairs. Until the townspeople have loaded
 // (or if they can't), simple figures stand in.
 
-const SKIN = ['#f1c9a5', '#d9a47c', '#a86f4c', '#6b4430']
-const BRIGHT = ['#ff5c8a', '#2f7fe0', '#ffd23f', '#3fae6b', '#ff7043', '#b46cf0', '#2bb3b1']
+const SKIN = ['#e8c9ae', '#d4a581', '#a86f4c', '#6b4430']
+const BRIGHT = ['#e47796', '#5583ba', '#f2cb4c', '#48a56d', '#e08062', '#b18ad2', '#3ea09e']
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]
 const materials = new Map<string, THREE.MeshLambertMaterial>()
 const material = (color: string) => {
@@ -277,7 +277,7 @@ export class LeisureView {
     // The lift cable, from the bottom tower to the top one.
     const from = this.toWorld(b, SKI_LIFT.from.x, slopeHeight(SKI_LIFT.from.x, SKI_LIFT.from.z) + LIFT_CHAIR.cable, SKI_LIFT.from.z)
     const to = this.toWorld(b, SKI_LIFT.to.x, slopeHeight(SKI_LIFT.to.x, SKI_LIFT.to.z) + LIFT_CHAIR.cable, SKI_LIFT.to.z)
-    const cable = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({ color: '#2b2d33' }))
+    const cable = new THREE.Line(new THREE.BufferGeometry().setFromPoints([from, to]), new THREE.LineBasicMaterial({ color: '#534e48' }))
     this.scene.add(cable)
     this.extras.push(cable)
     for (let i = 0; i < 5; i++) {
@@ -290,7 +290,7 @@ export class LeisureView {
         person = character.root
         // Skis under the feet, in a bright color, and the lift's chair (shown on the lift).
         skis = new THREE.Mesh(SKIS, material(pick(BRIGHT)))
-        chair = new THREE.Mesh(CHAIR, material('#2b2d33'))
+        chair = new THREE.Mesh(CHAIR, material('#534e48'))
         object.add(skis, chair)
       } else {
         person = figure([[SHAPES.legs, '#2b3a4a'], [SHAPES.body, pick(BRIGHT)], [SHAPES.head, pick(SKIN)], [SHAPES.cap, pick(BRIGHT)]])

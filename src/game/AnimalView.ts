@@ -128,30 +128,30 @@ function buildAnimal(kind: Kind): THREE.Group {
       part(new THREE.BoxGeometry(0.03, 0.05, 0.05).translate(-0.07, 0.11, 0), '#f0f0f0')
       head.position.set(0.06, 0.13, 0)
       part(new THREE.SphereGeometry(0.035, 8, 6), '#fafafa', head)
-      part(new THREE.BoxGeometry(0.02, 0.025, 0.012).translate(0, 0.035, 0), '#e0453a', head)
-      part(new THREE.ConeGeometry(0.012, 0.03, 4).rotateZ(-Math.PI / 2).translate(0.04, 0, 0), '#f2b33a', head)
-      legs('#f2b33a', 0.015, 0.02, 0.04, 0.01)
+      part(new THREE.BoxGeometry(0.02, 0.025, 0.012).translate(0, 0.035, 0), '#cd554d', head)
+      part(new THREE.ConeGeometry(0.012, 0.03, 4).rotateZ(-Math.PI / 2).translate(0.04, 0, 0), '#e7af45', head)
+      legs('#e7af45', 0.015, 0.02, 0.04, 0.01)
       break
     case 'pig':
-      part(new THREE.BoxGeometry(0.26, 0.14, 0.15).translate(0, 0.13, 0), '#f4a9b8')
+      part(new THREE.BoxGeometry(0.26, 0.14, 0.15).translate(0, 0.13, 0), '#ebb2be')
       head.position.set(0.15, 0.14, 0)
-      part(new THREE.BoxGeometry(0.1, 0.1, 0.12), '#f4a9b8', head)
-      part(new THREE.BoxGeometry(0.03, 0.05, 0.06).translate(0.06, -0.01, 0), '#e88aa0', head)
-      legs('#e88aa0', 0.09, 0.05, 0.07, 0.035)
+      part(new THREE.BoxGeometry(0.1, 0.1, 0.12), '#ebb2be', head)
+      part(new THREE.BoxGeometry(0.03, 0.05, 0.06).translate(0.06, -0.01, 0), '#df93a5', head)
+      legs('#df93a5', 0.09, 0.05, 0.07, 0.035)
       break
     case 'sheep':
       part(new THREE.IcosahedronGeometry(0.11, 1).scale(1.3, 0.95, 1).translate(0, 0.17, 0), '#f7f5ef')
       head.position.set(0.15, 0.2, 0)
-      part(new THREE.BoxGeometry(0.08, 0.08, 0.07), '#2b2d33', head)
-      legs('#2b2d33', 0.07, 0.05, 0.09, 0.025)
+      part(new THREE.BoxGeometry(0.08, 0.08, 0.07), '#534e48', head)
+      legs('#534e48', 0.07, 0.05, 0.09, 0.025)
       break
     case 'cow':
       part(new THREE.BoxGeometry(0.4, 0.18, 0.2).translate(0, 0.24, 0), '#fafafa')
-      part(new THREE.BoxGeometry(0.15, 0.185, 0.205).translate(-0.06, 0.24, 0.0), '#2b2d33')
-      part(new THREE.BoxGeometry(0.08, 0.06, 0.08).translate(-0.03, 0.15, 0), '#f4a9b8')
+      part(new THREE.BoxGeometry(0.15, 0.185, 0.205).translate(-0.06, 0.24, 0.0), '#534e48')
+      part(new THREE.BoxGeometry(0.08, 0.06, 0.08).translate(-0.03, 0.15, 0), '#ebb2be')
       head.position.set(0.23, 0.28, 0)
       part(new THREE.BoxGeometry(0.12, 0.11, 0.11), '#fafafa', head)
-      part(new THREE.BoxGeometry(0.04, 0.06, 0.1).translate(0.07, -0.02, 0), '#f4c4b0', head)
+      part(new THREE.BoxGeometry(0.04, 0.06, 0.1).translate(0.07, -0.02, 0), '#ecc7b8', head)
       for (const z of [-0.07, 0.07]) part(new THREE.ConeGeometry(0.012, 0.05, 4).translate(-0.02, 0.07, z), '#e8dcc0', head)
       legs('#fafafa', 0.14, 0.07, 0.15, 0.04)
       break

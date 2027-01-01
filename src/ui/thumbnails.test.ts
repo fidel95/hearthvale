@@ -72,7 +72,7 @@ describe('build menu pictures', () => {
     const picture = await pictureOf(dock)
     picture.updateMatrixWorld(true)
     const colors = colorsIn(picture)
-    expect(colors.has('e8b33a')).toBe(true) // the crane's yellow
+    expect(colors.has('dfaf43')).toBe(true) // the crane's yellow
     // Seven containers, all showing: three going out, four coming in.
     // (In town they're hidden until there's cargo.)
     let containers = 0
@@ -81,7 +81,7 @@ describe('build menu pictures', () => {
     // The sea lies along the seaward edge, beyond the quay (x past half its width).
     let sea: THREE.Box3 | null = null
     picture.traverse((o) => {
-      if (o instanceof THREE.Mesh && (o.material as THREE.MeshStandardMaterial).color.getHexString() === '38b6e0') sea = new THREE.Box3().setFromObject(o)
+      if (o instanceof THREE.Mesh && (o.material as THREE.MeshStandardMaterial).color.getHexString() === '55a7c3') sea = new THREE.Box3().setFromObject(o)
     })
     expect(sea).not.toBeNull()
     expect(sea!.min.x).toBeGreaterThanOrEqual(dock.size.x / 2 - 1e-6)

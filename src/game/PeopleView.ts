@@ -44,9 +44,9 @@ const BODY_ROOM = 0.07 // how near a vehicle's side a person's middle can come
 const STEP_WATCH = 0.12 // how far ahead (tiles) a walker looks for a vehicle before stepping on
 const WAIT_AT_MOST = 4 // seconds waiting for a vehicle before squeezing past (so nothing sticks for good)
 const WALK_ANIMATION = (1.6 * (SPEED / 1.1)) / S // the walk animation's speed, so feet keep pace with the ground
-const SHIRTS = ['#e0553f', '#3f7fe0', '#e8b33a', '#4fa36b', '#9b59b6', '#e67e9f', '#2bb3b1', '#f2f2f2']
-const SKIN = ['#f1c9a5', '#d9a47c', '#a86f4c', '#6b4430']
-const PANTS = ['#34405a', '#4a3b2f', '#2d2d2d', '#5a6b7a']
+const SHIRTS = ['#ce6251', '#6186be', '#dfaf43', '#559d6d', '#9665aa', '#dc88a3', '#3ea09e', '#f2f2f2']
+const SKIN = ['#e8c9ae', '#d4a581', '#a86f4c', '#6b4430']
+const PANTS = ['#3b4459', '#544335', '#3d3d3d', '#5e6b76']
 
 interface Walker {
   homeId: number
@@ -87,7 +87,7 @@ const UMBRELLA = {
   pole: new THREE.CylinderGeometry(0.008, 0.008, 0.22, 4).translate(0.05, 0.36, 0),
   canopy: new THREE.ConeGeometry(0.17, 0.08, 8).translate(0.05, 0.49, 0),
 }
-const UMBRELLA_COLORS = ['#e0453a', '#2f7fe0', '#ffd23f', '#2b2d33', '#ff5c8a', '#3fae6b']
+const UMBRELLA_COLORS = ['#cd554d', '#5583ba', '#f2cb4c', '#534e48', '#e47796', '#48a56d']
 const materials = new Map<string, THREE.MeshLambertMaterial>()
 function material(color: string) {
   let m = materials.get(color)
@@ -115,12 +115,12 @@ function createTourist(): { object: THREE.Group; character: Character | null } {
     person.add(hat)
   }
   for (const [shape, color] of [
-    [TOURIST.brim, '#f3e2b0'],
-    [TOURIST.crown, '#f3e2b0'],
+    [TOURIST.brim, '#f0e0b3'],
+    [TOURIST.crown, '#f0e0b3'],
   ] as const) {
     hat.add(new THREE.Mesh(shape, material(color)))
   }
-  const pack = new THREE.Mesh(TOURIST.pack, material(pick(['#e0453a', '#2f7fe0', '#ffd23f', '#3fae6b'])))
+  const pack = new THREE.Mesh(TOURIST.pack, material(pick(['#cd554d', '#5583ba', '#f2cb4c', '#48a56d'])))
   // On its back (the characters face +z).
   if (made.character) {
     pack.scale.setScalar(S)
@@ -135,7 +135,7 @@ function createTourist(): { object: THREE.Group; character: Character | null } {
 function createPerson(): { object: THREE.Group; character: Character | null } {
   const character = makeCharacter()
   const umbrella = new THREE.Group()
-  umbrella.add(new THREE.Mesh(UMBRELLA.pole, material('#444444')), new THREE.Mesh(UMBRELLA.canopy, material(pick(UMBRELLA_COLORS))))
+  umbrella.add(new THREE.Mesh(UMBRELLA.pole, material('#484848')), new THREE.Mesh(UMBRELLA.canopy, material(pick(UMBRELLA_COLORS))))
   umbrella.visible = false
   umbrella.name = 'umbrella'
   if (character) {

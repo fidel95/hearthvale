@@ -69,66 +69,66 @@ export const SHOP_FRONTS: Record<string, ShopFront> = {
   // Two big openings (a double door and a window) in a ground floor set back
   // under the floors above.
   bakery: {
-    stripes: ['#ff7a2f', 'white'],
+    stripes: ['#dd8451', 'white'],
     awnings: [{ x: -0.05, w: 1.36, y: 0.73, wall: 0.65, depth: 0.32, drop: 0.13 }],
     sign: { x: 0, y: 2.38, z: 0.8, w: 0.78 },
-    frame: '#ff7a2f',
+    frame: '#dd8451',
     product: 'croissant',
   },
   // Its front steps back at the door: one awning over the window, one over the door.
   cafe: {
-    stripes: ['#b8432f', 'white'],
+    stripes: ['#ae4a39', 'white'],
     awnings: [
       { x: -0.37, w: 0.42, y: 0.65, wall: 0.62, depth: 0.26, drop: 0.1 },
       { x: 0.25, w: 0.56, y: 0.65, wall: 0.45, depth: 0.32, drop: 0.12 },
     ],
     sign: { x: 0.32, y: 1.45, z: 0.42, w: 0.66 },
-    frame: '#b8432f',
+    frame: '#ae4a39',
     product: 'coffee',
   },
   // The door is in a porch under the floor above: the awning hangs in front of it.
   deli: {
-    stripes: ['#3f8f3a', 'white'],
+    stripes: ['#5f9846', 'white'],
     awnings: [{ x: 0.22, w: 0.66, y: 0.74, wall: 0.61, depth: 0.33, drop: 0.13 }],
     sign: { x: 0.22, y: 2.38, z: 0.62, w: 0.66 },
-    frame: '#3f8f3a',
+    frame: '#5f9846',
     product: 'jar',
   },
   // A flat front: a door and a window under one long awning.
   'flower-shop': {
-    stripes: ['#e8408f', 'white'],
+    stripes: ['#d25690', 'white'],
     awnings: [{ x: 0, w: 1.46, y: 0.73, wall: 0.76, depth: 0.22, drop: 0.1 }],
     sign: { x: 0, y: 1.63, z: 0.72, w: 0.78 },
-    frame: '#e8408f',
+    frame: '#d25690',
     product: 'flower',
   },
   // The model has a green awning of its own; ours lies just over it.
   'clothing-store': {
-    stripes: ['#8e44ad', 'white'],
+    stripes: ['#8951a0', 'white'],
     awnings: [{ x: -0.035, w: 1.45, y: 0.765, wall: 0.67, depth: 0.28, drop: 0.11 }],
     sign: { x: 0, y: 2.29, z: 0.6, w: 0.78 },
-    frame: '#8e44ad',
+    frame: '#8951a0',
     product: 'shirt',
   },
   // A two-floor end with the door, and a one-floor wing with two windows: the
   // awning over the windows, the sign on the wing's roof.
   'general-store': {
-    stripes: ['#22a85a', 'white'],
+    stripes: ['#37935d', 'white'],
     awnings: [{ x: 0.65, w: 1.2, y: 0.62, wall: 0.59, depth: 0.3, drop: 0.1 }],
     sign: { x: 0.65, y: 0.79, z: 0.57, w: 0.84 },
-    frame: '#22a85a',
+    frame: '#37935d',
     product: 'crate',
   },
   // A yellow canopy runs along the front, with a lamp over the door in its
   // middle: an awning each side of the lamp, hung on the band above.
   restaurant: {
-    stripes: ['#d62f2f', 'white'],
+    stripes: ['#c63f3f', 'white'],
     awnings: [
       { x: -0.68, w: 1.0, y: 0.6, wall: 0.53, depth: 0.35, drop: 0.12 },
       { x: 0.68, w: 1.0, y: 0.6, wall: 0.53, depth: 0.35, drop: 0.12 },
     ],
     sign: { x: 0, y: 1.66, z: 0.47, w: 1.0 },
-    frame: '#d62f2f',
+    frame: '#c63f3f',
     product: 'plate',
   },
   // Balconies on every floor above: a small awning over the door, under them.
@@ -141,21 +141,21 @@ export const SHOP_FRONTS: Record<string, ShopFront> = {
   },
   // A yellow band runs over the doors and windows: the awning just above it.
   supermarket: {
-    stripes: ['#1f7fe0', 'white'],
+    stripes: ['#497fb6', 'white'],
     awnings: [{ x: 0, w: 2.4, y: 1.0, wall: 1.22, depth: 0.26, drop: 0.2 }],
     sign: { x: 0, y: 3.48, z: 1.2, w: 1.3 },
-    frame: '#1f7fe0',
+    frame: '#497fb6',
     product: 'cart',
   },
   // The entrance has a canopy of its own: an awning over the windows either side.
   'shopping-center': {
-    stripes: ['#e0663a', 'white'],
+    stripes: ['#cd6f4d', 'white'],
     awnings: [
       { x: -1.33, w: 0.66, y: 0.585, wall: 1.05, depth: 0.3, drop: 0.12 },
       { x: 0.33, w: 0.66, y: 0.585, wall: 1.05, depth: 0.3, drop: 0.12 },
     ],
     sign: { x: -0.5, y: 3.09, z: 1.02, w: 1.4 },
-    frame: '#e0663a',
+    frame: '#cd6f4d',
     product: 'bags',
   },
 }
@@ -170,8 +170,8 @@ export const SHOP_FRONTS: Record<string, ShopFront> = {
 // the game fits them to their lots (shopFronts.test.ts checks them).
 export const SHED_SIGNS: Record<string, RoofSign> = {
   // On the taller block's front edge.
-  warehouse: { sign: { x: -0.55, y: 0.895, z: 0.86, w: 0.7 }, frame: '#3a6ea8', product: 'boxes' },
-  'recycling-center': { sign: { x: -0.2, y: 0.92, z: 0.69, w: 0.8 }, frame: '#3f8a55', product: 'recycle' },
+  warehouse: { sign: { x: -0.55, y: 0.895, z: 0.86, w: 0.7 }, frame: '#4a6f98', product: 'boxes' },
+  'recycling-center': { sign: { x: -0.2, y: 0.92, z: 0.69, w: 0.8 }, frame: '#569846', product: 'recycle' },
   // On the flat-roofed front corner, beside the big gable roof.
   'furniture-workshop': { sign: { x: -0.62, y: 0.66, z: 0.795, w: 0.5 }, frame: '#6e4a2f', product: 'saw' },
 }
@@ -221,7 +221,7 @@ export const PRODUCTS: Record<Product, (kit: Kit) => void> = {
   // A jar of jam with a cloth tied over its lid, and a label.
   jar(kit) {
     // (sz: 0.55 squashes them front to back, so they don't stick out too far.)
-    kit.cyl(0.25, 0.55, 0, 0.04, 0.2, '#b02e4a', { seg: 16, sz: 0.55 }) // the jam, seen through the glass
+    kit.cyl(0.25, 0.55, 0, 0.04, 0.2, '#a7374f', { seg: 16, sz: 0.55 }) // the jam, seen through the glass
     kit.cyl(0.27, 0.08, 0, 0.59, 0.2, 'red', { seg: 16, sz: 0.55 }) // the lid
     kit.cyl(0.31, 0.06, 0, 0.67, 0.2, 'white', { seg: 16, rTop: 0.2, sz: 0.55 }) // the cloth over it
     kit.box(0.32, 0.22, 0.02, 0, 0.18, 0.335, 'white', { bevel: 0 }) // the label on the front
@@ -263,7 +263,7 @@ export const PRODUCTS: Record<Product, (kit: Kit) => void> = {
   // A plate between a fork and a knife.
   plate(kit) {
     kit.rod(0.32, 0.05, 0, 0.5, 0.05, 'white', 'z', { seg: 24 }) // the plate, facing you
-    kit.ring(0.26, 0.018, 0, 0.5, 0.08, '#d62f2f', 'z', { seg: 32 }) // a red line round its rim
+    kit.ring(0.26, 0.018, 0, 0.5, 0.08, '#c63f3f', 'z', { seg: 32 }) // a red line round its rim
     // The fork: a handle, a bar, and three prongs.
     kit.box(0.05, 0.42, 0.03, -0.43, 0.1, 0.06, 'steel', { bevel: 0 })
     kit.box(0.13, 0.04, 0.03, -0.43, 0.5, 0.06, 'steel', { bevel: 0 })
@@ -284,7 +284,7 @@ export const PRODUCTS: Record<Product, (kit: Kit) => void> = {
 
   // A shopping cart, side on: a basket wider at the top, a handle, two wheels.
   cart(kit) {
-    kit.prism([[-0.32, 0.3], [0.36, 0.3], [0.44, 0.78], [-0.4, 0.78]], 0.16, 0, 0, 0.12, '#1f7fe0')
+    kit.prism([[-0.32, 0.3], [0.36, 0.3], [0.44, 0.78], [-0.4, 0.78]], 0.16, 0, 0, 0.12, '#497fb6')
     // A white grid on the basket's side.
     for (const x of [-0.16, 0.04, 0.24]) kit.box(0.02, 0.44, 0.02, x, 0.32, 0.21, 'white', { bevel: 0 })
     kit.box(0.78, 0.02, 0.02, 0.02, 0.54, 0.21, 'white', { bevel: 0 })
@@ -297,8 +297,8 @@ export const PRODUCTS: Record<Product, (kit: Kit) => void> = {
   boxes(kit) {
     const boxes: [number, number][] = [[-0.22, 0], [0.22, 0], [0, 0.38]] // (across, up)
     for (const [x, y] of boxes) {
-      kit.box(0.42, 0.36, 0.24, x, y, 0.13, '#c9965b', { bevel: 0.015 })
-      kit.box(0.07, 0.36, 0.012, x, y, 0.256, '#e8d3a5', { bevel: 0 }) // the tape
+      kit.box(0.42, 0.36, 0.24, x, y, 0.13, '#c5965f', { bevel: 0.015 })
+      kit.box(0.07, 0.36, 0.012, x, y, 0.256, '#e6d2a7', { bevel: 0 }) // the tape
     }
   },
 
@@ -318,8 +318,8 @@ export const PRODUCTS: Record<Product, (kit: Kit) => void> = {
       const length = Math.hypot(bx - ax, by - ay)
       const at = (along: number, out: number): [number, number] => [ax + (bx - ax) * along + ((by - ay) / length) * out, ay + (by - ay) * along - ((bx - ax) / length) * out]
       // The arrow: a band from its tail to its head, then the head, pointing at the next corner.
-      kit.prism([at(0.16, -0.05), at(0.62, -0.05), at(0.62, 0.05), at(0.16, 0.05)], 0.06, 0, 0, 0.12, '#2f9e5a')
-      kit.prism([at(0.62, -0.13), at(0.86, 0), at(0.62, 0.13)], 0.06, 0, 0, 0.12, '#2f9e5a')
+      kit.prism([at(0.16, -0.05), at(0.62, -0.05), at(0.62, 0.05), at(0.16, 0.05)], 0.06, 0, 0, 0.12, '#3c915d')
+      kit.prism([at(0.62, -0.13), at(0.86, 0), at(0.62, 0.13)], 0.06, 0, 0, 0.12, '#3c915d')
     }
   },
 

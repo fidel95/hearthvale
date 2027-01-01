@@ -17,10 +17,10 @@ export interface Uniform {
   skin?: string
 }
 
-const SKIN = ['#ffd2ae', '#f2b98c', '#d99a6c', '#a86f4a', '#7c4f34']
-const HAIR = ['#4a2f22', '#2c2a30', '#c8793a', '#f0c45a', '#8a4a2a', '#b8b4b0']
-const SHIRT = ['#e8483f', '#3f8fe0', '#f7b731', '#3fb56b', '#a06be0', '#ff7aa2', '#2fc4c0']
-const TROUSERS = ['#34508f', '#5a5e6a', '#7a5236', '#2f6f6a', '#8a3f5c']
+const SKIN = ['#f2d3bb', '#e5bb99', '#d19b74', '#a86f4a', '#7c4f34']
+const HAIR = ['#593929', '#524d47', '#bf7a43', '#e7c063', '#854b2f', '#b8b4b0']
+const SHIRT = ['#d25b55', '#618fbe', '#eab33e', '#4aaa6e', '#a282c9', '#e990ab', '#44afac']
+const TROUSERS = ['#405583', '#767067', '#7a5236', '#346a66', '#8a3f5c']
 
 export const roundMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })
 const looks = new Map<string, THREE.BufferGeometry>()
@@ -62,7 +62,7 @@ export function roundPerson(boneNames: string[], name: string, outfit: number, u
   // Legs and shoes (hips at 0.18 up).
   for (const [bone, x] of [['leg-left', 0.075], ['leg-right', -0.075]] as const) {
     add(bone, new THREE.CapsuleGeometry(0.052, 0.1, 4, 10), trousers, x, 0.11, -0.02)
-    ball(bone, '#4a3428', x, 0.035, 0.015, 0.062, 0.038, 0.09)
+    ball(bone, '#573d2f', x, 0.035, 0.015, 0.062, 0.038, 0.09)
   }
   // Body: a round top over the hips.
   add('torso', new THREE.CapsuleGeometry(0.115, 0.07, 6, 16), shirt, 0, 0.27, -0.015)
@@ -76,10 +76,10 @@ export function roundPerson(boneNames: string[], name: string, outfit: number, u
   ball('head', skin, 0, 0.535, 0, 0.21, 0.2, 0.195)
   for (const side of [-1, 1]) {
     ball('head', '#ffffff', side * 0.075, 0.545, 0.172, 0.043, 0.05, 0.02)
-    ball('head', '#2c2a30', side * 0.072, 0.54, 0.192, 0.025, 0.031, 0.01)
+    ball('head', '#524d47', side * 0.072, 0.54, 0.192, 0.025, 0.031, 0.01)
     ball('head', '#ffffff', side * 0.064, 0.553, 0.201, 0.008)
     ball('head', skin, side * 0.208, 0.52, 0, 0.03, 0.045, 0.03)
-    ball('head', '#f58f8f', side * 0.128, 0.485, 0.152, 0.03, 0.018, 0.01)
+    ball('head', '#e79d9d', side * 0.128, 0.485, 0.152, 0.03, 0.018, 0.01)
   }
   ball('head', skin, 0, 0.498, 0.196, 0.024, 0.02, 0.022)
   add('head', new THREE.TorusGeometry(0.038, 0.007, 6, 12, Math.PI).rotateZ(Math.PI), '#8a3f45', 0, 0.467, 0.183)

@@ -50,10 +50,10 @@ export function createSailboat(): THREE.Group {
 
 export function createFishingBoat(): THREE.Group {
   const g = new THREE.Group()
-  part(g, new THREE.BoxGeometry(0.34, 0.14, 0.7), '#c8463a', 0, 0.07, 0)
-  part(g, new THREE.ConeGeometry(0.17, 0.26, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4).scale(1, 0.6, 1), '#c8463a', 0, 0.07, 0.48)
+  part(g, new THREE.BoxGeometry(0.34, 0.14, 0.7), '#bf4d43', 0, 0.07, 0)
+  part(g, new THREE.ConeGeometry(0.17, 0.26, 4).rotateX(Math.PI / 2).rotateZ(Math.PI / 4).scale(1, 0.6, 1), '#bf4d43', 0, 0.07, 0.48)
   part(g, new THREE.BoxGeometry(0.24, 0.18, 0.24), '#f2f2f2', 0, 0.23, -0.1)
-  part(g, new THREE.CylinderGeometry(0.01, 0.01, 0.4, 4), '#444444', 0, 0.35, 0.2)
+  part(g, new THREE.CylinderGeometry(0.01, 0.01, 0.4, 4), '#484848', 0, 0.35, 0.2)
   return g
 }
 
@@ -61,17 +61,17 @@ export function createFishingBoat(): THREE.Group {
 // its fins, a periscope and a propeller at the stern.
 export function createSubmarine(): { root: THREE.Group; propeller: THREE.Object3D } {
   const g = new THREE.Group()
-  part(g, new THREE.CapsuleGeometry(0.15, 0.85, 6, 12).rotateX(Math.PI / 2), '#f2c230', 0, 0.02, 0)
-  part(g, new THREE.BoxGeometry(0.12, 0.17, 0.26), '#e0a92a', 0, 0.2, 0.1)
-  part(g, new THREE.BoxGeometry(0.34, 0.015, 0.07), '#e0a92a', 0, 0.22, 0.12)
-  part(g, new THREE.CylinderGeometry(0.012, 0.012, 0.2, 5), '#3b3f46', 0, 0.37, 0.16)
-  part(g, new THREE.BoxGeometry(0.02, 0.025, 0.05), '#3b3f46', 0, 0.47, 0.18)
-  for (const z of [0.12, 0.3]) part(g, new THREE.CylinderGeometry(0.035, 0.035, 0.01, 10).rotateZ(Math.PI / 2), '#8fd3f0', 0.15, 0.04, z) // portholes
-  part(g, new THREE.BoxGeometry(0.02, 0.18, 0.08), '#e0a92a', 0, 0.02, -0.52) // tail fin
-  part(g, new THREE.BoxGeometry(0.22, 0.02, 0.08), '#e0a92a', 0, 0.02, -0.52)
+  part(g, new THREE.CapsuleGeometry(0.15, 0.85, 6, 12).rotateX(Math.PI / 2), '#e6bc3c', 0, 0.02, 0)
+  part(g, new THREE.BoxGeometry(0.12, 0.17, 0.26), '#d7a533', 0, 0.2, 0.1)
+  part(g, new THREE.BoxGeometry(0.34, 0.015, 0.07), '#d7a533', 0, 0.22, 0.12)
+  part(g, new THREE.CylinderGeometry(0.012, 0.012, 0.2, 5), '#5b564f', 0, 0.37, 0.16)
+  part(g, new THREE.BoxGeometry(0.02, 0.025, 0.05), '#5b564f', 0, 0.47, 0.18)
+  for (const z of [0.12, 0.3]) part(g, new THREE.CylinderGeometry(0.035, 0.035, 0.01, 10).rotateZ(Math.PI / 2), '#a0ccdf', 0.15, 0.04, z) // portholes
+  part(g, new THREE.BoxGeometry(0.02, 0.18, 0.08), '#d7a533', 0, 0.02, -0.52) // tail fin
+  part(g, new THREE.BoxGeometry(0.22, 0.02, 0.08), '#d7a533', 0, 0.02, -0.52)
   const propeller = new THREE.Group()
   propeller.position.set(0, 0.02, -0.6)
-  for (let i = 0; i < 3; i++) part(propeller, new THREE.BoxGeometry(0.03, 0.12, 0.01).translate(0, 0.06, 0).rotateZ((i * Math.PI * 2) / 3), '#9aa2ab', 0, 0, 0)
+  for (let i = 0; i < 3; i++) part(propeller, new THREE.BoxGeometry(0.03, 0.12, 0.01).translate(0, 0.06, 0).rotateZ((i * Math.PI * 2) / 3), '#b0aba4', 0, 0, 0)
   g.add(propeller)
   return { root: g, propeller }
 }

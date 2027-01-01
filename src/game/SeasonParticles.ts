@@ -36,9 +36,9 @@ const SWAY = 0.45
 // The breeze: which way they drift as they fall.
 const WIND = new THREE.Vector3(0.35, 0, 0.18)
 
-const PETALS = ['#ffc6dc', '#ffe1ec', '#ffffff', '#f7a8c8'].map((c) => new THREE.Color(c))
-const LEAVES = ['#d9572b', '#e8892c', '#f2b234', '#b8402a', '#c9792a'].map((c) => new THREE.Color(c))
-const FIREFLY = new THREE.Color('#e9ff8a')
+const PETALS = ['#f6cfde', '#fae6ed', '#ffffff', '#ecb3ca'].map((c) => new THREE.Color(c))
+const LEAVES = ['#c7603d', '#cf8945', '#e6ae40', '#ac4836', '#ba7939'].map((c) => new THREE.Color(c))
+const FIREFLY = new THREE.Color('#ddec9d')
 
 // What's in the air now.
 export type AirKind = 'petals' | 'leaves' | 'fireflies' | null

@@ -23,11 +23,11 @@ const SWELL = 0.03
 // in the shallows, deepening to dark blue out at sea.
 const DEPTHS: [number, THREE.Color][] = (
   [
-    [0, '#74dbd2'],
-    [1.2, '#46c1dc'],
-    [3.5, '#2fa3e0'],
-    [9, '#2489d2'],
-    [20, '#1d72bd'],
+    [0, '#82cdc7'],
+    [1.2, '#5eb1c4'],
+    [3.5, '#5597ba'],
+    [9, '#4883ae'],
+    [20, '#3f709b'],
   ] as const
 ).map(([d, c]) => [d, new THREE.Color(c)])
 
@@ -145,7 +145,7 @@ export function createSea(clock: WaveClock, tint = new THREE.Color('#ffffff')): 
 // Across the beach, from inland (negative, in tiles from the water's edge) to
 // a little under the water (so no gap shows when the waves dip).
 const BEACH_ROWS = [-1.9, -1.5, -0.9, -0.45, -0.15, 0.1, 0.35]
-const SAND = { dry: new THREE.Color('#f6e3a4'), wet: new THREE.Color('#d5bd86') }
+const SAND = { dry: new THREE.Color('#f1e1a9'), wet: new THREE.Color('#d4bd87') }
 
 // A band of sand along the shore: dry and pale up the beach, darker where the
 // waves wet it, and fading softly into the grass at the top.

@@ -49,7 +49,7 @@ export const CROP_TYPES: CropType[] = [
     unlockLevel: 1,
     freshSeconds: 3 * MINUTE,
     season: 'spring',
-    look: { shape: 'bush', leaf: '#3f8f3a', fruit: '#e0383e', height: 0.2, perTile: 2 },
+    look: { shape: 'bush', leaf: '#5f9846', fruit: '#cd4b50', height: 0.2, perTile: 2 },
   },
   {
     id: 'wheat',
@@ -64,7 +64,7 @@ export const CROP_TYPES: CropType[] = [
     freshSeconds: 15 * MINUTE,
     season: 'summer',
     produce: { product: 'wheat', units: 3 },
-    look: { shape: 'stalk', leaf: '#7fb34a', fruit: '#e8c75a', height: 0.4, perTile: 2 },
+    look: { shape: 'stalk', leaf: '#86bb5b', fruit: '#e1c361', height: 0.4, perTile: 2 },
   },
   {
     id: 'carrots',
@@ -78,7 +78,7 @@ export const CROP_TYPES: CropType[] = [
     unlockLevel: 4,
     freshSeconds: 30 * MINUTE,
     season: 'winter',
-    look: { shape: 'stalk', leaf: '#5fae45', fruit: '#f08a24', height: 0.25, perTile: 2 },
+    look: { shape: 'stalk', leaf: '#7abb54', fruit: '#d28a42', height: 0.25, perTile: 2 },
   },
   {
     id: 'pumpkins',
@@ -92,7 +92,7 @@ export const CROP_TYPES: CropType[] = [
     unlockLevel: 5,
     freshSeconds: 1 * HOUR,
     season: 'fall',
-    look: { shape: 'vine', leaf: '#4f9a3c', fruit: '#e9822f', height: 0.25, perTile: 1 },
+    look: { shape: 'vine', leaf: '#679f49', fruit: '#d08548', height: 0.25, perTile: 1 },
   },
   {
     id: 'tomatoes',
@@ -106,7 +106,7 @@ export const CROP_TYPES: CropType[] = [
     unlockLevel: 6,
     freshSeconds: 2 * HOUR,
     season: 'summer',
-    look: { shape: 'bush', leaf: '#4f9a3c', fruit: '#e0383e', height: 0.35, perTile: 2 },
+    look: { shape: 'bush', leaf: '#679f49', fruit: '#cd4b50', height: 0.35, perTile: 2 },
   },
   {
     id: 'corn',
@@ -120,7 +120,7 @@ export const CROP_TYPES: CropType[] = [
     unlockLevel: 7,
     freshSeconds: 3 * HOUR,
     season: 'summer',
-    look: { shape: 'cob', leaf: '#4f9a3c', fruit: '#f2d23c', height: 0.6, perTile: 2 },
+    look: { shape: 'cob', leaf: '#679f49', fruit: '#e7cb47', height: 0.6, perTile: 2 },
   },
   {
     id: 'grapes',
@@ -135,7 +135,7 @@ export const CROP_TYPES: CropType[] = [
     freshSeconds: 6 * HOUR,
     season: 'fall',
     produce: { product: 'grapes', units: 4 },
-    look: { shape: 'vine', leaf: '#4a8a3a', fruit: '#7b3fa0', height: 0.4, perTile: 2 },
+    look: { shape: 'vine', leaf: '#619544', fruit: '#784b94', height: 0.4, perTile: 2 },
   },
   {
     id: 'sunflowers',
@@ -149,7 +149,7 @@ export const CROP_TYPES: CropType[] = [
     unlockLevel: 9,
     freshSeconds: 8 * HOUR,
     season: 'spring',
-    look: { shape: 'flower', leaf: '#4f9a3c', fruit: '#f5c518', height: 0.55, perTile: 2 },
+    look: { shape: 'flower', leaf: '#679f49', fruit: '#e7bd26', height: 0.55, perTile: 2 },
   },
   {
     id: 'potatoes',
@@ -163,7 +163,7 @@ export const CROP_TYPES: CropType[] = [
     unlockLevel: 10,
     freshSeconds: 16 * HOUR,
     season: 'winter',
-    look: { shape: 'bush', leaf: '#5d9e45', fruit: '#c79a5b', height: 0.18, perTile: 2 },
+    look: { shape: 'bush', leaf: '#6ea74d', fruit: '#c49a5e', height: 0.18, perTile: 2 },
   },
 ]
 

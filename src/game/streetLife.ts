@@ -26,12 +26,12 @@ import { yardKind } from './yards'
 
 // Which public buildings fly a flag, and its colors (the field, then the stripe).
 const FLAGS: Record<string, [string, string]> = {
-  'town-hall': ['#2f6fd0', '#ffd23f'],
-  school: ['#d6402f', '#f4f6f8'],
-  'police-station': ['#1f3f8a', '#f4f6f8'],
-  'fire-station': ['#c8261f', '#ffd23f'],
-  hospital: ['#f4f6f8', '#d6402f'],
-  library: ['#3f8f3a', '#f4f6f8'],
+  'town-hall': ['#4e75b1', '#f2cb4c'],
+  school: ['#c64d3f', '#f7f7f6'],
+  'police-station': ['#334776', '#f7f7f6'],
+  'fire-station': ['#b43833', '#f2cb4c'],
+  hospital: ['#f7f7f6', '#c64d3f'],
+  library: ['#5f9846', '#f7f7f6'],
 }
 
 // What each shop's keeper does out front (anyone not listed sweeps).
@@ -208,19 +208,19 @@ function makeTool(chore: Chore): THREE.Object3D {
     tool.position.set(0.03, HEIGHT * 0.5, 0.05)
     const stick = piece(tool, 'broom-stick', rod(0.008, HEIGHT * 0.55), '#b5824a', 0, -HEIGHT * 0.22, 0)
     stick.rotation.x = 0.35
-    piece(tool, 'broom-head', block(0.05, 0.025, 0.02), '#e8c55a', 0, -HEIGHT * 0.48, 0.09)
+    piece(tool, 'broom-head', block(0.05, 0.025, 0.02), '#e1c161', 0, -HEIGHT * 0.48, 0.09)
   } else if (chore === 'water') {
     // A green watering can, held out in front.
     tool.position.set(0.03, HEIGHT * 0.42, 0.06)
-    piece(tool, 'can', rod(0.018, 0.035), '#3f8f3a')
-    const spout = piece(tool, 'spout', rod(0.004, 0.04), '#3f8f3a', 0, 0.01, 0.025)
+    piece(tool, 'can', rod(0.018, 0.035), '#5f9846')
+    const spout = piece(tool, 'spout', rod(0.004, 0.04), '#5f9846', 0, 0.01, 0.025)
     spout.rotation.x = 1.0
   } else {
     // A tray with two cups.
     tool.position.set(0.04, HEIGHT * 0.55, 0.05)
-    piece(tool, 'tray', () => new THREE.CylinderGeometry(0.028, 0.028, 0.004, 10), '#c8d0d8')
-    piece(tool, 'cup', rod(0.007, 0.012), '#f4f6f8', -0.01, 0.008, 0)
-    piece(tool, 'cup', rod(0.007, 0.012), '#f4f6f8', 0.012, 0.008, 0.006)
+    piece(tool, 'tray', () => new THREE.CylinderGeometry(0.028, 0.028, 0.004, 10), '#d7d4d1')
+    piece(tool, 'cup', rod(0.007, 0.012), '#f7f7f6', -0.01, 0.008, 0)
+    piece(tool, 'cup', rod(0.007, 0.012), '#f7f7f6', 0.012, 0.008, 0.006)
   }
   return tool
 }
@@ -231,8 +231,8 @@ function makeTool(chore: Chore): THREE.Object3D {
 const PET_SIZE = 2
 const DECOR_SIZE = 2.1
 
-const CAT_COATS = ['#e08a3c', '#2b2b30', '#9a9aa2', '#f4efe6']
-const DOG_COATS = ['#a8703c', '#f0e6d2', '#3a3230', '#d9a55a']
+const CAT_COATS = ['#cd8b4f', '#524d47', '#aca7a0', '#f4efe6']
+const DOG_COATS = ['#a6703e', '#f0e6d2', '#473d3b', '#cea365']
 
 // A cat sitting on the doorstep, flicking its tail and now and then turning
 // its head to watch the street.
@@ -280,8 +280,8 @@ function addDog(group: THREE.Group, z: number, range: number, variant: number) {
   // Built facing +x (the way it trots to start with).
   piece(body, 'dog-body', block(0.07, 0.035, 0.032), coat, 0, 0.045, 0)
   piece(body, 'dog-head', block(0.03, 0.03, 0.028), coat, 0.043, 0.07, 0)
-  piece(body, 'dog-nose', block(0.016, 0.014, 0.016), '#2b2b30', 0.063, 0.064, 0)
-  for (const side of [-1, 1]) piece(body, 'dog-ear', block(0.012, 0.018, 0.006), '#5a3a22', 0.04, 0.08, side * 0.016)
+  piece(body, 'dog-nose', block(0.016, 0.014, 0.016), '#524d47', 0.063, 0.064, 0)
+  for (const side of [-1, 1]) piece(body, 'dog-ear', block(0.012, 0.018, 0.006), '#644126', 0.04, 0.08, side * 0.016)
   const legs: THREE.Mesh[] = []
   for (const [lx, lz] of [[0.025, 0.011], [0.025, -0.011], [-0.025, 0.011], [-0.025, -0.011]]) {
     legs.push(piece(body, 'dog-leg', () => new THREE.BoxGeometry(0.01, 0.03, 0.01).translate(0, -0.015, 0), coat, lx, 0.03, lz))
@@ -314,7 +314,7 @@ function addDog(group: THREE.Group, z: number, range: number, variant: number) {
 
 // ---- Washing on the line
 
-const WASHING = ['#f4f6f8', '#7fb8e8', '#ff8a8a', '#ffd23f', '#9be08a']
+const WASHING = ['#f7f7f6', '#94b6d3', '#ec9d9d', '#f2cb4c', '#abd793']
 
 function addWashing(group: THREE.Group, x: number, z0: number, z1: number, variant: number) {
   const line = new THREE.Group()
@@ -346,8 +346,8 @@ function addWashing(group: THREE.Group, x: number, z0: number, z1: number, varia
 
 function addFlag(group: THREE.Group, x: number, z: number, [field, stripe]: [string, string]) {
   const top = 0.95
-  piece(group, 'flagpole', () => new THREE.CylinderGeometry(0.008, 0.01, top, 6).translate(0, top / 2, 0), '#d9dde2', x, 0, z)
-  piece(group, 'flag-knob', ball(0.014), '#e8b84a', x, top + 0.01, z)
+  piece(group, 'flagpole', () => new THREE.CylinderGeometry(0.008, 0.01, top, 6).translate(0, top / 2, 0), '#e2e1de', x, 0, z)
+  piece(group, 'flag-knob', ball(0.014), '#e0b552', x, top + 0.01, z)
   // The flag: a row of thin strips, each swinging a little later than the
   // one before it, so a wave runs along the cloth.
   const strips: THREE.Mesh[] = []
@@ -383,10 +383,10 @@ function addSeasonal(group: THREE.Group, side: number, front: number, frontRoom:
   // Spring: tulips in pots by the door.
   const spring = make('spring')
   for (const [i, dx] of [0.08, 0.15].entries()) {
-    piece(spring, 'pot', () => new THREE.CylinderGeometry(0.018, 0.013, 0.025, 8).translate(0, 0.0125, 0), '#c8703c', -side * dx, 0, front + 0.035)
+    piece(spring, 'pot', () => new THREE.CylinderGeometry(0.018, 0.013, 0.025, 8).translate(0, 0.0125, 0), '#c07244', -side * dx, 0, front + 0.035)
     for (const [fx, fz] of [[-0.006, 0], [0.006, 0.004], [0, -0.006]]) {
-      piece(spring, 'stem', rod(0.0018, 0.03), '#3f8f3a', -side * dx + fx, 0.04, front + 0.035 + fz)
-      piece(spring, 'tulip', ball(0.007), i === 0 ? '#ff5c8a' : '#ffd23f', -side * dx + fx, 0.058, front + 0.035 + fz)
+      piece(spring, 'stem', rod(0.0018, 0.03), '#5f9846', -side * dx + fx, 0.04, front + 0.035 + fz)
+      piece(spring, 'tulip', ball(0.007), i === 0 ? '#e47796' : '#f2cb4c', -side * dx + fx, 0.058, front + 0.035 + fz)
     }
   }
   // Summer: a paddling pool on the lawn, at every other house with room.
@@ -396,15 +396,15 @@ function addSeasonal(group: THREE.Group, side: number, front: number, frontRoom:
     pool.position.set(-side * 0.3, 0, Math.min(front + frontRoom * 0.5, front + frontRoom - 0.17)) // (kept inside the lot)
     pool.scale.setScalar(DECOR_SIZE)
     summer.add(pool)
-    piece(pool, 'pool-rim', () => new THREE.TorusGeometry(0.06, 0.014, 6, 14).rotateX(Math.PI / 2), '#4fb8f0', 0, 0.014, 0)
-    piece(pool, 'pool-water', () => new THREE.CylinderGeometry(0.058, 0.058, 0.02, 14), '#9fe0f8', 0, 0.01, 0)
-    piece(pool, 'beach-ball', ball(0.014), '#ff5c8a', 0.085, 0.014, 0.03)
+    piece(pool, 'pool-rim', () => new THREE.TorusGeometry(0.06, 0.014, 6, 14).rotateX(Math.PI / 2), '#74adcb', 0, 0.014, 0)
+    piece(pool, 'pool-water', () => new THREE.CylinderGeometry(0.058, 0.058, 0.02, 14), '#b1d8e6', 0, 0.01, 0)
+    piece(pool, 'beach-ball', ball(0.014), '#e47796', 0.085, 0.014, 0.03)
   }
   // Fall: pumpkins on the step.
   const fall = make('fall')
   for (const [dx, r] of [[0.085, 0.02], [0.13, 0.014]]) {
-    piece(fall, `pumpkin-${r}`, () => new THREE.IcosahedronGeometry(r, 1).scale(1.2, 0.85, 1.2), '#f08a24', -side * dx, r * 0.8, front + 0.04)
-    piece(fall, 'pumpkin-stem', rod(0.003, 0.01), '#5a7a2a', -side * dx, r * 1.65, front + 0.04)
+    piece(fall, `pumpkin-${r}`, () => new THREE.IcosahedronGeometry(r, 1).scale(1.2, 0.85, 1.2), '#d28a42', -side * dx, r * 0.8, front + 0.04)
+    piece(fall, 'pumpkin-stem', rod(0.003, 0.01), '#5d823c', -side * dx, r * 1.65, front + 0.04)
   }
   // Winter: a snowman in the front yard, with a carrot nose and a hat.
   const winter = make('winter')
@@ -415,12 +415,12 @@ function addSeasonal(group: THREE.Group, side: number, front: number, frontRoom:
     winter.add(snowman)
     const sx = 0
     const sz = 0
-    piece(snowman, 'snow-low', ball(0.04), '#f8fafc', sx, 0.035, sz)
-    piece(snowman, 'snow-mid', ball(0.03), '#f8fafc', sx, 0.09, sz)
-    piece(snowman, 'snow-head', ball(0.021), '#f8fafc', sx, 0.135, sz)
-    piece(snowman, 'carrot', () => new THREE.ConeGeometry(0.005, 0.025, 5).rotateX(Math.PI / 2), '#f08a24', sx, 0.135, sz + 0.03)
-    piece(snowman, 'hat', rod(0.016, 0.025), '#2b2b30', sx, 0.162, sz)
-    piece(snowman, 'scarf', () => new THREE.TorusGeometry(0.021, 0.006, 5, 10).rotateX(Math.PI / 2), '#d6402f', sx, 0.113, sz)
+    piece(snowman, 'snow-low', ball(0.04), '#fbfafa', sx, 0.035, sz)
+    piece(snowman, 'snow-mid', ball(0.03), '#fbfafa', sx, 0.09, sz)
+    piece(snowman, 'snow-head', ball(0.021), '#fbfafa', sx, 0.135, sz)
+    piece(snowman, 'carrot', () => new THREE.ConeGeometry(0.005, 0.025, 5).rotateX(Math.PI / 2), '#d28a42', sx, 0.135, sz + 0.03)
+    piece(snowman, 'hat', rod(0.016, 0.025), '#524d47', sx, 0.162, sz)
+    piece(snowman, 'scarf', () => new THREE.TorusGeometry(0.021, 0.006, 5, 10).rotateX(Math.PI / 2), '#c64d3f', sx, 0.113, sz)
   }
   let shown: Season | null = null
   return () => {
