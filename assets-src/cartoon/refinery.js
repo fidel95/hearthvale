@@ -7,8 +7,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { Model, shade } from './kit.js'
 
 export const refinery = {}
-const YELLOW = '#ffc62e', RED = '#e0483a', WHITE = '#fbf7ec', STEEL = '#c3ccd6', DARK = '#47505e'
-const DECK = '#8d97a6', ORANGE = '#ff8a3d', BLUE = '#3f8fe0', GREEN = '#59b04a', PANE = '#3d6f9e', LAMP = '#6ff09a'
+const YELLOW = '#f1bf3c', RED = '#cd584d', WHITE = '#faf7ed', STEEL = '#d4d1cd', DARK = '#4a515b'
+const DECK = '#9098a3', ORANGE = '#df915d', BLUE = '#618fbe', GREEN = '#7aba5a', PANE = '#496f92', LAMP = '#99d48b'
 // The helicopter's two colors (the army repaints them olive).
 export const HELI_BODY = YELLOW, HELI_TRIM = RED
 

@@ -1,4 +1,5 @@
 import { toyShape } from './toyShape'
+import { toyColor } from './toyColor'
 import * as THREE from 'three'
 import { lotDressing } from './lotDressing'
 import { CARTOON_PAINTS, paintHome } from './cartoonPaints'
@@ -89,7 +90,7 @@ const schemeMaterials = new Map<string, THREE.Material>()
 
 // The Nature Kit's leaves and grass are a teal green; ours are greener.
 export const NATURE_GREENS = new Set(['leafsGreen', 'grass'])
-const natureGreen = new THREE.MeshStandardMaterial({ color: '#5cb85c', roughness: 0.45 })
+const natureGreen = new THREE.MeshStandardMaterial({ color: toyColor('#5cb85c'), roughness: 0.45 })
 
 // The material for a building's colors: a copy of the model's material using
 // a repainted texture. One per scheme (and original material), shared by
@@ -468,7 +469,7 @@ function createPlaceholder(type: BuildingType, solid = true): THREE.Group {
     (geometry: THREE.BufferGeometry, c: string, x: number, y: number, z: number) => {
       geometry = toyShape(geometry)
       geometry.computeBoundingBox()
-      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: c, roughness: 0.45 }))
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: toyColor(c), roughness: 0.45 }))
       mesh.position.set(x, y - geometry.boundingBox!.min.y, z)
       if (solid) group.add(mesh)
       else detached.push(mesh)
@@ -1188,7 +1189,7 @@ export function createConstructionSite(type: BuildingType): THREE.Group {
   const add = (geometry: THREE.BufferGeometry, color: string, x: number, y: number, z: number) => {
     geometry = toyShape(geometry)
     geometry.computeBoundingBox()
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.45 }))
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: toyColor(color), roughness: 0.45 }))
     mesh.position.set(x, y - geometry.boundingBox!.min.y, z)
     mesh.castShadow = true
     mesh.receiveShadow = true
@@ -1214,7 +1215,7 @@ export function createConstructionSite(type: BuildingType): THREE.Group {
   // Traffic cones at the front corners (Kenney's Car Kit).
   const carKit = (name: string) => `${import.meta.env.BASE_URL}models/cars/${name}.glb`
   const coneShape = () => {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 8).translate(0, 0.09, 0), new THREE.MeshStandardMaterial({ color: '#f07a2a', roughness: 0.45 }))
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 8).translate(0, 0.09, 0), new THREE.MeshStandardMaterial({ color: toyColor('#f07a2a'), roughness: 0.45 }))
     cone.castShadow = true
     return cone
   }
@@ -1305,7 +1306,7 @@ const cropMaterials = new Map<string, THREE.MeshStandardMaterial>()
 function cropMaterial(color: string) {
   let material = cropMaterials.get(color)
   if (!material) {
-    material = new THREE.MeshStandardMaterial({ color, roughness: 0.45 })
+    material = new THREE.MeshStandardMaterial({ color: toyColor(color), roughness: 0.45 })
     cropMaterials.set(color, material)
   }
   return material

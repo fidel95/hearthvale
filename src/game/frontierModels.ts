@@ -1,6 +1,7 @@
 import { toyShape } from './toyShape'
 import * as THREE from 'three'
 import { mountainHeight, type Peak } from './terrain'
+import { toyColor } from './toyColor'
 
 // The Highlands buildings and the Spaceport: a Mountain Lodge, a Cable Car up
 // the mountainside, the Tunnel Works (a tunnel boring machine drilling into
@@ -31,7 +32,7 @@ const clamp01 = (t: number) => Math.max(0, Math.min(1, t))
 function part(geometry: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0, material?: THREE.Material): THREE.Mesh {
   geometry = toyShape(geometry)
   geometry.computeBoundingBox()
-  const mesh = new THREE.Mesh(geometry, material ?? new THREE.MeshStandardMaterial({ color, roughness: 0.45 }))
+  const mesh = new THREE.Mesh(geometry, material ?? new THREE.MeshStandardMaterial({ color: toyColor(color), roughness: 0.45 }))
   mesh.position.set(x, y - geometry.boundingBox!.min.y, z)
   mesh.castShadow = true
   return mesh
@@ -120,7 +121,7 @@ export function buildCableCar(group: THREE.Group, add: Add) {
   aim.name = AIM
   aim.position.set(0.45, 0, -0.1)
   group.add(aim)
-  const line = new THREE.MeshStandardMaterial({ color: '#2b2d33' })
+  const line = new THREE.MeshStandardMaterial({ color: toyColor('#2b2d33') })
   const cabinColors = ['#c8463a', '#e0a030']
   const cabins = cabinColors.map((c) => {
     const cabin = new THREE.Group()
@@ -240,7 +241,7 @@ export function buildTunnelWorks(group: THREE.Group, add: Add, w: number, d: num
       beam.removeFromParent()
     }
     const length = beltFrom.distanceTo(beltTo)
-    beam = new THREE.Mesh(new THREE.BoxGeometry(length, 0.04, 0.12), new THREE.MeshStandardMaterial({ color: '#3a3d42' }))
+    beam = new THREE.Mesh(new THREE.BoxGeometry(length, 0.04, 0.12), new THREE.MeshStandardMaterial({ color: toyColor('#3a3d42') }))
     beam.position.copy(beltFrom).lerp(beltTo, 0.5).setY(0.4)
     beam.rotation.y = -Math.atan2(beltTo.z - beltFrom.z, beltTo.x - beltFrom.x)
     belt.add(beam)

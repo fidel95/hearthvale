@@ -1,4 +1,5 @@
-// Saves the cartoon building models as game files (<id>.glb).
+// Saves the cartoon models as game files (<id>.glb): the buildings, and the
+// vehicles, animals, boats, trains, trees and building-site machines.
 //
 // The models are drawn by code (kit.js, catalog.js) that only runs inside a
 // browser. So this script opens each model page in a hidden browser, asks the
@@ -60,6 +61,25 @@ const shipped = new Set(fs.readdirSync(path.join(__dirname, '../../public/models
     await page.waitForFunction(() => document.body.dataset.ready && window.exportModel, null, { timeout: 180000 })
     save(name, await page.evaluate(() => window.exportModel()))
     count++
+  }
+
+  // Everything else the kit draws: animals, cars, semis, the refinery, boats,
+  // trains, planes, trees and building-site machines. These go in the other
+  // folders of public/models. Most pages name each one by its path there
+  // ('trains/train-locomotive-a'); the animal and car pages use bare names.
+  for (const [html, folder] of [['animals', 'animals'], ['cars', 'cars'], ['heavy', ''], ['refinery', ''], ['things', '']]) {
+    await page.goto(`${base}/assets-src/cartoon/${html}.html`)
+    await page.waitForFunction(() => window.ids && window.exportModel, null, { timeout: 180000 })
+    for (const id of await page.evaluate(() => window.ids)) {
+      const file = path.join(folder, `${id}.glb`)
+      if (!fs.existsSync(path.join(__dirname, '../../public/models', file))) {
+        skipped.push(id)
+        continue
+      }
+      fs.mkdirSync(path.dirname(path.join(out, '..', file)), { recursive: true })
+      save(path.join('..', file), await page.evaluate((i) => window.exportModel(i), id))
+      count++
+    }
   }
 
   console.log(`saved ${count} models to ${out}`)

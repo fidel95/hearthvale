@@ -220,8 +220,8 @@ function enlist(role: Soldier['role']): Soldier {
 // The refinery's colors that become olive: its yellow body and tail boom, and
 // the red band and tail fin (assets-src/cartoon/refinery.js).
 export const HELICOPTER_PAINT = [
-  { from: '#ffc62e', color: OLIVE },
-  { from: '#e0483a', color: DARK_OLIVE },
+  { from: '#f1bf3c', color: OLIVE },
+  { from: '#cd584d', color: DARK_OLIVE },
 ]
 // A third bigger than the refinery's: it fills the base's helipad.
 const HELICOPTER_SIZE = 1.3

@@ -1081,6 +1081,15 @@ shadows. Colors and shadows are variables at the top of `style.css`, so a
 change there changes every screen. Window titles are plain words (`headline()`
 in `ui/Sheet.ts` leaves off a leading emoji).
 
+The town itself follows the same look. The newer models were repainted by
+hand; the older drawings (rides, harbor, mine, airport and so on) pass each
+color through one rule, `toyColor()` (`game/toyColor.ts`), which calms vivid
+colors, lifts near-black and turns cold grays warm. Their written-down color
+lists (`kit.ts`, `hv.py`'s palette, the cartoon vehicle pages) were run through
+the same rule once, so those files show the colors the game really uses.
+Colors that code looks for exactly are left alone: the two window-glass blues
+(they light up at night).
+
 ### The pictures
 
 About 200 soft 3D pictures, one for each emoji the game uses. Blender draws

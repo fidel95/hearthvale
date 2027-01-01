@@ -5,7 +5,8 @@
 # - One shared palette texture (palette.png, a grid of color swatches). Every
 #   surface samples one swatch, so a whole building is one material and draws
 #   in one go, like Kenney's colormap.png. The palette starts with Kenney's
-#   City Kit colors, so our walls and roofs match theirs. It's saved next to
+#   City Kit colors, softened to match the town's toy look (the rule in
+#   src/game/toyColor.ts). It's saved next to
 #   the models (public/models/hearthvale/Textures/palette.png), and every
 #   model links to that one file.
 # - Chunky shapes with softly bevelled edges, dark trim bands, roofs that
@@ -28,27 +29,27 @@ import bpy
 # swatches sit, so moving a color would repaint models built before (if you
 # must, rebuild them all: npm run models).
 COLORS = {
-    # Kenney City Kit (Commercial) colors
-    'green': '#61cb8b', 'yellow': '#ffc044', 'orange': '#ff7e44', 'red': '#cf534f',
-    'blue': '#6794d9', 'skyblue': '#d0e8ff', 'purple': '#a878e8', 'pink': '#f378f0',
-    'steel': '#868ba1', 'charcoal': '#4f5260', 'lavender': '#a0a8c9', 'white': '#ffffff',
-    'salmon': '#f1976c', 'brown': '#b06041', 'peach': '#f2bf99', 'cream': '#fde4c7',
-    'terracotta': '#cf735b', 'apricot': '#faae8a', 'black': '#3a3c3f', 'slate': '#515566',
-    'slate2': '#666b80', 'bluegray': '#8e95b3', 'ink': '#38383d', 'leaf': '#3da679',
+    # Kenney City Kit (Commercial) colors, softened
+    'green': '#6cc08d', 'yellow': '#f2bc51', 'orange': '#e08a63', 'red': '#c75b57',
+    'blue': '#7c98c4', 'skyblue': '#dce8f3', 'purple': '#ab8fd1', 'pink': '#e289e0',
+    'steel': '#898d9e', 'charcoal': '#6c665e', 'lavender': '#a5abc4', 'white': '#ffffff',
+    'salmon': '#df9d7e', 'brown': '#af6042', 'peach': '#e7c1a4', 'cream': '#f5e3cf',
+    'terracotta': '#c97761', 'apricot': '#e9b49b', 'black': '#59544e', 'slate': '#545763',
+    'slate2': '#696d7d', 'bluegray': '#9398ae', 'ink': '#58534d', 'leaf': '#469d78',
     # Extras for our buildings
-    'glass': '#5b8fd6', 'glassdark': '#3e5f96', 'brick': '#b9503e', 'brickdark': '#8f3b30',
+    'glass': '#7192c0', 'glassdark': '#49628b', 'brick': '#b55342', 'brickdark': '#8c3d33',
     'wood': '#9a6a43', 'wooddark': '#6e4a2f', 'stone': '#c9c3b6', 'stonedark': '#a39d91',
-    'concrete': '#b8bcc4', 'asphalt': '#5a5e66', 'roofred': '#c8463a', 'roofblue': '#3f6fc4',
-    'roofgreen': '#3f9a6a', 'roofgray': '#6d7380', 'gold': '#f2c14e', 'firered': '#d83a33',
-    'navy': '#2f4f8a', 'mint': '#cdeee0', 'butter': '#ffe9b0', 'snow': '#f6f7fb',
-    'lilac': '#e3d8ff', 'lightwood': '#d8a86a', 'grass': '#5cb85c', 'hedge': '#3f9a4f',
-    'sand': '#ecd9a8', 'rust': '#b8642e', 'light': '#fff6c8', 'teal': '#2fae8f',
+    'concrete': '#c7c4bf', 'asphalt': '#746e65', 'roofred': '#bf4d43', 'roofblue': '#5475af',
+    'roofgreen': '#46936a', 'roofgray': '#68758f', 'gold': '#e8bd58', 'firered': '#c74944',
+    'navy': '#3c537d', 'mint': '#d0ebe0', 'butter': '#fae7b5', 'snow': '#f9f9f9',
+    'lilac': '#e7e2f5', 'lightwood': '#d0a772', 'grass': '#81be69', 'hedge': '#5fa14a',
+    'sand': '#e9d8ab', 'rust': '#ae6638', 'light': '#fbf3cc', 'teal': '#409d87',
     # Theme-park and offshore colors
-    'water': '#26b6d4', 'turf': '#5eb84d', 'sail': '#f8f4e8', 'hull': '#7a4928',
-    'rose': '#ff5c8a', 'sunny': '#ffd23f', 'kartblue': '#2f7fe0', 'coral': '#ff6b4a',
-    'castle': '#f8f4ea', 'deck': '#5b626b', 'hazard': '#f2b632', 'skin': '#f1c9a5',
-    'darkwood': '#5c381e', 'lime': '#7be068', 'violet': '#b46cf0', 'aqua': '#2bb3b1',
-    'tyre': '#2b2e33', 'pipe': '#c8d0d8', 'lamp': '#4ade80', 'paleblue': '#9fd3f0',
+    'water': '#43a3b7', 'turf': '#7ebe5d', 'sail': '#f8f4e8', 'hull': '#774a2b',
+    'rose': '#e47796', 'sunny': '#f2cb4c', 'kartblue': '#5583ba', 'coral': '#e17e68',
+    'castle': '#f8f4ea', 'deck': '#777168', 'hazard': '#e6b23e', 'skin': '#e8c9ae',
+    'darkwood': '#654024', 'lime': '#98cf7c', 'violet': '#b18ad2', 'aqua': '#3ea09e',
+    'tyre': '#534e48', 'pipe': '#d7d4d1', 'lamp': '#62c687', 'paleblue': '#9fd3f0',
 }
 NAMES = list(COLORS)
 COLS, ROWS = 16, 8

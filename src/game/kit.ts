@@ -10,8 +10,8 @@ import { lightWindows, SIGN_LIGHT } from './windowGlow'
 // Hearthvale's modelling kit in code: the same look as the Blender kit
 // (assets-src/blender/hv.py), for models built when the game starts instead
 // of exported from Blender. Chunky shapes with softly bevelled edges, dark
-// trim bands, roofs that overhang, framed windows with blue glass, and the
-// palette the Kenney kits use, so these sit beside the rest of the town.
+// trim bands, roofs that overhang, framed windows with blue glass, and a soft
+// warm palette (toyColor.ts), so these sit beside the rest of the town.
 //
 // Coordinates are the game's: x across, y up, z toward the front (the
 // camera looks from the +x, +z corner, so the front and right sides show).
@@ -23,27 +23,27 @@ import { lightWindows, SIGN_LIGHT } from './windowGlow'
 // and one for anything that glows), colored per vertex.
 
 export const PALETTE = {
-  // Kenney City Kit colors
-  green: '#61cb8b', yellow: '#ffc044', orange: '#ff7e44', red: '#cf534f',
-  blue: '#6794d9', skyblue: '#d0e8ff', purple: '#a878e8', pink: '#f378f0',
-  steel: '#868ba1', charcoal: '#4f5260', lavender: '#a0a8c9', white: '#fdfbf3',
-  salmon: '#f1976c', brown: '#b06041', peach: '#f2bf99', cream: '#fde4c7',
-  terracotta: '#cf735b', apricot: '#faae8a', black: '#3a3c3f', slate: '#515566',
-  slate2: '#666b80', bluegray: '#8e95b3', ink: '#38383d', leaf: '#3da679',
+  // The Kenney City Kit's colors, softened (toyColor.ts)
+  green: '#6cc08d', yellow: '#f2bc51', orange: '#e08a63', red: '#c75b57',
+  blue: '#7c98c4', skyblue: '#dce8f3', purple: '#ab8fd1', pink: '#e289e0',
+  steel: '#898d9e', charcoal: '#6c665e', lavender: '#a5abc4', white: '#fdfbf3',
+  salmon: '#df9d7e', brown: '#af6042', peach: '#e7c1a4', cream: '#f5e3cf',
+  terracotta: '#c97761', apricot: '#e9b49b', black: '#59544e', slate: '#545763',
+  slate2: '#696d7d', bluegray: '#9398ae', ink: '#58534d', leaf: '#469d78',
   // Our buildings
-  glass: '#5b8fd6', glassdark: '#3e5f96', brick: '#b9503e', brickdark: '#8f3b30',
+  glass: '#7192c0', glassdark: '#49628b', brick: '#b55342', brickdark: '#8c3d33',
   wood: '#8a5a34', wooddark: '#6e4a2f', stone: '#c9c2b2', stonedark: STONE_GREY, // (the one stone grey of every rock: modelPaints.ts)
-  concrete: '#b8bcc4', asphalt: '#5a5e66', roofred: '#c8463a', roofblue: '#3f6fc4',
-  roofgreen: '#3f9a6a', roofgray: '#6d7380', gold: '#f1c04a', firered: '#d83a33',
-  navy: '#2f4f8a', mint: '#cdeee0', butter: '#ffe9b0', snow: '#f6f7fb',
-  lilac: '#e3d8ff', lightwood: '#d8a86a', grass: '#6cc24a', hedge: '#5aa83a',
-  sand: '#f0dca8', rust: '#b8642e', light: '#fff6c8', teal: '#2fae8f',
-  water: '#38b6e0', turf: '#5eb84d', sail: '#f8f4e8', hull: '#7a4928',
-  rose: '#ff5c8a', sunny: '#ffd23f', coral: '#ff6b4a', darkwood: '#5c381e',
-  lime: '#7be068', violet: '#b46cf0', aqua: '#2bb3b1', tyre: '#2b2e33',
-  pipe: '#c8d0d8', paleblue: '#9fd3f0', soil: '#8a5a3c', hay: '#e8c55a',
-  lawn: '#7cc85a', path: '#e3d3a8', foliage: '#6cbb45', foliagedark: '#4c9636',
-  olive: '#6b7a3a', khaki: '#b8a878', barnred: '#c23b30', solar: '#2c4a8a',
+  concrete: '#c7c4bf', asphalt: '#746e65', roofred: '#bf4d43', roofblue: '#5475af',
+  roofgreen: '#46936a', roofgray: '#68758f', gold: '#e7bc54', firered: '#c74944',
+  navy: '#3c537d', mint: '#d0ebe0', butter: '#fae7b5', snow: '#f9f9f9',
+  lilac: '#e7e2f5', lightwood: '#d0a772', grass: '#84c35d', hedge: '#6ea64c',
+  sand: '#eddbab', rust: '#ae6638', light: '#fbf3cc', teal: '#409d87',
+  water: '#55a7c3', turf: '#7ebe5d', sail: '#f8f4e8', hull: '#774a2b',
+  rose: '#e47796', sunny: '#f2cb4c', coral: '#e17e68', darkwood: '#654024',
+  lime: '#98cf7c', violet: '#b18ad2', aqua: '#3ea09e', tyre: '#534e48',
+  pipe: '#d7d4d1', paleblue: '#9fd3f0', soil: '#8a5a3c', hay: '#e1c161',
+  lawn: '#8dc769', path: '#e2d3a9', foliage: '#81c058', foliagedark: '#649947',
+  olive: '#6b7a3a', khaki: '#b8a878', barnred: '#b7443b', solar: '#3a4f7c',
 }
 export type Paint = keyof typeof PALETTE | `#${string}`
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { Model, WHITE, DARK, GOLD, shade } from './kit.js'
 
-const PANE = '#3d6f9e', TYRE = '#2b2b30', HUB = '#d9dee3', BUMPER = '#c9ced4'
+const PANE = '#496f92', TYRE = '#524d47', HUB = '#e3e1df', BUMPER = '#d6d3cf'
 export const cars = {}
 
 // A side outline (z along the car, y up), smoothed through its points and
@@ -39,8 +39,8 @@ function trim(m, w, front, back, y = 0.45) {
   for (const z of [front - 0.08, back + 0.08]) m.add(new THREE.CapsuleGeometry(0.1, w - 0.36, 3, 8).rotateZ(Math.PI / 2), BUMPER, 0, y - 0.12, z)
   for (const s of [-1, 1]) {
     // Big round headlamps in chrome rings.
-    m.ball(0.16, BUMPER, s * w * 0.29, y + 0.17, front - 0.09, 1, 1, 0.6).ball(0.12, '#fff6c8', s * w * 0.29, y + 0.17, front - 0.02, 1, 1, 0.55).ball(0.035, '#ffffff', s * w * 0.29 - 0.03, y + 0.21, front + 0.045)
-    m.ball(0.1, '#ff4a3d', s * w * 0.31, y + 0.18, back + 0.07, 1, 1, 0.55)
+    m.ball(0.16, BUMPER, s * w * 0.29, y + 0.17, front - 0.09, 1, 1, 0.6).ball(0.12, '#fbf3cc', s * w * 0.29, y + 0.17, front - 0.02, 1, 1, 0.55).ball(0.035, '#ffffff', s * w * 0.29 - 0.03, y + 0.21, front + 0.045)
+    m.ball(0.1, '#df665d', s * w * 0.31, y + 0.18, back + 0.07, 1, 1, 0.55)
   }
 }
 // A car: a round body, a bubble of a cabin with windows all round, and a roof.
@@ -58,14 +58,14 @@ function car({ w = 1.5, len = 2.55, h = 1.3, color, cab = [-0.75, 0.4], nose = 0
   return m
 }
 const add = (name, o) => (cars[name] = () => car(o))
-add('sedan', { color: '#e0483a' })
-add('sedan-sports', { w: 1.3, color: '#ffb52e', h: 1.05, nose: 0.68, cab: [-0.55, 0.25], extra: (m, c) => { m.box(1.15, 0.06, 0.22, DARK, 0, 0.86, c.b + 0.14); for (const s of [-0.4, 0.4]) m.box(0.06, 0.18, 0.08, DARK, s, 0.7, c.b + 0.14); m.box(0.22, 0.02, 0.6, WHITE, 0, c.nose + 0.01, 0.85) } })
-add('hatchback-sports', { w: 1.3, len: 2.7, h: 1.08, color: '#3f8fd0', nose: 0.68, cab: [-1.05, 0.25] })
-add('suv', { len: 2.65, color: '#4fa35a', cab: [-1.1, 0.4] })
-add('suv-luxury', { len: 2.8, color: '#6b52a8', cab: [-1.15, 0.45], roof: WHITE })
-add('taxi', { len: 2.7, color: '#ffd23f', extra: (m, c) => { m.box(0.5, 0.18, 0.26, WHITE, 0, c.h, -0.2).box(0.52, 0.06, 0.28, DARK, 0, c.h + 0.05, -0.2); for (let i = 0; i < 10; i++) for (const s of [-1, 1]) m.box(0.02, 0.08, 0.1, i % 2 ? DARK : WHITE, s * (c.w / 2), 0.56, -0.5 + i * 0.1) } })
-add('police', { len: 3.05, color: '#f4f6f8', roof: '#2f4f8f', extra: (m, c) => { m.box(0.3, 0.12, 0.2, '#e0483a', -0.18, c.h, -0.2).box(0.3, 0.12, 0.2, '#2f7fe0', 0.18, c.h, -0.2); for (const s of [-1, 1]) m.box(0.02, 0.22, 1.4, '#2f4f8f', s * (c.w / 2), 0.46, 0) } })
-add('van', { len: 2.7, h: 1.35, color: '#7fc4d9', cab: [-1.15, 0.7], nose: 0.7 })
+add('sedan', { color: '#cd584d' })
+add('sedan-sports', { w: 1.3, color: '#f1b13c', h: 1.05, nose: 0.68, cab: [-0.55, 0.25], extra: (m, c) => { m.box(1.15, 0.06, 0.22, DARK, 0, 0.86, c.b + 0.14); for (const s of [-0.4, 0.4]) m.box(0.06, 0.18, 0.08, DARK, s, 0.7, c.b + 0.14); m.box(0.22, 0.02, 0.6, WHITE, 0, c.nose + 0.01, 0.85) } })
+add('hatchback-sports', { w: 1.3, len: 2.7, h: 1.08, color: '#5a8cb5', nose: 0.68, cab: [-1.05, 0.25] })
+add('suv', { len: 2.65, color: '#73b15e', cab: [-1.1, 0.4] })
+add('suv-luxury', { len: 2.8, color: '#6f5d9d', cab: [-1.15, 0.45], roof: WHITE })
+add('taxi', { len: 2.7, color: '#f2cb4c', extra: (m, c) => { m.box(0.5, 0.18, 0.26, WHITE, 0, c.h, -0.2).box(0.52, 0.06, 0.28, DARK, 0, c.h + 0.05, -0.2); for (let i = 0; i < 10; i++) for (const s of [-1, 1]) m.box(0.02, 0.08, 0.1, i % 2 ? DARK : WHITE, s * (c.w / 2), 0.56, -0.5 + i * 0.1) } })
+add('police', { len: 3.05, color: '#f7f7f6', roof: '#3d5481', extra: (m, c) => { m.box(0.3, 0.12, 0.2, '#cd584d', -0.18, c.h, -0.2).box(0.3, 0.12, 0.2, '#5583ba', 0.18, c.h, -0.2); for (const s of [-1, 1]) m.box(0.02, 0.22, 1.4, '#3d5481', s * (c.w / 2), 0.46, 0) } })
+add('van', { len: 2.7, h: 1.35, color: '#8abece', cab: [-1.15, 0.7], nose: 0.7 })
 
 // Trucks: a cab at the front, and whatever it carries behind.
 function truck({ w = 1.5, len = 3.2, color, h = 1.3, zs, load }) {
@@ -81,12 +81,12 @@ function truck({ w = 1.5, len = 3.2, color, h = 1.3, zs, load }) {
 }
 const lorry = (name, o) => (cars[name] = () => truck(o))
 const cargo = (m, c, color, h) => slab(m, [[c.b + 0.05, 0.42], [c.front, 0.42], [c.front, h], [c.b + 0.05, h]], c.w, color, 0.2, 0.2)
-lorry('truck', { len: 2.95, color: '#d9693f', load: (m, c) => { const mid = (c.b + c.front) / 2, l = c.front - c.b; m.box(c.w, 0.1, l, '#c7904e', 0, 0.45, mid); for (const s of [-1, 1]) m.box(0.08, 0.32, l, '#c7904e', s * (c.w / 2 - 0.04), 0.5, mid); m.box(c.w, 0.32, 0.08, '#c7904e', 0, 0.5, c.b + 0.04) } })
-lorry('delivery', { color: '#3f7d9c', load: (m, c) => { cargo(m, c, '#f6f3ea', 1.65); for (const s of [-1, 1]) m.box(0.02, 0.2, 1.7, '#e0483a', s * (c.w / 2), 0.85, (c.b + c.front) / 2) } })
-lorry('delivery-flat', { color: '#3f7d9c', load: (m, c) => { m.box(c.w, 0.12, c.front - c.b, '#8a93a0', 0, 0.45, (c.b + c.front) / 2); for (const [z, col] of [[-1.15, '#c7904e'], [-0.5, '#b57f42'], [0.1, '#d6a262']]) m.box(0.9, 0.62, 0.55, col, 0, 0.57, z) } })
-lorry('ambulance', { color: WHITE, load: (m, c) => { cargo(m, c, WHITE, 1.66); const mid = (c.b + c.front) / 2; for (const s of [-1, 1]) m.box(0.02, 0.14, 0.5, '#e0483a', s * (c.w / 2), 1.0, mid).box(0.02, 0.5, 0.14, '#e0483a', s * (c.w / 2), 0.82, mid).box(0.02, 0.1, 1.9, '#e0483a', s * (c.w / 2), 0.56, mid); m.box(0.3, 0.14, 0.2, '#e0483a', -0.2, 1.66, c.front - 0.15).box(0.3, 0.14, 0.2, '#2f7fe0', 0.2, 1.66, c.front - 0.15) } })
-lorry('firetruck', { len: 3.4, color: '#d8342c', load: (m, c) => { cargo(m, c, '#d8342c', 1.22); const mid = (c.b + c.front) / 2, l = c.front - c.b; for (const s of [-1, 1]) { m.box(0.02, 0.09, l - 0.1, WHITE, s * (c.w / 2), 0.68, mid); for (let z = c.b + 0.35; z < c.front - 0.2; z += 0.55) m.box(0.02, 0.34, 0.42, '#c9ced4', s * (c.w / 2), 0.8, z); m.box(0.07, 0.07, l + 0.5, '#c9ced4', s * 0.28, 1.45, mid + 0.25) } for (let z = c.b + 0.1; z < c.front + 0.4; z += 0.24) m.box(0.56, 0.05, 0.06, '#c9ced4', 0, 1.47, z); for (const z of [c.b + 0.3, c.front - 0.2]) m.box(0.5, 0.26, 0.14, DARK, 0, 1.2, z); m.box(0.5, 0.14, 0.2, GOLD, 0, 1.28, c.f - 0.55) } })
-lorry('garbage-truck', { w: 1.6, len: 3.45, color: '#3f9a5a', load: (m, c) => { slab(m, [[c.b + 0.35, 0.42], [c.front, 0.42], [c.front, 1.55], [c.b + 0.55, 1.6], [c.b + 0.05, 1.1], [c.b + 0.05, 0.75]], c.w, '#6fbf6a', 0.14); for (const s of [-1, 1]) for (let z = c.b + 0.7; z < c.front - 0.2; z += 0.4) m.box(0.03, 0.9, 0.07, shade('#6fbf6a', 0.75), s * (c.w / 2), 0.55, z) } })
+lorry('truck', { len: 2.95, color: '#ca704e', load: (m, c) => { const mid = (c.b + c.front) / 2, l = c.front - c.b; m.box(c.w, 0.1, l, '#c29053', 0, 0.45, mid); for (const s of [-1, 1]) m.box(0.08, 0.32, l, '#c29053', s * (c.w / 2 - 0.04), 0.5, mid); m.box(c.w, 0.32, 0.08, '#c29053', 0, 0.5, c.b + 0.04) } })
+lorry('delivery', { color: '#467b95', load: (m, c) => { cargo(m, c, '#f6f3ea', 1.65); for (const s of [-1, 1]) m.box(0.02, 0.2, 1.7, '#cd584d', s * (c.w / 2), 0.85, (c.b + c.front) / 2) } })
+lorry('delivery-flat', { color: '#467b95', load: (m, c) => { m.box(c.w, 0.12, c.front - c.b, '#8d939d', 0, 0.45, (c.b + c.front) / 2); for (const [z, col] of [[-1.15, '#c29053'], [-0.5, '#b47f43'], [0.1, '#cea16a']]) m.box(0.9, 0.62, 0.55, col, 0, 0.57, z) } })
+lorry('ambulance', { color: WHITE, load: (m, c) => { cargo(m, c, WHITE, 1.66); const mid = (c.b + c.front) / 2; for (const s of [-1, 1]) m.box(0.02, 0.14, 0.5, '#cd584d', s * (c.w / 2), 1.0, mid).box(0.02, 0.5, 0.14, '#cd584d', s * (c.w / 2), 0.82, mid).box(0.02, 0.1, 1.9, '#cd584d', s * (c.w / 2), 0.56, mid); m.box(0.3, 0.14, 0.2, '#cd584d', -0.2, 1.66, c.front - 0.15).box(0.3, 0.14, 0.2, '#5583ba', 0.2, 1.66, c.front - 0.15) } })
+lorry('firetruck', { len: 3.4, color: '#c6443e', load: (m, c) => { cargo(m, c, '#c6443e', 1.22); const mid = (c.b + c.front) / 2, l = c.front - c.b; for (const s of [-1, 1]) { m.box(0.02, 0.09, l - 0.1, WHITE, s * (c.w / 2), 0.68, mid); for (let z = c.b + 0.35; z < c.front - 0.2; z += 0.55) m.box(0.02, 0.34, 0.42, '#d6d3cf', s * (c.w / 2), 0.8, z); m.box(0.07, 0.07, l + 0.5, '#d6d3cf', s * 0.28, 1.45, mid + 0.25) } for (let z = c.b + 0.1; z < c.front + 0.4; z += 0.24) m.box(0.56, 0.05, 0.06, '#d6d3cf', 0, 1.47, z); for (const z of [c.b + 0.3, c.front - 0.2]) m.box(0.5, 0.26, 0.14, DARK, 0, 1.2, z); m.box(0.5, 0.14, 0.2, GOLD, 0, 1.28, c.f - 0.55) } })
+lorry('garbage-truck', { w: 1.6, len: 3.45, color: '#5ca14a', load: (m, c) => { slab(m, [[c.b + 0.35, 0.42], [c.front, 0.42], [c.front, 1.55], [c.b + 0.55, 1.6], [c.b + 0.05, 1.1], [c.b + 0.05, 0.75]], c.w, '#8bc372', 0.14); for (const s of [-1, 1]) for (let z = c.b + 0.7; z < c.front - 0.2; z += 0.4) m.box(0.03, 0.9, 0.07, shade('#8bc372', 0.75), s * (c.w / 2), 0.55, z) } })
 
 // Each car is stretched to exactly the box of the one it replaces, so it
 // drives, parks and queues as before. [half width, height, back, front]

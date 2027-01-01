@@ -258,7 +258,7 @@ function fishermansCottage(k: Kit) {
   const z0 = -0.2
   const W = 1.2
   const D = 0.95
-  const wall: Paint = '#9fb7c9'
+  const wall: Paint = '#a4b6c4'
   k.box(W + 0.05, 0.06, D + 0.05, x0, 0.03, z0, 'stonedark', { bevel: 0.01 })
   k.box(W, 0.52, D, x0, 0.09, z0, wall, { bevel: 0.018, gradient: true })
   const front = z0 + D / 2
@@ -496,7 +496,7 @@ function beachHouse(k: Kit) {
   const z0 = -0.2
   const W = 1.3
   const D = 0.85
-  const wall: Paint = '#8fd6d0'
+  const wall: Paint = '#95d0cb'
   // Stilts under the house and the veranda.
   for (const x of [-0.6, 0, 0.6]) for (const z of [z0 - 0.38, z0 + 0.38, 0.78]) k.box(0.05, floor, 0.05, x, 0.0, z, 'white', { bevel: 0.006 })
   k.box(W + 0.1, 0.05, 1.5, 0, floor - 0.05, 0.08, 'white', { bevel: 0.01 })

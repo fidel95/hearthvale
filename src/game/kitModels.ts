@@ -500,7 +500,7 @@ function statue(k: Kit) {
   k.box(0.48, 0.05, 0.48, 0, 0.5, 0, 'stonedark', { bevel: 0.012 })
   k.onFace('+z', 0.21, 0, 0.22, 0.2, 0.1, 0.02, 'gold')
   // A hero in bronze, one arm raised with a torch.
-  const B: Paint = '#c9973f'
+  const B: Paint = '#c69642'
   const y = 0.55
   k.cyl(0.08, 0.03, 0, y, 0, B, { seg: 12 })
   for (const s of [-1, 1]) k.cyl(0.03, 0.22, s * 0.04, y + 0.03, 0, B, { seg: 8, rTop: 0.035 })
@@ -705,7 +705,7 @@ function sportsField(k: Kit) {
   const pd = 1.3
   const pz = 0.22
   const n = 8
-  for (let i = 0; i < n; i++) k.box(pw / n, 0.012, pd, -pw / 2 + (i + 0.5) * (pw / n), 0.03, pz, i % 2 ? 'turf' : '#56ad46', { bevel: 0 })
+  for (let i = 0; i < n; i++) k.box(pw / n, 0.012, pd, -pw / 2 + (i + 0.5) * (pw / n), 0.03, pz, i % 2 ? 'turf' : '#77ba55', { bevel: 0 })
   const L: Paint = 'white'
   const y = 0.043
   for (const s of [-1, 1]) {
@@ -1162,7 +1162,7 @@ function armyBase(k: Kit) {
     const R = 0.3
     k.box(L + 0.06, 0.05, R * 2 + 0.06, x, 0.03, z, 'concrete', { bevel: 0.008 })
     k.prism(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI; return [Math.cos(a) * R, Math.sin(a) * R * 1.05] as [number, number] }), L, x, 0.08, z, 'olive', 'x')
-    for (let i = 0; i <= 8; i++) k.ring(R + 0.006, 0.008, x - L / 2 + (i * L) / 8, 0.08, z, '#55613b', 'x', { arc: Math.PI, seg: 12 })
+    for (let i = 0; i <= 8; i++) k.ring(R + 0.006, 0.008, x - L / 2 + (i * L) / 8, 0.08, z, '#5b7245', 'x', { arc: Math.PI, seg: 12 })
     k.door('+x', x + L / 2, z, { w: 0.14, h: 0.2, color: 'wooddark', frame: 'khaki', y: 0.08, step: false })
     // Windows on the side facing the parade ground.
     const s = z < 0 ? 1 : -1
@@ -1191,13 +1191,13 @@ function armyBase(k: Kit) {
     k.box(0.025, 0.1, 0.38, tower.x + s * 0.18, tower.floor, tower.z, 'olive', { bevel: 0 })
   }
   for (const [dx, dz] of [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]) k.box(0.025, 0.28, 0.025, tower.x + dx, tower.floor, tower.z + dz, 'wooddark', { bevel: 0 })
-  k.cyl(0.32, 0.14, tower.x, tower.floor + 0.28, tower.z, '#55613b', { seg: 4, rTop: 0.02, ry: Math.PI / 4 })
+  k.cyl(0.32, 0.14, tower.x, tower.floor + 0.28, tower.z, '#5b7245', { seg: 4, rTop: 0.02, ry: Math.PI / 4 })
   k.cyl(0.03, 0.04, tower.x + 0.12, tower.floor + 0.25, tower.z + 0.12, 'light', { seg: 6, finish: 'glow' })
   // Sandbags, crates and a jeep.
   for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) k.box(0.12, 0.05, 0.07, 0.15 + i * 0.1 + j * 0.05, 0.03 + j * 0.05, -0.45, 'khaki', { bevel: 0.02 })
   for (const [x, z, y] of [[-1.25, -0.2, 0.03], [-1.25, 0.05, 0.03], [-1.25, -0.08, 0.15]]) k.box(0.13, 0.12, 0.13, x, y, z, '#7a6a3a', { bevel: 0.01 })
-  k.box(0.32, 0.1, 0.18, 0.4, 0.06, 0.5, '#55613b', { bevel: 0.02 })
-  k.box(0.14, 0.08, 0.16, 0.36, 0.16, 0.5, '#55613b', { bevel: 0.015 })
+  k.box(0.32, 0.1, 0.18, 0.4, 0.06, 0.5, '#5b7245', { bevel: 0.02 })
+  k.box(0.14, 0.08, 0.16, 0.36, 0.16, 0.5, '#5b7245', { bevel: 0.015 })
   k.box(0.02, 0.07, 0.16, 0.45, 0.16, 0.5, 'glassdark', { bevel: 0, finish: 'shiny' })
   for (const [dx, dz] of [[-0.1, -0.1], [0.1, -0.1], [-0.1, 0.1], [0.1, 0.1]]) k.rod(0.04, 0.03, 0.4 + dx, 0.07, 0.5 + dz, 'tyre', 'z', { seg: 10 })
 }
@@ -1559,7 +1559,7 @@ function blossomArch(k: Kit) {
     const a = (i / 14) * Math.PI
     const x = Math.cos(a) * 0.62
     const y = 0.75 + Math.sin(a) * 0.62
-    k.ball(0.09, x, y, (i % 2) * 0.04 - 0.02, i % 3 ? 'rose' : '#ffd6e5', { lumpy: true })
+    k.ball(0.09, x, y, (i % 2) * 0.04 - 0.02, i % 3 ? 'rose' : '#f8dde7', { lumpy: true })
     if (i % 2) k.ball(0.06, x * 1.05, y + 0.04, 0.06, 'pink', { lumpy: true })
   }
   for (let i = 0; i < 8; i++) {
@@ -1599,7 +1599,7 @@ function pumpkinPatch(k: Kit) {
   for (let i = 0; i < 9; i++) k.ball(0.06, -0.85 + i * 0.21, 0.07, (i % 2 ? 0.2 : -0.22), 'foliage', { lumpy: true, sy: 0.4 })
   for (const [x, z, r] of [[-0.7, -0.1, 0.13], [-0.35, 0.18, 0.1], [0.05, -0.15, 0.16], [0.5, 0.15, 0.11], [0.75, -0.2, 0.09], [-0.1, 0.22, 0.07]]) {
     k.ball(r, x, 0.06 + r * 0.75, z, 'orange', { sy: 0.72, seg: 12 })
-    for (let j = 0; j < 4; j++) k.ball(r * 0.98, x, 0.06 + r * 0.75, z, j % 2 ? 'orange' : '#e86f1c', { sy: 0.7, sx: 0.4 + j * 0.15, seg: 10 })
+    for (let j = 0; j < 4; j++) k.ball(r * 0.98, x, 0.06 + r * 0.75, z, j % 2 ? 'orange' : '#cd7437', { sy: 0.7, sx: 0.4 + j * 0.15, seg: 10 })
     k.cyl(0.015, 0.06, x, 0.06 + r * 1.4, z, 'olive', { seg: 5 })
   }
   // A scarecrow, a hay bale and a crate.
@@ -1796,7 +1796,7 @@ function skatingRink(k: Kit) {
     }
   }
   k.slab(outline, 0.03, y - 0.03, 'concrete')
-  k.slab(outline, y - 0.004, 0.004, '#e8f6ff', { finish: 'shiny' })
+  k.slab(outline, y - 0.004, 0.004, '#eef5f9', { finish: 'shiny' })
   // The boards: white, with a red rail along the top, all the way round.
   for (let i = 0; i < outline.length; i++) {
     const [ax, az] = outline[i]
@@ -1904,7 +1904,7 @@ export const KIT_MODELS: Record<string, Builder> = {
   'farmers-market': farmersMarket,
   'tractor-shed': tractorShed,
   'orchard-apples': orchard('red'),
-  'orchard-cherries': orchard('#b3122e'),
+  'orchard-cherries': orchard('#9d283c'),
   'orchard-oranges': orchard('orange'),
   'blossom-arch': blossomArch,
   'ice-cream-cart': iceCreamCart,

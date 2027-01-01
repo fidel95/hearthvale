@@ -3,6 +3,7 @@ import { toyShape } from './toyShape'
 import * as THREE from 'three'
 import { ownPart } from './modelLoading'
 import { BULLDOZER_TURN, construction, DUMP_TRUCK_TURN, modelFitted } from './models'
+import { toyColor } from './toyColor'
 
 // The Coal Mine and the Landfill: earthworks with machines at work. Built in
 // the building's own coordinates (its center at the origin, front toward +z)
@@ -24,7 +25,7 @@ const KIT_SCALE = 0.15
 function part(geometry: THREE.BufferGeometry, color: string, x = 0, y = 0, z = 0): THREE.Mesh {
   geometry = toyShape(geometry)
   geometry.computeBoundingBox()
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: 0.45 }))
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color: toyColor(color), roughness: 0.45 }))
   mesh.position.set(x, y - geometry.boundingBox!.min.y, z)
   mesh.castShadow = true
   mesh.receiveShadow = true

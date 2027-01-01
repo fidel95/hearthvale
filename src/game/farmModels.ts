@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { modelCopy } from './modelLoading'
+import { toyColor } from './toyColor'
 
 // The farm's newer buildings: orchards, the Bakehouse, Dairy and Winery, the
 // Farmers' Market and the Tractor Shed, plus the tractor itself (TractorView
@@ -212,7 +213,7 @@ export function tractorWheel(wheel: THREE.Mesh, tractor: THREE.Object3D): Tracto
 // pointing along +x (its front). Its wheels are named so they can turn.
 export function makeSimpleTractor(): THREE.Group {
   const root = new THREE.Group()
-  const mat = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.45 })
+  const mat = (color: string) => new THREE.MeshStandardMaterial({ color: toyColor(color), roughness: 0.45 })
   const box = (w: number, h: number, d: number, color: string, x: number, y: number, z: number) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color))
     m.position.set(x, y, z)

@@ -10,7 +10,7 @@ import { tileToWorld } from './grid'
 // straights, curves and junctions all join up. Merged into one mesh per
 // material, it costs three draw calls however much track there is.
 
-const COLORS = { gravel: '#a39a8c', sleeper: '#7a5233', steel: '#c4ccd6' }
+const COLORS = { gravel: '#a39a8c', sleeper: '#7a5233', steel: '#d4d2ce' }
 const DIRECTIONS = [
   { bit: 1, dx: 0, dz: -1 },
   { bit: 2, dx: 1, dz: 0 },
