@@ -1,5 +1,5 @@
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { toyShape } from './toyShape'
+import { addPlate, heapGeometry, toyShape } from './toyShape'
 import * as THREE from 'three'
 import { ownPart } from './modelLoading'
 import { BULLDOZER_TURN, construction, DUMP_TRUCK_TURN, modelFitted } from './models'
@@ -175,6 +175,7 @@ export function buildCoalMine(group: THREE.Group, add: Add, w: number, d: number
   const heights = [0.34, 0.26, 0.18, 0.1]
   const earth = ['#a4825c', '#94744f', '#a4825c', '#8a6b48']
   const rim = heights[0]
+  addPlate(add, w - 0.04, d - 0.04, '#a39278', 0.015)
   // Grassy banks slope up from the edge of the lot to the rim, so the
   // terraces read as stepping down into a hole rather than up a mound.
   const slope = Math.hypot(berm, rim)
@@ -201,16 +202,17 @@ export function buildCoalMine(group: THREE.Group, add: Add, w: number, d: number
     const z = [0.7, 0.2, 0.95, 0.55, 0.1, 0.85, 0.35, 0.4, 0.0][i] - 0.5
     add(new THREE.IcosahedronGeometry(0.03 + (i % 3) * 0.012, 0), '#232120', x * floorW * 0.8, 0.02, -floorBack * 0.4 + z * floorBack * 0.6)
   }
-  // The yard: gravel, the coal stockpile, the site office and floodlights.
-  add(new THREE.BoxGeometry(w - 0.1, 0.015, hd - front), '#a39278', 0, 0, (front + hd) / 2)
+  // The yard (gravel: the base): the coal stockpile, the site office and floodlights.
   const pile = { x: -w * 0.28, z: d * 0.34 }
-  add(new THREE.ConeGeometry(w * 0.13, 0.42, 7), '#262322', pile.x, 0.015, pile.z)
-  add(new THREE.ConeGeometry(w * 0.08, 0.2, 6), '#2e2a28', pile.x - w * 0.1, 0.015, pile.z - d * 0.07)
+  add(heapGeometry(w * 0.13, 0.4), '#262322', pile.x, 0.015, pile.z)
+  add(heapGeometry(w * 0.08, 0.2), '#2e2a28', pile.x - w * 0.1, 0.015, pile.z - d * 0.07)
+  // Loose lumps of coal round the foot of the stockpile.
+  for (const [dx, dz] of [[0.15, 0.04], [0.11, -0.09], [-0.02, 0.13], [-0.13, 0.08], [0.07, 0.12]]) add(new THREE.DodecahedronGeometry(0.06), '#262322', pile.x + dx * w, 0.015, pile.z + dz * d)
   add(new THREE.BoxGeometry(w * 0.14, 0.24, d * 0.09), '#f1ece2', w * 0.33, 0.015, d * 0.37)
   add(new THREE.BoxGeometry(w * 0.16, 0.04, d * 0.11), '#3f6fa8', w * 0.33, 0.255, d * 0.37)
   add(new THREE.BoxGeometry(0.06, 0.08, 0.01), '#9fd3f0', w * 0.33, 0.1, d * 0.37 + d * 0.045)
   for (const [x, z] of [[-hw + 0.08, hd - 0.08], [hw - 0.08, front + 0.1]]) {
-    add(new THREE.CylinderGeometry(0.015, 0.02, 0.7, 5), '#4b4e55', x, 0, z)
+    add(new THREE.CylinderGeometry(0.022, 0.03, 0.7, 10), '#4b4e55', x, 0, z)
     add(new THREE.BoxGeometry(0.1, 0.05, 0.05), '#fff4c8', x, 0.68, z)
   }
 
@@ -245,10 +247,10 @@ export function buildCoalMine(group: THREE.Group, add: Add, w: number, d: number
 export function buildLandfill(group: THREE.Group, add: Add, w: number, d: number, modelCopy: ModelCopy) {
   const hw = w / 2 - 0.05
   const hd = d / 2 - 0.05
-  add(new THREE.BoxGeometry(w - 0.1, 0.015, d - 0.1), '#7d6a52', 0, 0, 0)
-  // Banks round the back and sides.
-  for (const side of [-1, 1]) add(new THREE.BoxGeometry(0.16, 0.16, d - 0.1), '#7da35a', side * (hw - 0.08), 0, 0)
-  add(new THREE.BoxGeometry(w - 0.42, 0.16, 0.16), '#7da35a', 0, 0, -hd + 0.08)
+  addPlate(add, w - 0.04, d - 0.04, '#7d6a52', 0.015)
+  // Soft banks round the back and sides.
+  for (const side of [-1, 1]) add(new RoundedBoxGeometry(0.16, 0.16, d - 0.14, 3, 0.075), '#7da35a', side * (hw - 0.09), 0, 0)
+  add(new RoundedBoxGeometry(w - 0.42, 0.16, 0.16, 3, 0.075), '#7da35a', 0, 0, -hd + 0.09)
   // The tip: mounds of rubbish with bags and boxes poking out.
   // (At the back: the front is kept clear for the bulldozer's terrace and the truck.)
   const mounds: [number, number, number, string][] = [
@@ -258,7 +260,7 @@ export function buildLandfill(group: THREE.Group, add: Add, w: number, d: number
     [-0.1, -0.2, 0.22, '#857c70'],
   ]
   for (const [x, z, r, color] of mounds) {
-    const mound = new THREE.IcosahedronGeometry(r * w * 0.42, 1).scale(1, 0.4, 1)
+    const mound = heapGeometry(r * w * 0.39, r * w * 0.33)
     add(mound, color, x * w * 0.6, 0, z * d * 0.6)
   }
   const litter = ['#3b6fb6', '#d9d4c7', '#4c8a3f', '#c94f3c', '#2b2b2b', '#e8c547']

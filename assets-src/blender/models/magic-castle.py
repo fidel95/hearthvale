@@ -28,9 +28,9 @@ def tower(hv, x, z, r, h, y, roof, tip='gold'):
 
 
 def build(hv):
-    hv.cbox(3.84, 0.05, 3.84, 0, 0, 0, 'water', bevel=0.012)
-    hv.cbox(3.12, 0.12, 3.12, 0, 0.04, 0, 'stone', bevel=0.02)
-    hv.cbox(3.2, 0.03, 3.2, 0, 0.04, 0, 'turf', bevel=0)
+    hv.plate(3.94, 0.05, 3.94, 'water')  # the moat
+    hv.cslab(hv.rounded_outline(3.12, 3.12, 0.26), 0.04, 0.12, 'stone', bevel=0.02)
+    hv.cslab(hv.rounded_outline(3.2, 3.2, 0.3), 0.04, 0.03, 'turf', bevel=0)
     # Drawbridge with chains.
     hv.cbox(0.62, 0.06, 0.6, 0, 0.07, 1.6, 'wood', bevel=0.01)
     for x in (-0.28, 0.28):

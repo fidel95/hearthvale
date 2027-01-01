@@ -1,4 +1,4 @@
-import { toyShape } from './toyShape'
+import { plateGeometry, toyShape } from './toyShape'
 import { toyColor } from './toyColor'
 import * as THREE from 'three'
 import { lotDressing } from './lotDressing'
@@ -6,6 +6,7 @@ import { CARTOON_PAINTS, paintHome } from './cartoonPaints'
 import { CARTOON_MODELS, GROWING_SHOPS, SCALED_TO_FIT, cartoonFile } from './cartoonModels'
 import { MAX_LEVEL } from './construction'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { BuildingType } from './buildings'
 import { isSharedGeometry, loadModel, markShared, modelCopy } from './modelLoading'
 import type { CropState, CropType } from './crops'
@@ -562,17 +563,17 @@ function createPlaceholder(type: BuildingType, solid = true): THREE.Group {
     }
     case 'field': {
       // Plowed soil with darker furrows. Crops are drawn on top separately (createCropObject).
-      add(new THREE.BoxGeometry(w * 0.95, height, d * 0.95), color, 0, 0, 0)
+      add(plateGeometry(w * 0.95, height, d * 0.95, 0.1), color, 0, 0, 0)
       const rows = w * 4
       for (let i = 0; i < rows; i++) {
         const x = -w * 0.95 / 2 + (i + 0.5) * (w * 0.95 / rows)
-        add(new THREE.CylinderGeometry(0.055, 0.055, d * 0.86, 10).rotateX(Math.PI / 2), accent, x, height - 0.03, 0)
+        add(new THREE.CapsuleGeometry(0.055, d * 0.82, 4, 12).rotateX(Math.PI / 2), accent, x, height - 0.03, 0)
       }
-      // A wooden border with round posts, like the town's other gardens.
+      // A fat wooden border with round-topped posts, like the town's other gardens.
       for (const s of [-1, 1]) {
-        add(new THREE.BoxGeometry(w * 0.98, 0.05, 0.05), '#c98f4e', 0, height, s * d * 0.465)
-        add(new THREE.BoxGeometry(0.05, 0.05, d * 0.98), '#c98f4e', s * w * 0.465, height, 0)
-        for (const t of [-1, 1]) add(new THREE.SphereGeometry(0.05, 10, 8), '#8a5a34', s * w * 0.465, height + 0.05, t * d * 0.465)
+        add(new RoundedBoxGeometry(w * 0.98, 0.07, 0.07, 3, 0.03), '#c98f4e', 0, height - 0.01, s * d * 0.465)
+        add(new RoundedBoxGeometry(0.07, 0.07, d * 0.98, 3, 0.03), '#c98f4e', s * w * 0.465, height - 0.01, 0)
+        for (const t of [-1, 1]) add(new THREE.CapsuleGeometry(0.048, 0.06, 4, 12), '#8a5a34', s * w * 0.465, height, t * d * 0.465)
       }
       break
     }
@@ -867,8 +868,8 @@ function createPlaceholder(type: BuildingType, solid = true): THREE.Group {
       // A concrete quay on a timber-edged base, with mooring bollards and
       // tyre fenders round its edges. The crane, containers and harbor office
       // are PortView's: they face whichever side the sea is on.
-      add(new THREE.BoxGeometry(w, 0.08, d), '#6b4f36', 0, 0.04, 0)
-      add(new THREE.BoxGeometry(w * 0.97, 0.08, d * 0.97), color, 0, 0.12, 0)
+      add(plateGeometry(w, 0.08, d, 0.12), '#6b4f36', 0, 0.04, 0)
+      add(plateGeometry(w * 0.97, 0.08, d * 0.97, 0.1), color, 0, 0.12, 0)
       for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) add(new THREE.BoxGeometry(0.12, 0.12, 0.12), '#5a4632', x * (w / 2 - 0.06), -0.04, z * (d / 2 - 0.06))
       const bollard = () => new THREE.CylinderGeometry(0.035, 0.045, 0.08, 8)
       const fender = () => new THREE.CylinderGeometry(0.05, 0.05, 0.05, 8).rotateZ(Math.PI / 2)

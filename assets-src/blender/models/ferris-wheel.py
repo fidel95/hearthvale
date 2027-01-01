@@ -9,7 +9,7 @@ GONDOLAS = ['rose', 'kartblue', 'sunny', 'leaf']
 
 
 def build(hv):
-    hv.cbox(2.7, 0.08, 2.7, 0, 0, 0, 'stone', bevel=0.015)
+    hv.plate(2.86, 0.08, 2.86, 'stone', rim='cream')
     # A raised red platform under the wheel, with steps at the front.
     hv.cbox(1.6, 0.12, 0.9, 0, 0.08, 0, 'roofred', bevel=0.02)
     hv.cbox(0.7, 0.06, 0.2, 0, 0.08, 0.53, 'stone', bevel=0.01)

@@ -534,3 +534,25 @@ def cslab(outline, y, h, color='white', bevel=0.01):
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     obj = _object_from_bmesh(bm, 'slab')
     return _finish_part(obj, color, bevel, False)
+
+
+# ---- Bases
+
+def rounded_outline(w, d, r, steps=6):
+    """The edge of a rectangle w (x) x d (z) with its corners rounded to radius
+    r, as points going round it (for cslab)."""
+    points = []
+    # The four corners in turn: each is a quarter circle round its own middle.
+    for cx, cz, start in ((w / 2 - r, d / 2 - r, 0.0), (r - w / 2, d / 2 - r, 0.5), (r - w / 2, r - d / 2, 1.0), (w / 2 - r, r - d / 2, 1.5)):
+        for i in range(steps + 1):
+            a = (start + 0.5 * i / steps) * math.pi
+            points.append((cx + math.cos(a) * r, cz + math.sin(a) * r))
+    return points
+
+
+def plate(w, h, d, color, rim='stone'):
+    """A ride's base (game coordinates, like cbox): a rounded slab in `color`,
+    h tall, inside a rim a step lower. The same toy base as the sites drawn in
+    the game have (Kit.plate in src/game/kit.ts)."""
+    cslab(rounded_outline(w, d, 0.14), 0, h - 0.009, rim, bevel=0)
+    cslab(rounded_outline(w - 0.09, d - 0.09, 0.11), 0, h, color, bevel=0)

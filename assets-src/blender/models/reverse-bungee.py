@@ -5,7 +5,7 @@ TOWER_H = 2.65
 
 
 def build(hv):
-    hv.cbox(1.84, 0.08, 1.84, 0, 0, 0, 'deck', bevel=0.015)
+    hv.plate(1.94, 0.08, 1.94, 'deck')
     hv.ccyl(0.62, 0.08, 0, 0.08, 0, 'sunny', seg=24, r_top=0.56)
     hv.ccyl(0.44, 0.09, 0, 0.09, 0, 'charcoal', seg=24)
     for i in range(8):  # hazard chevrons round the pad

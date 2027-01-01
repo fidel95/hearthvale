@@ -6,8 +6,8 @@ APEX = 2.05
 
 
 def build(hv):
-    hv.cbox(2.76, 0.08, 1.76, 0, 0, 0, 'wooddark', bevel=0.015)
-    hv.cbox(2.52, 0.06, 1.52, 0, 0.08, 0, 'wood', bevel=0.012)
+    hv.plate(2.94, 0.08, 1.94, 'wooddark')
+    hv.cslab(hv.rounded_outline(2.52, 1.52, 0.12), 0.08, 0.06, 'wood', bevel=0.012)
     for x in (-1.0, -0.5, 0, 0.5, 1.0):  # deck planks
         hv.cbox(0.02, 0.005, 1.5, x + 0.25, 0.14, 0, 'wooddark', bevel=0)
     # Ticket kiosk with a striped awning.

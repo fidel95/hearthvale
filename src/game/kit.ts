@@ -6,6 +6,7 @@ import { chimneyMarker, type ChimneyTop } from './chimneys'
 import { markShared } from './modelLoading'
 import { STONE_GREY } from './modelPaints'
 import { lightWindows, SIGN_LIGHT } from './windowGlow'
+import { plateGeometry } from './toyShape'
 
 // Hearthvale's modelling kit in code: the same look as the Blender kit
 // (assets-src/blender/hv.py), for models built when the game starts instead
@@ -79,6 +80,57 @@ function signBoard() {
 }
 
 const UP = new THREE.Vector3(0, 1, 0)
+
+// ---- Leaves: the same soft tufts as the cartoon models' (assets-src/cartoon/
+// kit.js), so a tree on a ski slope or beside the station is the same tree as
+// one in a back garden.
+
+// A "random" number from 0 to 1 that comes out the same every time for the
+// same seed, so a model looks the same each time it's built.
+const noise = (seed: number) => {
+  const v = Math.sin(seed * 12.9898) * 43758.5453
+  return v - Math.floor(v)
+}
+
+// The corners of a handful of leaves of one shade, and the way each one faces.
+interface Leaves {
+  positions: number[]
+  normals: number[]
+}
+const noLeaves = (): Leaves => ({ positions: [], normals: [] })
+
+// One leaf: a small pointed diamond, two triangles. at: its middle; along:
+// which way it points; side: which way it's wide; normal: how light treats it.
+function addLeaf(into: Leaves, at: THREE.Vector3, along: THREE.Vector3, side: THREE.Vector3, normal: THREE.Vector3, length: number, width: number) {
+  const point = (a: number, b: number) => at.clone().addScaledVector(along, a).addScaledVector(side, b)
+  const tail = point(-length / 2, 0)
+  const head = point(length / 2, 0)
+  const right = point(0, width / 2)
+  const left = point(0, -width / 2)
+  for (const v of [tail, head, right, tail, left, head]) {
+    into.positions.push(v.x, v.y, v.z)
+    into.normals.push(normal.x, normal.y, normal.z)
+  }
+}
+
+function leafGeometry({ positions, normals }: Leaves): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3))
+  return g
+}
+
+const hexOf = (color: Paint): string => (color in PALETTE ? PALETTE[color as keyof typeof PALETTE] : color)
+
+// A darker (k < 1) shade of a color.
+const darker = (color: Paint, k: number) => `#${new THREE.Color(hexOf(color)).multiplyScalar(k).getHexString()}` as Paint
+
+// Three shades of one leaf color: sunny on top, its own in the middle, deeper below.
+const leafShades = (color: Paint): Paint[] => [
+  `#${new THREE.Color(hexOf(color)).lerp(new THREE.Color('#f6f59a'), 0.22).getHexString()}`,
+  color,
+  darker(color, 0.68),
+]
 
 export class Kit {
   private parts: Record<Finish, THREE.BufferGeometry[]> = { matte: [], shiny: [], glow: [], window: [], sign: [] }
@@ -284,6 +336,16 @@ export class Kit {
       if (side < 0) g.rotateY(Math.PI)
       if (!ridgeX) g.rotateY(Math.PI / 2)
       this.place(g, x, y + h + 0.004, z, color, { gradient: true }, false)
+      // Like the cartoon houses: rows of shingles, and a white board along
+      // each gable edge. Drawn lying flat like the slab, then tilted with it.
+      const onSlope = (part: THREE.BufferGeometry, paint: Paint) => {
+        part.rotateX(-pitch)
+        if (side < 0) part.rotateY(Math.PI)
+        if (!ridgeX) part.rotateY(Math.PI / 2)
+        this.place(part, x, y + h + 0.004, z, paint, {}, false)
+      }
+      if (color !== 'snow') for (let i = 1; i < 3; i++) onSlope(new THREE.BoxGeometry(along + overhang * 2, 0.008, 0.022).translate(0, thick + 0.002, (-slope * i) / 3), darker(color, 0.8))
+      for (const end of [-1, 1]) onSlope(new THREE.BoxGeometry(0.034, thick + 0.02, slope + 0.004).translate(end * (along / 2 + overhang - 0.012), thick / 2 + 0.002, -slope / 2), color === 'snow' ? 'snow' : 'white')
     }
     // A ridge cap.
     this.rod(thick * 0.9, along + overhang * 2 + 0.01, x, y + h + thick * 0.55, z, color, ridgeX ? 'x' : 'z', { seg: 8 })
@@ -315,8 +377,8 @@ export class Kit {
     g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3))
     g.computeVertexNormals()
     this.place(g, x, y + 0.03, z, color, { gradient: true }, false)
-    // An eave board under the edge.
-    this.box(w + overhang * 2, 0.04, d + overhang * 2, x, y, z, color, { bevel: 0.01 })
+    // A white eave board under the edge, like the cartoon houses'.
+    this.box(w + overhang * 2 + 0.015, 0.04, d + overhang * 2 + 0.015, x, y, z, color === 'snow' ? 'snow' : 'white', { bevel: 0.01 })
   }
 
   // ---- Facades. face: which wall ('+z' front, '-z' back, '+x' right,
@@ -426,47 +488,115 @@ export class Kit {
     this.box(w, h, d, x, 0, z, color, { bevel: 0.012 })
   }
 
+  // The base of a big site: a rounded slab in its surface color (grass, sand,
+  // paving...), its top at height h, inside a stone rim a step lower, like the
+  // planted bases the town's decorations stand on.
+  plate(w: number, d: number, color: Paint, h = 0.04, x = 0, z = 0) {
+    const rim = h - 0.009
+    this.place(plateGeometry(w, rim, d).translate(0, rim / 2, 0), x, 0, z, 'stone', {}, false)
+    this.place(plateGeometry(w - 0.09, h, d - 0.09, 0.11).translate(0, h / 2, 0), x, 0, z, color, {}, false)
+  }
+
   // ---- Garden things: what makes a place look lived in.
 
-  // A round, puffy tree: a trunk and a crown of a few overlapping balls.
+  // A tuft of greenery round (x, y, z): a darker ball in the middle covered
+  // in little leaves, lighter on top where the sun falls. sy squashes it.
+  foliage(r: number, x: number, y: number, z: number, color: Paint, sy = 1) {
+    const [light, mid, dark] = leafShades(color)
+    this.ball(r * 0.86, x, y, z, dark, { sy, seg: 10 })
+    const length = Math.min(0.11, Math.max(0.055, r * 0.36))
+    const width = length * 0.66
+    // Enough leaves to hide most of the ball's surface.
+    const count = Math.round((4 * Math.PI * r * r * sy * 0.65) / (length * width * 0.5))
+    const batches = [noLeaves(), noLeaves(), noLeaves()]
+    const seed = x * 71 + y * 137 + z * 211 + r * 317
+    for (let i = 0; i < count; i++) {
+      const rand = (k: number) => noise(seed + i * 7.13 + k * 3.71)
+      // Spread evenly over the ball: each leaf turns the "golden angle" from the last.
+      const up = 1 - (2 * (i + 0.5)) / count
+      const flat = Math.sqrt(1 - up * up)
+      const turn = i * 2.39996 + rand(1)
+      const out = new THREE.Vector3(Math.cos(turn) * flat, up, Math.sin(turn) * flat)
+      const at = new THREE.Vector3(x, y, z).add(out.clone().multiply(new THREE.Vector3(1, sy, 1)).multiplyScalar(r * (0.9 + rand(2) * 0.18)))
+      // Tip each leaf a little its own way, so they catch the light differently.
+      const normal = out.clone().add(new THREE.Vector3(rand(3) - 0.5, rand(4) * 0.5, rand(5) - 0.5)).normalize()
+      const along = new THREE.Vector3(rand(6) - 0.5, rand(7) - 0.5, rand(8) - 0.5).projectOnPlane(normal).normalize()
+      const which = rand(9) < 0.2 ? Math.floor(rand(10) * 3) : out.y > 0.4 ? 0 : out.y > -0.2 ? 1 : 2
+      addLeaf(batches[which], at, along, normal.clone().cross(along), normal, length * (0.8 + rand(11) * 0.4), width)
+    }
+    for (const [i, c] of [light, mid, dark].entries()) if (batches[i].positions.length) this.place(leafGeometry(batches[i]), 0, 0, 0, c, {}, false)
+  }
+
+  // A pine's tier, standing on y: a dark cone with leaves hanging down over it.
+  needles(r: number, h: number, x: number, y: number, z: number, color: Paint) {
+    const [light, mid, dark] = leafShades(color)
+    this.cyl(r * 0.82, h * 0.94, x, y, z, dark, { rTop: 0, seg: 11 })
+    const length = Math.min(0.1, Math.max(0.05, r * 0.4))
+    const width = length * 0.6
+    const count = Math.round((Math.PI * r * Math.hypot(r, h) * 0.8) / (length * width * 0.5))
+    const batches = [noLeaves(), noLeaves()]
+    const seed = x * 71 + y * 137 + z * 211 + r * 317
+    for (let i = 0; i < count; i++) {
+      const rand = (k: number) => noise(seed + i * 5.31 + k * 2.93)
+      // More leaves near the bottom, where the cone is wider.
+      const down = Math.sqrt((i + 0.5) / count)
+      const turn = i * 2.39996
+      const out = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn))
+      const at = new THREE.Vector3(x, y + h * (1 - down), z).addScaledVector(out, r * down * (0.94 + rand(1) * 0.14))
+      const normal = out.clone().multiplyScalar(h).add(new THREE.Vector3(0, r, 0)).normalize()
+      const along = out.clone().multiplyScalar(r).add(new THREE.Vector3(0, -h, 0)).normalize() // downhill
+      addLeaf(batches[rand(2) < 0.5 ? 0 : 1], at, along, normal.clone().cross(along), normal, length * (0.8 + rand(3) * 0.4), width)
+    }
+    for (const [i, c] of [light, mid].entries()) if (batches[i].positions.length) this.place(leafGeometry(batches[i]), 0, 0, 0, c, {}, false)
+  }
+
+  // One soft, flat leaf blade (a palm's frond), lying along +x round the
+  // origin and drooping by `tilt` radians: draw it inside within().
+  leafBlade(length: number, width: number, tilt: number, color: Paint) {
+    const blade = new THREE.SphereGeometry(0.5, 12, 8).scale(length, width * 0.28, width)
+    blade.rotateZ(tilt)
+    return this.place(blade, 0, 0, 0, color, {}, false)
+  }
+
+  // A round, puffy tree: a trunk and a crown of a few overlapping tufts.
   tree(x: number, z: number, s = 1, leaf: Paint = 'foliage', o: { y?: number; trunk?: Paint; fruit?: Paint } = {}) {
     const y = o.y ?? 0
-    this.cyl(0.045 * s, 0.32 * s, x, y, z, o.trunk ?? 'wood', { seg: 7, rTop: 0.035 * s })
+    this.cyl(0.045 * s, 0.32 * s, x, y, z, o.trunk ?? 'wood', { seg: 8, rTop: 0.035 * s })
     const c = y + 0.42 * s
     const dark = leaf === 'foliage' ? 'foliagedark' : leaf
-    this.ball(0.24 * s, x, c, z, dark, { lumpy: true, sy: 0.9 })
-    this.ball(0.19 * s, x + 0.1 * s, c + 0.08 * s, z + 0.08 * s, leaf, { lumpy: true })
-    this.ball(0.17 * s, x - 0.11 * s, c + 0.05 * s, z + 0.06 * s, leaf, { lumpy: true })
-    this.ball(0.15 * s, x, c + 0.17 * s, z - 0.02 * s, leaf, { lumpy: true })
+    this.foliage(0.21 * s, x, c, z, dark, 0.92)
+    this.foliage(0.16 * s, x + 0.11 * s, c + 0.08 * s, z + 0.08 * s, leaf)
+    this.foliage(0.145 * s, x - 0.12 * s, c + 0.05 * s, z + 0.06 * s, leaf)
+    this.foliage(0.13 * s, x, c + 0.18 * s, z - 0.02 * s, leaf)
     if (o.fruit) {
       // Fruit on the crown's surface, on the sides the camera sees (+x, +z).
       const cy = c + 0.07 * s
       for (let i = 0; i < 9; i++) {
         const a = -0.25 + i * 0.26
         const e = [0.05, 0.45, 0.8][i % 3]
-        const r = 0.255 * s
+        const r = 0.275 * s
         this.ball(0.042 * s, x + Math.cos(e) * Math.cos(a) * r, cy + Math.sin(e) * r, z + 0.03 * s + Math.cos(e) * Math.sin(a) * r, o.fruit)
       }
     }
   }
 
-  // A conifer: stacked cones.
+  // A conifer: tiers of needles, snow on their shoulders if asked.
   pine(x: number, z: number, s = 1, o: { y?: number; snow?: boolean } = {}) {
     const y = o.y ?? 0
-    this.cyl(0.04 * s, 0.14 * s, x, y, z, 'wooddark', { seg: 6 })
+    this.cyl(0.04 * s, 0.14 * s, x, y, z, 'wooddark', { seg: 8 })
     for (let i = 0; i < 3; i++) {
-      const r = (0.26 - i * 0.065) * s
-      this.cyl(r, 0.3 * s, x, y + (0.1 + i * 0.17) * s, z, i % 2 ? 'foliage' : 'foliagedark', { rTop: 0, seg: 8 })
-      if (o.snow) this.cyl(r * 0.45, 0.13 * s, x, y + (0.1 + i * 0.17) * s + 0.17 * s, z, 'snow', { rTop: 0, seg: 8 })
+      const r = (0.25 - i * 0.062) * s
+      this.needles(r, 0.3 * s, x, y + (0.1 + i * 0.17) * s, z, i % 2 ? 'foliage' : 'foliagedark')
+      if (o.snow) this.cyl(r * 0.58, 0.14 * s, x, y + (0.1 + i * 0.17) * s + 0.17 * s, z, 'snow', { rTop: 0, seg: 11 })
     }
   }
 
-  // A clipped bush, with flowers if given.
+  // A soft bush, with flowers if given.
   bush(x: number, z: number, r = 0.12, color: Paint = 'hedge', flowers?: Paint, y = 0) {
-    this.ball(r, x, y + r * 0.7, z, color, { lumpy: true, sy: 0.85 })
+    this.foliage(r * 0.96, x, y + r * 0.72, z, color, 0.86)
     if (flowers) for (let i = 0; i < 5; i++) {
       const a = i * 1.3
-      this.ball(r * 0.22, x + Math.cos(a) * r * 0.75, y + r * (0.9 + (i % 2) * 0.35), z + Math.abs(Math.sin(a)) * r * 0.75, flowers)
+      this.ball(r * 0.22, x + Math.cos(a) * r * 0.9, y + r * (0.95 + (i % 2) * 0.4), z + Math.abs(Math.sin(a)) * r * 0.9, flowers)
     }
   }
 
@@ -556,9 +686,9 @@ export class Kit {
     for (const y of [h * 0.38, h * 0.82]) this.box(len, 0.03, 0.02, (x0 + x1) / 2, y, (z0 + z1) / 2, color, { bevel: 0.004, ry })
   }
 
-  // A rock or boulder.
+  // A smooth rock or boulder, like a river pebble.
   rock(x: number, z: number, r = 0.08, color: Paint = 'stonedark', y = 0) {
-    this.ball(r, x, y + r * 0.45, z, color, { lumpy: true, sy: 0.65 })
+    this.ball(r, x, y + r * 0.45, z, color, { sy: 0.65, seg: 12 })
   }
 
   // ---- Putting it together

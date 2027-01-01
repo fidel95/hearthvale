@@ -3,7 +3,7 @@
 
 
 def build(hv):
-    hv.cbox(2.88, 0.04, 2.88, 0, 0, 0, 'turf', bevel=0.012)
+    hv.plate(2.94, 0.04, 2.94, 'turf')
     for k in range(5):  # mown stripes
         hv.cbox(2.8, 0.012, 0.25, 0, 0.04, 1.2 - k * 0.5, 'grass', bevel=0)
     # Net poles and top wires along both sides.

@@ -1090,6 +1090,14 @@ the same rule once, so those files show the colors the game really uses.
 Colors that code looks for exactly are left alone: the two window-glass blues
 (they light up at night).
 
+The big places (rides, harbor, mine, airport and so on) share one toy base: a
+rounded slab in its surface color inside a stone rim. It is `Kit.plate()`
+(`kit.ts`) for sites drawn with the kit, `addPlate()` (`toyShape.ts`) for the
+ones drawn part by part, and `hv.plate()` for the rides built in Blender. Their
+trees and bushes are the same leaf tufts as the cartoon models'
+(`Kit.foliage()`, `Kit.needles()`), and heaps of coal or rubble are soft lumpy
+domes (`heapGeometry()`). A new site should use these, not a plain box.
+
 ### The pictures
 
 About 200 soft 3D pictures, one for each emoji the game uses. Blender draws

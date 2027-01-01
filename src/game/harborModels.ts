@@ -127,7 +127,7 @@ function clapboard(k: Kit, face: '+z' | '+x' | '-x', at: number, u: number, widt
 // ---- The Fishing Pier (2×2): a red net shed on the shore and a jetty out to sea.
 
 function fishingPier(k: Kit) {
-  k.ground(1.96, 1.96, 'sand', 0.03)
+  k.plate(1.96, 1.96, 'sand', 0.03)
   // A boardwalk along the water's edge, from the shed to the jetty.
   k.box(1.96, 0.04, 0.62, 0, 0.03, 0.67, 'lightwood', { bevel: 0.006 })
   for (let i = 1; i < 12; i++) k.box(0.007, 0.004, 0.6, -0.98 + i * 0.163, 0.07, 0.67, 'wood', { bevel: 0 })
@@ -293,7 +293,7 @@ function fishermansCottage(k: Kit) {
 // ---- The Boatyard (3×2): a boat shed, a hull on its cradle and the slipway into the sea.
 
 function boatyard(k: Kit) {
-  k.ground(2.95, 1.95, 'path', 0.03)
+  k.plate(2.95, 1.95, 'path', 0.03)
   const sx = SLIPWAY.x
   const hw = SLIPWAY.halfWidth
   // The slipway's rails, from the back of the shed down to the water.
@@ -361,7 +361,7 @@ function boatyard(k: Kit) {
 // ---- The Ferry Terminal (3×2): a glass-fronted hall with a clock tower, and a covered gangway out to the landing stage.
 
 function ferryTerminal(k: Kit) {
-  k.ground(2.95, 1.95, 'concrete', 0.03)
+  k.plate(2.95, 1.95, 'concrete', 0.03)
   for (let i = 0; i < 8; i++) k.box(2.9, 0.004, 0.006, 0, 0.032, -0.9 + i * 0.25, 'stonedark', { bevel: 0 })
   // The hall: white, with a wall of glass to the sea and a blue band along the top.
   const x0 = -0.62
@@ -427,7 +427,7 @@ function ferryTerminal(k: Kit) {
 // ---- The Marina (3×2): a harbor master's office, a kiosk, and pontoons with four slips.
 
 function marina(k: Kit) {
-  k.ground(2.95, 1.95, 'path', 0.03)
+  k.plate(2.95, 1.95, 'path', 0.03)
   k.box(2.92, 0.04, 0.55, 0, 0.03, 0.7, 'lightwood', { bevel: 0.006 })
   for (let i = 1; i < 18; i++) k.box(0.007, 0.004, 0.53, -1.46 + i * 0.162, 0.07, 0.7, 'wood', { bevel: 0 })
   // The harbor master's office: white, blue roof, a flagpole with a pennant.

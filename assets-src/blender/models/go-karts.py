@@ -6,7 +6,7 @@ KARTS = [('roofred', 'white'), ('kartblue', 'sunny'), ('sunny', 'aqua')]
 
 
 def build(hv):
-    hv.cbox(2.88, 0.04, 1.92, 0, 0, 0, 'turf', bevel=0.012)
+    hv.plate(2.94, 0.04, 1.94, 'turf')
     hv.ccyl(0.82, 0.025, 0, 0.04, 0.08, 'asphalt', seg=32, sx=1.55, sz=0.98)
     hv.ccyl(0.46, 0.03, 0, 0.045, 0.08, 'grass', seg=28, sx=1.55, sz=0.92)
     # Curbs round the inside of the track.

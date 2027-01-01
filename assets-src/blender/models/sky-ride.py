@@ -6,7 +6,7 @@ CABINS = ['roofred', 'sunny', 'kartblue', 'leaf']
 
 
 def build(hv):
-    hv.cbox(3.76, 0.05, 1.76, 0, 0, 0, 'turf', bevel=0.012)
+    hv.plate(3.94, 0.05, 1.94, 'turf')
     hv.cbox(3.52, 0.02, 0.52, 0, 0.05, 0, 'stone', bevel=0)
     for x in (-1.45, 1.45):
         hv.cbox(0.76, 0.48, 1.1, x, 0.05, 0, 'cream', bevel=0.02)

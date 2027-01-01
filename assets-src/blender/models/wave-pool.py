@@ -4,7 +4,7 @@
 
 
 def build(hv):
-    hv.cbox(3.84, 0.06, 2.88, 0, 0, 0, 'sand', bevel=0.015)
+    hv.plate(3.94, 0.06, 2.94, 'sand')
     hv.cbox(3.36, 0.03, 2.2, 0, 0.04, -0.05, 'stone', bevel=0.01)  # pool edge
     hv.cbox(3.28, 0.05, 2.16, 0, 0.04, -0.05, 'water', bevel=0)
     hv.cbox(3.24, 0.03, 0.42, 0, 0.065, 0.92, 'sand', bevel=0.01)  # beach entry

@@ -441,7 +441,7 @@ export const LILY_PADS = [[-0.3, 0.15, 'rose'], [0.25, -0.25, null], [0.4, 0.2, 
 export const LILY_PAD_RADIUS = 0.07
 
 function pond(k: Kit) {
-  k.ground(1.9, 1.9, 'lawn', 0.03)
+  k.plate(1.9, 1.9, 'lawn', 0.03)
   // The water: a rounded, uneven outline in a ring of stones.
   const pts = pondShore()
   k.slab(pts, 0.03, 0.02, 'soil')
@@ -456,6 +456,10 @@ function pond(k: Kit) {
   for (const [x, z] of [[-0.72, -0.2], [-0.68, -0.3], [-0.6, -0.36], [0.7, 0.35], [0.62, 0.45]]) {
     k.cyl(0.008, 0.28, x, 0.03, z, 'foliage', { seg: 4 })
     k.cyl(0.016, 0.07, x, 0.24, z, 'wooddark', { seg: 6 })
+  }
+  // Tufts and flowers in the corners.
+  for (const [x, z, c] of [[-0.78, -0.76, 'rose'], [0.8, 0.74, 'sunny'], [-0.76, 0.72, 'white']] as const) {
+    k.bush(x, z, 0.085, 'hedge', c, 0.02)
   }
   // A little jetty. (A duck and her duckling swim round the pond: liveParts.ts.)
   k.box(0.18, 0.025, 0.42, 0.55, 0.07, -0.55, 'lightwood', { bevel: 0.005, ry: 0.7 })
@@ -750,10 +754,10 @@ function sportsField(k: Kit) {
 function beach(k: Kit) {
   const W = 2.95
   const D = 1.95
-  k.ground(W, D, 'sand', 0.03)
+  k.plate(W, D, 'sand', 0.03)
   // Small dunes and beach grass at the back.
   for (const [x, z, r] of [[-1.1, -0.75, 0.25], [-0.6, -0.82, 0.2], [0.9, -0.8, 0.22]]) {
-    k.ball(r, x, 0.0, z, 'sand', { sy: 0.35, lumpy: true })
+    k.ball(r, x, 0.0, z, 'sand', { sy: 0.35, seg: 18 })
     for (let i = 0; i < 3; i++) k.cyl(0.006, 0.16, x + (i - 1) * 0.06, r * 0.25, z, 'olive', { seg: 3, rTop: 0 })
   }
   // A boardwalk down from the back.
@@ -815,9 +819,14 @@ function palm(k: Kit, x: number, z: number, s: number) {
     px = nx
     py += 0.12 * s
   }
+  // Fat rounded fronds, each in two halves so it curves down at the tip.
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2
-    k.strut([px, py, z], [px + Math.cos(a) * 0.3 * s, py - 0.1 * s, z + Math.sin(a) * 0.3 * s], 0.028 * s, i % 2 ? 'foliage' : 'leaf', { seg: 4 })
+    const color = i % 2 ? 'foliage' : 'leaf'
+    const half = (out: number, drop: number, tilt: number, length: number, width: number) =>
+      k.within(px + Math.cos(a) * out * s, py - drop * s, z + Math.sin(a) * out * s, -a, () => k.leafBlade(length * s, width * s, tilt, color))
+    half(0.08, -0.005, -0.15, 0.2, 0.1)
+    half(0.23, 0.045, -0.6, 0.18, 0.08)
   }
   for (const [dx, dz] of [[0.03, 0.02], [-0.02, 0.03], [0, -0.03]]) k.ball(0.03 * s, px + dx * s, py - 0.03 * s, z + dz * s, 'wooddark')
 }
@@ -945,7 +954,7 @@ function botanicalGarden(k: Kit) {
 // ---- Transport
 
 function trainStation(k: Kit) {
-  k.ground(2.95, 1.95, 'concrete', 0.03)
+  k.plate(2.95, 1.95, 'concrete', 0.03)
   // The platform along the front, with its yellow safety line.
   k.box(2.95, 0.08, 0.66, 0, 0.03, 0.64, 'stone', { bevel: 0.01 })
   k.box(2.9, 0.004, 0.04, 0, 0.11, 0.9, 'sunny', { bevel: 0 })
@@ -1009,7 +1018,7 @@ function airport(k: Kit) {
   const W = 7
   const D = 3
   const rz = D * 0.23 // the runway's center line (FlightView)
-  k.ground(W - 0.05, D - 0.05, 'lawn', 0.03)
+  k.plate(W - 0.05, D - 0.05, 'lawn', 0.03)
   // Runway: asphalt, edge lines, dashed center, piano keys at both ends, lights.
   k.box(W - 0.1, 0.02, 1.2, 0, 0.03, rz, 'asphalt', { bevel: 0.005 })
   for (const s of [-1, 1]) k.box(W - 0.4, 0.004, 0.025, 0, 0.05, rz + s * 0.54, 'white', { bevel: 0 })
@@ -1079,7 +1088,7 @@ function airport(k: Kit) {
 }
 
 function cargoHangar(k: Kit) {
-  k.ground(2.95, 2.95, 'concrete', 0.03)
+  k.plate(2.95, 2.95, 'concrete', 0.03)
   // A big barrel-roofed hangar, its orange doors facing the front.
   const hx = -0.2
   const hz = -0.3
@@ -1132,8 +1141,7 @@ function cargoHangar(k: Kit) {
 
 function armyBase(k: Kit) {
   const { flag, pad, tower, ground: parade } = ARMY_BASE
-  k.ground(2.95, 2.95, 'khaki', 0.03)
-  k.box(2.8, 0.01, 2.8, 0, 0.03, 0, '#a7b276', { bevel: 0 })
+  k.plate(2.95, 2.95, '#a7b276', 0.04)
   // A concrete wall round the back and left, a fence front and right.
   const E = 1.42
   k.box(2.9, 0.18, 0.08, 0, 0.03, -E, 'concrete', { bevel: 0.01 })
@@ -1246,8 +1254,19 @@ function solarFarm(k: Kit) {
 
 function skiResort(k: Kit) {
   const { cx, cz, height, radius } = SKI_SLOPE
-  k.ground(3.95, 3.95, 'snow', 0.03)
-  k.cyl(radius, height, cx, 0.03, cz, 'snow', { rTop: 0, seg: 32, gradient: true })
+  k.plate(3.95, 3.95, 'snow', 0.03)
+  // The mountain: a cone (skiers run straight down its sides) with its point
+  // rounded off by a dome that meets the sides smoothly, like a toy's.
+  const tip = 0.16 // how wide the cone is where the dome takes over
+  const tipY = 0.03 + height * (1 - tip / radius)
+  const lean = Math.atan(radius / height)
+  const dome = tip / Math.cos(lean)
+  k.cyl(radius, tipY - 0.03, cx, 0.03, cz, 'snow', { rTop: tip, seg: 40, gradient: true })
+  k.ball(dome, cx, tipY - dome * Math.sin(lean), cz, 'snow', { seg: 24 })
+  // Soft drifts of snow heaped against its foot.
+  for (const [x, z, r] of [[-1.5, 0.7, 0.3], [-1.65, -0.8, 0.26], [-0.9, -1.65, 0.32], [0.4, -1.7, 0.24], [1.0, -1.2, 0.28], [-0.9, 1.15, 0.22]]) {
+    k.ball(r, x, 0.02, z, 'snow', { sy: 0.38, seg: 18 })
+  }
   // Rocky outcrops and pines on its back and sides, away from the runs.
   const on = (a: number, f: number): [number, number, number] => {
     const x = cx + Math.cos(a) * radius * f
@@ -1256,8 +1275,8 @@ function skiResort(k: Kit) {
   }
   for (const [a, f, r] of [[2.3, 0.45, 0.16], [2.9, 0.3, 0.14], [3.6, 0.55, 0.18], [4.3, 0.35, 0.15], [5.0, 0.5, 0.17], [5.6, 0.62, 0.12], [2.6, 0.7, 0.12], [4.0, 0.75, 0.14]]) {
     const [x, y, z] = on(a, f)
-    k.ball(r, x, y - r * 0.2, z, 'stonedark', { lumpy: true, sy: 0.55 })
-    k.ball(r * 0.6, x, y + r * 0.1, z, 'snow', { lumpy: true, sy: 0.4 })
+    k.ball(r, x, y - r * 0.2, z, 'stonedark', { sy: 0.55, seg: 14 })
+    k.ball(r * 0.6, x, y + r * 0.1, z, 'snow', { sy: 0.4, seg: 12 })
   }
   for (const [a, f, s] of [[2.0, 0.85, 0.85], [2.4, 0.8, 1], [2.9, 0.78, 0.9], [3.3, 0.8, 1.0], [3.8, 0.78, 0.95], [4.4, 0.8, 1], [4.8, 0.8, 0.9], [5.3, 0.82, 1], [5.8, 0.85, 0.85], [2.7, 0.55, 0.7], [4.6, 0.58, 0.75]]) {
     const [x, y, z] = on(a, f)
@@ -1265,8 +1284,9 @@ function skiResort(k: Kit) {
   }
   for (const [x, z, s] of [[-1.8, 1.0, 1], [-1.6, 1.6, 0.9], [-1.85, 0.4, 0.8], [1.7, -1.6, 1], [1.2, -1.8, 0.85], [1.85, -0.9, 0.9], [-0.4, 1.8, 0.8]]) k.pine(x, z, s, { snow: true })
   // A flag on the peak.
-  k.cyl(0.012, 0.3, cx, height + 0.02, cz, 'charcoal', { seg: 5 })
-  k.box(0.14, 0.08, 0.008, cx + 0.07, height + 0.22, cz, 'red', { bevel: 0 })
+  const peak = tipY + dome * (1 - Math.sin(lean))
+  k.cyl(0.012, 0.3, cx, peak - 0.02, cz, 'charcoal', { seg: 6 })
+  k.box(0.14, 0.08, 0.008, cx + 0.07, peak + 0.18, cz, 'red', { bevel: 0 })
   // The chairlift: five towers along the line, a station at each end.
   for (let i = 0; i <= 4; i++) {
     const t = i / 4
@@ -1784,7 +1804,7 @@ function lightArch(k: Kit) {
 // The skating rink: ice (a rounded rectangle, SKATING_ICE in liveParts.ts,
 // where the skaters go round on it), low boards and lights strung overhead.
 function skatingRink(k: Kit) {
-  k.ground(1.95, 1.95, 'snow', 0.03)
+  k.plate(1.95, 1.95, 'snow', 0.03)
   const { w, d, y, z } = SKATING_ICE
   // A rounded rectangle, as points round its edge (corner radius r).
   const r = 0.2

@@ -1,5 +1,6 @@
-import { toyShape } from './toyShape'
+import { addPlate, heapGeometry, toyShape } from './toyShape'
 import * as THREE from 'three'
+import { Kit } from './kit'
 import { mountainHeight, type Peak } from './terrain'
 import { toyColor } from './toyColor'
 
@@ -62,14 +63,34 @@ export function buildLodge(add: Add, w: number, d: number) {
   }
 }
 
+// A snowy pine or a flowering bush, the same as on the kit's sites (kit.ts):
+// drawn once, then copied wherever one is wanted.
+const plants = new Map<string, THREE.Group>()
+function plant(group: THREE.Group, kind: 'pine' | 'bush', x: number, y: number, z: number, size = 1) {
+  let shape = plants.get(kind)
+  if (!shape) {
+    const kit = new Kit()
+    if (kind === 'pine') kit.pine(0, 0, 1, { snow: true })
+    else kit.bush(0, 0, 0.12, 'hedge', 'sunny')
+    plants.set(kind, (shape = kit.build()))
+  }
+  const copy = shape.clone()
+  // Its own paint, so demolishing this building doesn't free everyone else's.
+  copy.traverse((o) => {
+    if (o instanceof THREE.Mesh) o.material = (o.material as THREE.Material).clone()
+  })
+  copy.position.set(x, y, z)
+  copy.scale.setScalar(size)
+  group.add(copy)
+}
+
 // ---- The Cable Car: a valley station, a cable up the mountainside to a top
 // station, and two cabins that pass each other halfway.
 
 export function buildCableCar(group: THREE.Group, add: Add) {
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z)
-  // A paved plaza, with a darker border.
-  box(1.86, 0.04, 1.86, 0, 0, 0, '#a59d8c')
-  box(1.74, 0.02, 1.74, 0, 0.04, 0, '#cfc7b4')
+  // A paved plaza inside a stone rim, its corners rounded.
+  addPlate(add, 1.86, 1.86, '#cfc7b4', 0.06)
   for (const k of [-0.6, -0.2, 0.2, 0.6]) box(1.74, 0.005, 0.01, 0, 0.06, k, '#b8af9b') // paving lines
 
   // The valley station: an alpine hall like the Mountain Lodge, a stone
@@ -111,11 +132,7 @@ export function buildCableCar(group: THREE.Group, add: Add) {
   box(0.26, 0.03, 0.24, 0.68, 0.32, 0.66, '#c8463a')
   box(0.12, 0.08, 0.01, 0.68, 0.18, 0.765, '#9fd3f0')
   // Snowy pines round the edge.
-  for (const [x, z] of [[-0.8, -0.75], [-0.82, 0.7], [0.82, 0.8], [-0.1, -0.8]]) {
-    add(new THREE.CylinderGeometry(0.025, 0.03, 0.1, 5), '#6b4a2b', x, 0.06, z)
-    add(new THREE.ConeGeometry(0.14, 0.32, 7), '#3f7a45', x, 0.14, z)
-    add(new THREE.ConeGeometry(0.07, 0.12, 7), '#f4f6f8', x, 0.36, z)
-  }
+  for (const [x, z] of [[-0.76, -0.72], [-0.78, 0.68], [0.76, 0.74], [-0.1, -0.76]]) plant(group, 'pine', x, 0.06, z, 0.66)
 
   const aim = new THREE.Group()
   aim.name = AIM
@@ -181,14 +198,14 @@ export function buildCableCar(group: THREE.Group, add: Add) {
 // stacks of tunnel lining rings, and a site office.
 
 export function buildTunnelWorks(group: THREE.Group, add: Add, w: number, d: number) {
-  add(new THREE.BoxGeometry(w * 0.96, 0.04, d * 0.96), '#a4825c', 0, 0, 0) // the dirt yard
+  addPlate(add, w * 0.96, d * 0.96, '#a4825c', 0.04) // the dirt yard
   add(new THREE.BoxGeometry(0.7, 0.32, 0.45), '#e8e2d4', -0.95, 0.04, 1.05) // site office
   add(new THREE.BoxGeometry(0.72, 0.04, 0.47), '#3a6fb0', -0.95, 0.36, 1.05)
   // Lining rings, stacked.
   for (const [x, z] of [[-1.1, 0.2], [-1.1, -0.25]]) {
-    for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.17, 0.05, 5, 10).rotateX(Math.PI / 2), '#b0b4b8', x, 0.04 + i * 0.1, z)
+    for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.17, 0.05, 10, 20).rotateX(Math.PI / 2), '#b0b4b8', x, 0.04 + i * 0.1, z)
   }
-  add(new THREE.ConeGeometry(0.45, 0.4, 7), '#7d6b5a', 0.9, 0.04, 1.0) // spoil heap
+  add(heapGeometry(0.42, 0.36), '#7d6b5a', 0.9, 0.04, 1.0) // spoil heap
 
   const aim = new THREE.Group()
   aim.name = AIM
@@ -196,16 +213,16 @@ export function buildTunnelWorks(group: THREE.Group, add: Add, w: number, d: num
   // The tunnel mouth: a concrete portal set into the mountainside.
   const portal = new THREE.Group()
   portal.add(part(new THREE.BoxGeometry(0.2, 1.0, 1.1), '#a9adb1', 0, 0, 0))
-  portal.add(part(new THREE.CylinderGeometry(0.4, 0.4, 0.22, 14).rotateZ(Math.PI / 2), '#1d1e22', -0.01, 0.06, 0))
+  portal.add(part(new THREE.CylinderGeometry(0.4, 0.4, 0.22, 24).rotateZ(Math.PI / 2), '#1d1e22', -0.01, 0.06, 0))
   aim.add(portal)
   // The machine: a long yellow shield, a backup gantry behind it, and the cutter head.
   const machine = new THREE.Group()
-  machine.add(part(new THREE.CylinderGeometry(0.34, 0.34, 1.2, 14).rotateZ(Math.PI / 2), '#e0a030', 0, 0.06, 0))
+  machine.add(part(new THREE.CylinderGeometry(0.34, 0.34, 1.2, 24).rotateZ(Math.PI / 2), '#e0a030', 0, 0.06, 0))
   machine.add(part(new THREE.BoxGeometry(0.9, 0.36, 0.5), '#3a3d42', -0.95, 0.06, 0))
   machine.add(part(new THREE.BoxGeometry(0.9, 0.06, 0.56), '#e0a030', -0.95, 0.42, 0))
   const cutter = new THREE.Group()
   cutter.position.set(0.62, 0.4, 0)
-  cutter.add(part(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 14).rotateZ(Math.PI / 2), '#3a3d42', 0, -0.38, 0))
+  cutter.add(part(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 24).rotateZ(Math.PI / 2), '#3a3d42', 0, -0.38, 0))
   for (let i = 0; i < 6; i++) {
     const tooth = part(new THREE.BoxGeometry(0.05, 0.8, 0.07), '#c8463a', 0.04, -0.4, 0)
     const arm = new THREE.Group()
@@ -264,7 +281,8 @@ export const LAUNCH_CYCLE = 100 // seconds (game time)
 export function buildSpaceport(group: THREE.Group, add: Add) {
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z)
   // The apron: concrete, with painted lines and a yellow safety ring.
-  box(3.85, 0.05, 3.85, 0, 0, 0, '#b9bec4')
+  addPlate(add, 3.85, 3.85, '#b9bec4', 0.05)
+  for (const [x, z] of [[-1.7, -1.72], [1.7, 1.68], [0.2, 1.72]]) plant(group, 'bush', x, 0.04, z, 1.45)
   for (const k of [-1.3, -0.4, 0.5, 1.4]) box(3.8, 0.004, 0.015, 0, 0.05, k, '#a6abb2') // slab joints
   const pad = { x: 0.55, z: -0.55 }
   add(new THREE.CylinderGeometry(1.08, 1.08, 0.012, 24), '#f2c230', pad.x, 0.05, pad.z)
@@ -304,7 +322,7 @@ export function buildSpaceport(group: THREE.Group, add: Add) {
   box(0.06, 0.5, 0.06, -1.25, 0.6, 0.85, '#9aa1a8')
   const dish = new THREE.Group()
   dish.position.set(-1.25, 1.15, 0.85)
-  const bowl = part(new THREE.SphereGeometry(0.3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 3), '#f4f6f8')
+  const bowl = part(new THREE.SphereGeometry(0.3, 24, 10, 0, Math.PI * 2, 0, Math.PI / 3), '#f4f6f8')
   bowl.position.set(0, -0.3, 0)
   bowl.rotation.x = -0.9
   dish.add(bowl)
@@ -312,7 +330,7 @@ export function buildSpaceport(group: THREE.Group, add: Add) {
   group.add(dish)
   // Fuel tanks.
   for (const z of [-1.3, -0.6]) {
-    add(new THREE.SphereGeometry(0.28, 12, 8), '#f4f6f8', -1.3, 0.25, z)
+    add(new THREE.SphereGeometry(0.28, 24, 16), '#f4f6f8', -1.3, 0.25, z)
     for (const dx of [-0.15, 0.15]) add(new THREE.BoxGeometry(0.04, 0.3, 0.04), '#9aa1a8', -1.3 + dx, 0.05, z)
   }
   // A pipe from the tanks to the pad.
@@ -337,9 +355,9 @@ export function buildSpaceport(group: THREE.Group, add: Add) {
   const rocket = new THREE.Group()
   rocket.userData.flies = true // CityView leaves it out when it measures the building
   const body = new THREE.Group()
-  body.add(part(new THREE.CylinderGeometry(0.2, 0.2, 2.0, 14), '#f7f8fa', 0, 0.12, 0))
-  body.add(part(new THREE.ConeGeometry(0.2, 0.55, 14), '#c8463a', 0, 2.12, 0))
-  body.add(part(new THREE.CylinderGeometry(0.205, 0.205, 0.12, 14), '#2b2d33', 0, 1.5, 0))
+  body.add(part(new THREE.CylinderGeometry(0.2, 0.2, 2.0, 24), '#f7f8fa', 0, 0.12, 0))
+  body.add(part(new THREE.ConeGeometry(0.2, 0.55, 24), '#c8463a', 0, 2.12, 0))
+  body.add(part(new THREE.CylinderGeometry(0.205, 0.205, 0.12, 24), '#2b2d33', 0, 1.5, 0))
   body.add(part(new THREE.CylinderGeometry(0.13, 0.18, 0.14, 12), '#3a3d42', 0, 0, 0))
   for (let i = 0; i < 4; i++) {
     const fin = part(new THREE.BoxGeometry(0.02, 0.4, 0.2), '#c8463a', 0, 0.12, 0.24)

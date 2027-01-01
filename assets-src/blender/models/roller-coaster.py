@@ -17,7 +17,7 @@ def track_point(t):
 
 
 def build(hv):
-    hv.cbox(3.76, 0.06, 3.76, 0, 0, 0, 'turf', bevel=0.015)
+    hv.plate(3.94, 0.06, 3.94, 'turf')
     # Boarding station at the front left: a platform under a striped roof.
     hv.cbox(1.25, 0.18, 0.68, -0.95, 0.06, 1.18, 'stone', bevel=0.015)
     for x in (-1.5, -0.95, -0.4):
@@ -47,10 +47,7 @@ def build(hv):
         if i % 4 == 0 and p[1] > 0.3:
             hv.ccyl(0.035, p[1] - 0.06, p[0], 0.06, p[2], 'lightwood', seg=6)
             hv.cbox(0.12, 0.04, 0.12, p[0], 0.06, p[2], 'stonedark', bevel=0)
-    # Flowers and benches round the park.
-    for x, z, c in ((1.5, 1.5, 'rose'), (-1.6, -1.55, 'sunny'), (1.55, -1.6, 'violet')):
-        hv.csphere(0.12, x, 0.12, z, 'hedge', seg=8, rings=6)
-        hv.csphere(0.04, x, 0.22, z + 0.06, c, seg=6, rings=4)
+    # (The flowering bushes in its corners are the game's: lotDressing.ts.)
 
 
 def car(color):
