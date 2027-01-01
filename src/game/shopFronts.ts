@@ -288,7 +288,7 @@ export const PRODUCTS: Record<Product, (kit: Kit) => void> = {
     // A white grid on the basket's side.
     for (const x of [-0.16, 0.04, 0.24]) kit.box(0.02, 0.44, 0.02, x, 0.32, 0.21, 'white', { bevel: 0 })
     kit.box(0.78, 0.02, 0.02, 0.02, 0.54, 0.21, 'white', { bevel: 0 })
-    kit.strut([-0.4, 0.76, 0.12], [-0.47, 0.94, 0.12], 0.025, 'charcoal') // the handle
+    kit.strut([-0.4, 0.76, 0.12], [-0.45, 0.94, 0.12], 0.025, 'charcoal') // the handle
     kit.box(0.72, 0.035, 0.04, 0.02, 0.2, 0.12, 'charcoal', { bevel: 0 }) // the frame under the basket
     for (const x of [-0.26, 0.3]) kit.ball(0.075, x, 0.1, 0.12, 'charcoal', { seg: ROUND }) // the wheels
   },

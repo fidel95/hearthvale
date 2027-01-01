@@ -81,6 +81,14 @@ function signBoard() {
 
 const UP = new THREE.Vector3(0, 1, 0)
 
+// Toy models are chunky: beams, rails, rings and thin posts are drawn this
+// many times fatter than the sizes the model code asks for (the same number
+// as CHUNK in the Blender kit, assets-src/blender/hv.py).
+const CHUNK = 1.4
+// Thin, long cylinders are posts and rails and get fatter; discs and tanks
+// keep their size.
+const fatness = (r: number, length: number) => (r < 0.05 && length > r * 4 ? CHUNK : 1)
+
 // ---- Leaves: the same soft tufts as the cartoon models' (assets-src/cartoon/
 // kit.js), so a tree on a ski slope or beside the station is the same tree as
 // one in a back garden.
@@ -207,7 +215,7 @@ export class Kit {
   // A box w (x) × h (y) × d (z), its base centered at (x, y, z), its edges bevelled.
   box(w: number, h: number, d: number, x: number, y: number, z: number, color: Paint, o: PartOptions = {}) {
     // Fat rounded edges, like the cartoon models.
-    const b = Math.min((o.bevel ?? 0.015) * 2, w / 3, h / 3, d / 3)
+    const b = Math.min((o.bevel ?? 0.015) * 3, w / 3, h / 3, d / 3)
     let g: THREE.BufferGeometry
     if (b < 0.004 || Math.min(w, h, d) < 0.05) g = new THREE.BoxGeometry(w, h, d)
     else {
@@ -226,7 +234,8 @@ export class Kit {
 
   // An upright cylinder (or cone, with rTop) of radius r and height h.
   cyl(r: number, h: number, x: number, y: number, z: number, color: Paint, o: PartOptions & { seg?: number; rTop?: number; sx?: number; sz?: number; open?: boolean; arc?: number; start?: number } = {}) {
-    const g = new THREE.CylinderGeometry(o.rTop ?? r, r, h, o.seg ?? 16, 1, o.open ?? false, o.start ?? 0, o.arc ?? Math.PI * 2)
+    const f = fatness(r, h)
+    const g = new THREE.CylinderGeometry((o.rTop ?? r) * f, r * f, h, o.seg ?? 16, 1, o.open ?? false, o.start ?? 0, o.arc ?? Math.PI * 2)
     g.translate(0, h / 2, 0)
     if (o.sx || o.sz) g.scale(o.sx ?? 1, 1, o.sz ?? 1)
     return this.place(g, x, y, z, color, o)
@@ -234,7 +243,8 @@ export class Kit {
 
   // A cylinder lying along x or z, centered at (x, y, z).
   rod(r: number, length: number, x: number, y: number, z: number, color: Paint, axis: 'x' | 'z', o: PartOptions & { seg?: number; rEnd?: number } = {}) {
-    const g = new THREE.CylinderGeometry(o.rEnd ?? r, r, length, o.seg ?? 12)
+    const f = fatness(r, length)
+    const g = new THREE.CylinderGeometry((o.rEnd ?? r) * f, r * f, length, o.seg ?? 12)
     g.rotateZ(axis === 'x' ? -Math.PI / 2 : 0)
     if (axis === 'z') g.rotateX(Math.PI / 2)
     return this.place(g, x, y, z, color, o, false)
@@ -244,7 +254,7 @@ export class Kit {
   strut(a: [number, number, number], b: [number, number, number], r: number, color: Paint, o: PartOptions & { seg?: number } = {}) {
     const from = new THREE.Vector3(...a)
     const dir = new THREE.Vector3(...b).sub(from)
-    const g = new THREE.CylinderGeometry(r, r, dir.length(), o.seg ?? 6)
+    const g = new THREE.CylinderGeometry(r * CHUNK, r * CHUNK, dir.length(), o.seg ?? 8)
     g.translate(0, dir.length() / 2, 0)
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir.clone().normalize()))
     return this.place(g, from.x, from.y, from.z, color, o, false)
@@ -260,7 +270,7 @@ export class Kit {
   // A ring of radius R and thickness r centered at (x, y, z), around the given
   // axis ('y' lies flat); arc < 2π draws part of it, starting at +x.
   ring(R: number, r: number, x: number, y: number, z: number, color: Paint, axis: 'x' | 'y' | 'z' = 'y', o: PartOptions & { arc?: number; seg?: number } = {}) {
-    const g = new THREE.TorusGeometry(R, r, 6, o.seg ?? 24, o.arc ?? Math.PI * 2)
+    const g = new THREE.TorusGeometry(R, r * CHUNK, 8, o.seg ?? 24, o.arc ?? Math.PI * 2)
     if (axis === 'y') g.rotateX(-Math.PI / 2)
     else if (axis === 'x') g.rotateY(Math.PI / 2)
     return this.place(g, x, y, z, color, o, false)

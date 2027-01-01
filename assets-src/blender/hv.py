@@ -155,6 +155,16 @@ def reset():
 
 VERBOSE = False
 
+# Toy models are chunky: beams, rails, rims and thin posts are drawn this many
+# times fatter than the sizes the model scripts ask for.
+CHUNK = 1.4
+
+
+def _fat_post(r, h):
+    """The radius for an upright or lying cylinder: thin, long ones are posts
+    and rails, so they get fatter; discs and tanks keep their size."""
+    return r * CHUNK if r < 0.05 and h > r * 4 else r
+
 
 def _finish_part(obj, color, bevel, gradient):
     obj['color'] = color
@@ -164,7 +174,7 @@ def _finish_part(obj, color, bevel, gradient):
     if bevel > 0 and min(dims) >= 0.06:
         mod = obj.modifiers.new('bevel', 'BEVEL')
         # Fat rounded edges, like the cartoon models.
-        mod.width = min(bevel * 2.2, min(dims) / 3)
+        mod.width = min(bevel * 3, min(dims) / 3)
         mod.segments = 2
         mod.limit_method = 'ANGLE'
         mod.angle_limit = math.radians(40)
@@ -209,7 +219,9 @@ def cyl(r, h, x=0, y=0, z=0, color='white', seg=12, r_top=None, bevel=0.01, axis
     """A cylinder (or cone, with r_top) of radius r and height h standing on (x, y, z).
     axis 'X' or 'Y' lays it down along that axis, centered at (x, y, z)."""
     bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r_top is None else r_top, depth=h)
+    wide = _fat_post(r, h)
+    top = r if r_top is None else r_top
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=wide, radius2=top * wide / r if r > 0 else top, depth=h)
     if axis == 'Z':
         bmesh.ops.translate(bm, vec=(0, 0, h / 2), verts=bm.verts)
     obj = _object_from_bmesh(bm, 'cyl')
@@ -478,7 +490,8 @@ def cstrut(a, b, r, color='steel', r_end=None, seg=8):
     pa, pb = Vector((a[0], -a[2], a[1])), Vector((b[0], -b[2], b[1]))
     d = pb - pa
     bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r_end is None else r_end, depth=d.length)
+    end = r if r_end is None else r_end
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r * CHUNK, radius2=end * CHUNK, depth=d.length)
     obj = _object_from_bmesh(bm, 'strut')
     obj.rotation_mode = 'QUATERNION'
     obj.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
@@ -502,7 +515,7 @@ def csphere(r, x=0, y=0, z=0, color='white', seg=12, rings=8, sy=1):
 
 def ctorus(R, r, x=0, y=0, z=0, color='white', axis='z', seg=24, ring=8):
     """A ring centered at (x, y, z), around the given game axis ('y' lies flat)."""
-    obj = _object_from_bmesh(_torus(R, r, seg, ring), 'torus')
+    obj = _object_from_bmesh(_torus(R, r * CHUNK, seg, ring), 'torus')
     if axis == 'z':
         obj.rotation_euler.x = math.pi / 2  # its plane faces the front
     elif axis == 'x':
