@@ -183,7 +183,7 @@ export class Hud {
     const removeRoads = el('button', 'hint-done hint-danger', '')
     removeRoads.addEventListener('click', callbacks.onRemoveRoads)
     builder.onRoadsPicked = (count) => {
-      removeRoads.textContent = `🗑️ Remove ${count}`
+      setText(removeRoads, `🗑️ Remove ${count}`)
       removeRoads.disabled = count === 0
     }
     // Buy what's waiting (a building, or the roads drawn), with the price.
@@ -343,7 +343,7 @@ export class Hud {
     this.questBubbles.hidden = visit !== null
     this.visitBar.hidden = visit === null
     if (!visit) return
-    this.visitAvatar.textContent = visit.avatar
+    setText(this.visitAvatar, visit.avatar)
     this.visitText.replaceChildren(
       el('strong', '', `${visit.name}'s ${visit.town}`),
       el('span', 'muted', visit.helpsLeft > 0 ? `Tap 🤝 to help · ${visit.helpsLeft} left today` : 'No helps left today: thanks for visiting!'),
@@ -408,7 +408,7 @@ export class Hud {
     if (key === this.shownSeason) return
     this.shownSeason = key
     const info = SEASON_INFO[season]
-    this.seasonIcon.textContent = info.icon
+    setText(this.seasonIcon, info.icon)
     this.seasonName.textContent = info.name
     this.date.button.title = `Calendar and taxes · ${info.name} (${fromCalendar ? 'from your calendar' : 'held in Settings'})`
     this.date.button.setAttribute('aria-label', `Calendar and taxes, ${info.name.toLowerCase()}`)

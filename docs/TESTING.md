@@ -463,7 +463,8 @@ start-of-frame block, an icon file's sizes from its directory.
 
 | Plan item | How it's checked |
 |---|---|
-| Newer emoji | None of the 11 (🪙 🫙 🪵 🪨 🪑 🪴 🪣 🪧 🧊 🪂 🪸) appears in the game's code, data or page unless `withIcons` swaps it for an SVG icon; each of those six icons is drawn on the 24-unit grid |
+| Newer emoji | None of the 11 (🪙 🫙 🪵 🪨 🪑 🪴 🪣 🪧 🧊 🪂 🪸) appears in the game's code, data or page unless `withIcons` swaps it for a picture |
+| Every emoji has a picture | No emoji in the game's code, data or page lacks a picture (the few left plain are listed with why), and every picture lies in its own square of the atlas (`icons.test.ts`) |
 | Favicon fallback | `favicon.ico` is linked before `icon.svg` and holds 16, 32 and 48 px pictures |
 | Manifest | `id` is `./` (the same as `start_url`, so installed copies stay the same app); a wide and a narrow screenshot whose `sizes` match the files, long side at most 2.3 × the short |
 | Share card | `og:title`, `og:description`, `og:url`, `og:image` (the live game's full address) with width, height and alt, `twitter:card` large; the picture really is 1200 × 630 |

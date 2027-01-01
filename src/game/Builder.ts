@@ -3,6 +3,7 @@ import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js'
 import { footprint, type BuildingType, type Rotation, isDrawn, isTrack, isPlot, OVERPASS_TYPE } from './buildings'
 import type { CameraController, Carry } from './CameraController'
 import { duration, outOfEnergyMessage } from '../ui/dom'
+import { withIcons } from '../ui/icons'
 import { sizeOf, type City, type PlacedBuilding } from './City'
 import type { CityView } from './CityView'
 import { cropState } from './crops'
@@ -192,7 +193,7 @@ export class Builder {
     tileEl.className = 'place-confirm'
     const here = document.createElement('button')
     here.className = 'tile-build'
-    here.textContent = '🔨 Build here'
+    here.append(withIcons('🔨 Build here'))
     here.addEventListener('click', () => {
       const tile = this.menuTile
       this.showTileMenu(null)

@@ -4,7 +4,7 @@ import { sizeOf, type PlacedBuilding } from './City'
 import type { CityView } from './CityView'
 import { footprintCenter } from './grid'
 import type { IncomeView } from './IncomeView'
-import { setText } from '../ui/icons'
+import { setText, withIcons } from '../ui/icons'
 
 // The small menu that floats above a selected building: its name, what it's
 // doing right now, and buttons for what you can do with it. It's an HTML
@@ -52,7 +52,7 @@ export class ContextMenu {
         .filter((a) => !a.when || a.when(building))
         .map((a) => {
           const b = document.createElement('button')
-          b.append(a.icon, document.createElement('br'), a.label)
+          b.append(withIcons(a.icon), document.createElement('br'), a.label)
           b.addEventListener('click', () => a.run(building))
           return b
         }),

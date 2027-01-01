@@ -216,7 +216,9 @@ export class BuildMenu {
 
   private showTab(tab: Tab) {
     for (const { card, type } of this.cards) card.hidden = !tab.shows(type)
-    for (const b of this.tabs.children) b.classList.toggle('active', b.textContent === tab.label)
+    // The tabs were added in TABS order. (Their text can't be compared with the
+    // labels: an emoji in a label is shown as a picture.)
+    ;[...this.tabs.children].forEach((b, i) => b.classList.toggle('active', TABS[i] === tab))
     this.choose(null)
   }
 

@@ -4,6 +4,7 @@ import type { City } from './City'
 import { sizeOf } from './City'
 import { footprintCenter } from './grid'
 import { freeShapes } from './modelLoading'
+import { withIcons } from '../ui/icons'
 
 // Things in the sky now and then: hot air balloons drifting over town, and,
 // rarely, a UFO that comes to hover over one of your buildings. Tap the UFO
@@ -246,7 +247,7 @@ export class SkyView {
     const parts = visitor === 'sleigh' ? makeSleigh() : makeUfo()
     const button = document.createElement('button')
     button.className = 'sky-gift'
-    button.textContent = visitor === 'sleigh' ? '🎁' : '🛸'
+    button.append(withIcons(visitor === 'sleigh' ? '🎁' : '🛸'))
     const words = visitor === 'sleigh' ? 'A sleigh! Tap it for a gift' : 'A UFO! Tap it for a gift'
     button.setAttribute('aria-label', words)
     button.title = words

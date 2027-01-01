@@ -18,6 +18,7 @@ import type { HolidayChoice } from '../game/holiday'
 import type { SeasonChoice } from '../game/seasons'
 import { CREDITS } from './credits'
 import { el } from './dom'
+import { setText } from './icons'
 import { Sheet, button } from './Sheet'
 
 // Why a backup was kept, as the backups list says it (saveVault.ts).
@@ -113,7 +114,7 @@ export class SettingsPanel {
     size.addEventListener('input', () => this.settings.set('uiScale', Number(size.value)))
     this.settings.onChange((s) => {
       size.value = String(s.uiScale)
-      sizeLabel.textContent = `🔠 Interface size: ${Math.round(s.uiScale * 100)}%`
+      setText(sizeLabel, `🔠 Interface size: ${Math.round(s.uiScale * 100)}%`)
     })
     sizeRow.append(sizeLabel, size)
     sheet.body.append(sizeRow)

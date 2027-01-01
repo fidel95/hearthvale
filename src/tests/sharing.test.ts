@@ -57,15 +57,10 @@ describe('newer emoji', () => {
     expect(leftovers).toEqual([])
   })
 
-  it('each have an icon, drawn on the 24-unit grid', () => {
+  it('each have a picture', () => {
     for (const emoji of ['🪙', '🫙', '🪵', '🪨', '🪣', '🪸']) {
       const [name] = EMOJI_ICONS[emoji]
-      const markup = ICON_MARKUP[name]
-      expect(markup, emoji).toMatch(/^\s*</)
-      expect(markup).not.toContain('undefined') // (a missing ${...} piece)
-      // Every number in it is on the grid, 0 to 24 (with a little room for outlines).
-      // (Colors like #8f5208 aren't numbers on the grid: they're left out.)
-      for (const n of markup.replace(/#[0-9a-f]{3,6}/gi, '').match(/-?\d*\.?\d+/g) ?? []) expect(Math.abs(Number(n)), `${name}: ${n}`).toBeLessThanOrEqual(25)
+      expect(ICON_MARKUP[name], emoji).toContain('<image href=') // cut from the atlas
     }
   })
 })

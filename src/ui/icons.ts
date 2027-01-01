@@ -1,48 +1,32 @@
-// The game's own icons, drawn as SVG (pictures made of shapes, described in
-// text) so they look the same on every phone and computer. Emoji are drawn by
-// the device: the same 🪙 is a gold coin on one phone and a silver one on
-// another, and each brand draws its emoji in a different style.
+// The game's own icons, so they look the same on every phone and computer.
+// Emoji are drawn by the device: the same 🪙 is a gold coin on one phone and a
+// silver one on another, and each brand draws its emoji in a different style.
 //
-// Each icon is drawn on a 24 × 24 grid (the viewBox). Colored drawings have a
-// darker outline of their own color; the small buttons' icons are one color (currentColor: the button's text color,
-// set in style.css), so they sit quietly beside the colorful counters.
-//
-// The class .icon in style.css makes an icon as big as the text around it, so
-// a font-size sizes it, just as it sized the emoji before.
+// Each icon is an SVG element on a 24 × 24 grid (the viewBox). The class .icon
+// in style.css makes it as big as the text around it, so a font-size sizes it,
+// just as it sized the emoji before.
 
-// The main icons are little 3D pictures, like the Diorama design system's:
-// rendered by assets-src/diorama/icons.py into src/art/. Vite turns each
-// import into the picture's address (and gives it a new name when it changes,
-// so phones never show an old one).
-import coinUrl from '../art/coin.png'
-import crateUrl from '../art/crate.png'
-import peopleUrl from '../art/people.png'
-import boltUrl from '../art/bolt.png'
-import starUrl from '../art/star.png'
-import calendarUrl from '../art/calendar.png'
-import hammerUrl from '../art/hammer.png'
-import scrollUrl from '../art/scroll.png'
-import backpackUrl from '../art/backpack.png'
-import trophyUrl from '../art/trophy.png'
-import mapUrl from '../art/map.png'
+// Most icons are little 3D pictures, like the Diorama design system's:
+// rendered by assets-src/diorama/icons.py. All of them sit side by side in one
+// picture (src/art/icons.webp, the "atlas"), so the game downloads one file;
+// src/art/atlas.ts, written by the same script, says where each one is.
+import { ATLAS, ATLAS_CELLS } from '../art/atlas'
 
-// A picture filling the 24 × 24 grid the drawn icons use, so both kinds are
-// sized by the same CSS.
-const picture = (url: string) => `<image href="${url}" x="0" y="0" width="24" height="24"/>`
+// One picture cut out of the atlas: a second <svg> inside the icon that looks
+// at just that picture's square (its viewBox) and stretches it over the
+// 24 × 24 grid the drawn icons use, so both kinds are sized by the same CSS.
+const picture = ([column, row]: [number, number]) =>
+  `<svg x="0" y="0" width="24" height="24" viewBox="${column * ATLAS.step} ${row * ATLAS.step} ${ATLAS.cell} ${ATLAS.cell}" overflow="hidden"><image href="${ATLAS.url}" width="${ATLAS.width}" height="${ATLAS.height}"/></svg>`
 
-// The coral's branches (used twice, see coral below).
-const CORAL = 'M12 20.4V14M12 14 8 9.6V5.6M8 9.6 5 7.6V4.6M12 14l4-4V5M16 10l3-2.4V4.6M12 17.4l-3.4-2.4M12 16.2l3.6-2'
+// Every picture in the atlas, by name: 'coin', 'house', 'strawberry'…
+const PICTURES = Object.fromEntries(Object.entries(ATLAS_CELLS).map(([name, cell]) => [name, picture(cell)])) as Record<keyof typeof ATLAS_CELLS, string>
 
 const ICONS = {
-  // ---- The counters in the top bar
-  coin: picture(coinUrl),
-  crate: picture(crateUrl),
-  people: picture(peopleUrl),
-  bolt: picture(boltUrl),
-  star: picture(starUrl),
-  calendar: picture(calendarUrl),
+  ...PICTURES,
 
-  // ---- The small buttons, top right (one color: the button's)
+  // ---- The small buttons, top right. These are flat drawings in one color
+  // (currentColor: the button's text color, set in style.css), so they sit
+  // quietly beside the colorful counters.
   home: `
     <path d="M3.2 11.6 12 3.8l8.8 7.8" fill="none" stroke="currentColor" stroke-width="2.4"/>
     <path d="M5.8 10.4V19a1.6 1.6 0 0 0 1.6 1.6h3.1v-5.2h3v5.2h3.1a1.6 1.6 0 0 0 1.6-1.6v-8.6L12 5z" fill="currentColor"/>`,
@@ -60,51 +44,6 @@ const ICONS = {
     <circle cx="12" cy="12" r="5.4" fill="none" stroke="currentColor" stroke-width="3.4"/>`,
   wrench: `
     <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z" fill="none" stroke="currentColor" stroke-width="2"/>`,
-
-  // ---- The toolbar at the bottom
-  hammer: picture(hammerUrl),
-  scroll: picture(scrollUrl),
-  backpack: picture(backpackUrl),
-  trophy: picture(trophyUrl),
-  map: picture(mapUrl),
-
-  // ---- On the map
-  // A price tag, on land for sale.
-  tag: `
-    <path d="M3.5 12.2V5A1.5 1.5 0 0 1 5 3.5h7.2a1.5 1.5 0 0 1 1.06.44l7.3 7.3a1.5 1.5 0 0 1 0 2.12l-7.2 7.2a1.5 1.5 0 0 1-2.12 0l-7.3-7.3A1.5 1.5 0 0 1 3.5 12.2z" fill="#ff9d3b" stroke="#9a4d0b" stroke-width="1.5"/>
-    <circle cx="8" cy="8" r="1.8" fill="#fff6e0" stroke="#9a4d0b" stroke-width="1.2"/>`,
-
-  // ---- Things whose emoji are new (2019 to 2021): older phones and
-  // computers show them as empty boxes, so the game draws its own.
-  // A log (lumber, an old stump): bark along it, rings on its cut end.
-  log: `
-    <rect x="2.5" y="7.5" width="16" height="10" rx="2" fill="#b0743c" stroke="#5e3514" stroke-width="1.5"/>
-    <path d="M5 10.6h7.6M6.4 14.4h6.4" stroke="#7e4a20" stroke-width="1.2"/>
-    <ellipse cx="18.4" cy="12.5" rx="3.2" ry="5" fill="#ecc98a" stroke="#5e3514" stroke-width="1.5"/>
-    <ellipse cx="18.4" cy="12.5" rx="1.3" ry="2.3" fill="none" stroke="#b0743c" stroke-width="1.1"/>`,
-  // A boulder: the game's stone grey (modelPaints.ts), lit from the top left.
-  rock: `
-    <path d="M3 18.6 5.2 10.4 10 5.6l6.2 1.2 4.3 5.6.5 6.2a1.2 1.2 0 0 1-1.2 1.2H4.2A1.2 1.2 0 0 1 3 18.6z" fill="#a39d91" stroke="#55514a" stroke-width="1.5"/>
-    <path d="M7 11.2 10.4 8l4.2.8" fill="none" stroke="#dcd7cd" stroke-width="1.4"/>
-    <path d="M12.6 19.6l1.4-5.4 4.2-1.9" fill="none" stroke="#7c776d" stroke-width="1.2"/>`,
-  // A jar of preserves: a red lid, orange jam and a paper label.
-  jar: `
-    <path d="M6 7.4h12v11.4a2.4 2.4 0 0 1-2.4 2.4H8.4A2.4 2.4 0 0 1 6 18.8z" fill="#f29a3a" stroke="#9a4d0b" stroke-width="1.5"/>
-    <rect x="8.6" y="11.2" width="6.8" height="5.2" rx="1" fill="#fff6e0" stroke="#9a4d0b" stroke-width="1"/>
-    <path d="M7.6 9.4v9" stroke="#ffc98a" stroke-width="1.2"/>
-    <rect x="5.6" y="3" width="12.8" height="4" rx="1.2" fill="#e5533f" stroke="#8f2a1c" stroke-width="1.4"/>`,
-  // A pail with a wire handle.
-  bucket: `
-    <path d="M5.6 9.6a6.4 7 0 0 1 12.8 0" fill="none" stroke="#3f4a57" stroke-width="1.6"/>
-    <path d="M4 9.6h16l-2 10.1a1.6 1.6 0 0 1-1.6 1.3H7.6A1.6 1.6 0 0 1 6 19.7z" fill="#4f9be3" stroke="#21588f" stroke-width="1.5"/>
-    <ellipse cx="12" cy="9.6" rx="8" ry="1.6" fill="#8cc6f5" stroke="#21588f" stroke-width="1.3"/>
-    <path d="M6.9 13.6h10.2" stroke="#8cc6f5" stroke-width="1.2"/>`,
-  // Branching pink coral on the sand: each branch drawn twice, a thick dark
-  // line and a thinner light one on top, so it has an outline.
-  coral: `
-    <path d="${CORAL}" fill="none" stroke="#a83a52" stroke-width="4.4"/>
-    <path d="${CORAL}" fill="none" stroke="#f47c96" stroke-width="2.4"/>
-    <path d="M6.5 21.2h11" stroke="#c99a5c" stroke-width="2"/>`,
 }
 
 export type IconName = keyof typeof ICONS
@@ -138,24 +77,235 @@ export function icon(name: IconName, label?: string): SVGSVGElement {
   return copy
 }
 
-// The emoji in the game's words that have an icon of their own, and what a
-// screen reader says for each. The last five are new emoji (like 🪙, from
-// 2020 or 2021) that older devices can't draw; the game keeps them in its
-// words and swaps in its own picture wherever they're shown.
+// The emoji in the game's words that have a picture of their own, and what a
+// screen reader says for each. The words keep their emoji (in quests, tips and
+// messages); the game swaps in its own picture wherever they're shown, so they
+// look the same on every device. Written here without the invisible "show as
+// emoji" mark (U+FE0F) that often follows one.
 export const EMOJI_ICONS: Record<string, [IconName, string]> = {
+  // Money, the counters and rewards
   '🪙': ['coin', 'coins'],
   '📦': ['crate', 'goods'],
+  '👥': ['people', 'people'],
   '⚡': ['bolt', 'energy'],
   '⭐': ['star', 'star'],
+  '★': ['star', 'star'],
+  '☆': ['star-empty', 'empty star'],
+  '♥': ['heart', 'happiness'],
+  '❤': ['heart', 'heart'],
+  '📅': ['calendar', 'calendar'],
+  '🏆': ['trophy', 'trophy'],
+  '🏅': ['medal', 'medal'],
+  '🎖': ['badge', 'medal'],
+  '🎁': ['gift', 'gift'],
+  '🎉': ['party', 'celebration'],
+  '💰': ['money-bag', 'money'],
+  '💸': ['money-wings', 'spending'],
+  '🧾': ['receipt', 'receipt'],
+  '📊': ['chart-bars', 'chart'],
+  '📈': ['chart-up', 'rising chart'],
+  // People
+  '🧑': ['person', 'person'],
+  '🧑‍💼': ['person-office', 'office worker'],
+  '🧑‍🌾': ['person-farmer', 'farmer'],
+  '👩‍🌾': ['woman-farmer', 'farmer'],
+  '🧑‍🍳': ['person-cook', 'cook'],
+  '👨‍🍳': ['man-cook', 'cook'],
+  '👷': ['person-builder', 'builder'],
+  '🧑‍🎨': ['person-artist', 'artist'],
+  '👩‍🎨': ['woman-artist', 'artist'],
+  '🙋': ['person-hand', 'person waving'],
+  '🧑‍🔧': ['person-mechanic', 'mechanic'],
+  '🧑‍🏫': ['person-teacher', 'teacher'],
+  '👩‍🏫': ['woman-teacher', 'teacher'],
+  '🕵': ['person-detective', 'detective'],
+  '🧑‍✈': ['person-pilot', 'pilot'],
+  '👮': ['person-police', 'police officer'],
+  '🤵': ['person-tux', 'person in a tuxedo'],
+  '🧑‍🏭': ['person-welder', 'factory worker'],
+  '🧑‍⚕': ['person-doctor', 'doctor'],
+  '🧑‍🚀': ['astronaut', 'astronaut'],
+  '🏄': ['surfer', 'surfer'],
+  '🎣': ['fishing', 'fishing'],
+  '⛷': ['skier', 'skier'],
+  '✋': ['hand', 'hand'],
+  '👋': ['wave-hand', 'waving hand'],
+  '👣': ['footprints', 'footprints'],
+  '🐾': ['paw', 'paw print'],
+  '😊': ['smile', 'smile'],
+  '🤝': ['handshake', 'helping hand'],
+  // Buildings and places
+  '🏠': ['house', 'house'],
+  '🏘': ['houses', 'houses'],
+  '🏪': ['shop', 'shop'],
+  '🏭': ['factory', 'factory'],
+  '🏛': ['landmark', 'landmark'],
+  '🏗': ['crane', 'construction'],
+  '🏙': ['city', 'city'],
+  '🏫': ['school', 'school'],
+  '🏥': ['hospital', 'hospital'],
+  '🏢': ['office', 'apartment building'],
+  '🏰': ['castle', 'castle'],
+  '🏞': ['park', 'river'],
+  '🏝': ['island', 'island'],
+  '🏔': ['mountain-snow', 'snowy mountain'],
+  '⛰': ['mountain', 'mountain'],
+  '🏖': ['beach', 'beach'],
+  '🌉': ['bridge', 'bridge'],
+  '⚓': ['anchor', 'anchor'],
+  '⛳': ['golf', 'golf'],
+  '🎡': ['ferris', 'Ferris wheel'],
+  '🎢': ['coaster', 'roller coaster'],
+  '🚡': ['cable-car', 'cable car'],
+  '🏴‍☠': ['pirate-flag', 'pirate flag'],
+  '⛏': ['pickaxe', 'pickaxe'],
+  '🌏': ['globe', 'globe'],
+  // Vehicles
+  '🚗': ['car', 'car'],
+  '🏎': ['racecar', 'racing car'],
+  '🚌': ['bus', 'bus'],
+  '🚒': ['firetruck', 'fire engine'],
+  '🚛': ['truck', 'truck'],
+  '🚜': ['tractor', 'tractor'],
+  '🚆': ['train', 'train'],
+  '🚉': ['station', 'station'],
+  '🚢': ['ship', 'ship'],
+  '⛴': ['ferry', 'ferry'],
+  '⛵': ['sailboat', 'sailboat'],
+  '🚤': ['speedboat', 'speedboat'],
+  '✈': ['plane', 'plane'],
+  '🚀': ['rocket', 'rocket'],
+  '🛸': ['ufo', 'flying saucer'],
+  // Weather and plants
+  '☀': ['sun', 'sun'],
+  '❄': ['snowflake', 'snow'],
+  '🌧': ['rain', 'rain'],
+  '🌪': ['tornado', 'tornado'],
+  '🌊': ['wave', 'wave'],
+  '🔥': ['fire', 'fire'],
+  '💧': ['drop', 'water'],
+  '🌗': ['half-moon', 'day and night'],
+  '✨': ['sparkles', 'sparkles'],
+  '🌸': ['blossom', 'blossom'],
+  '🍂': ['fall-leaves', 'fall leaves'],
+  '🌳': ['tree', 'tree'],
+  '🌲': ['pine', 'pine tree'],
+  '🌿': ['herb', 'leaves'],
+  '🌱': ['seedling', 'seedling'],
+  '🌾': ['wheat', 'wheat'],
+  '🥀': ['wilted', 'wilted flower'],
+  '🌻': ['sunflower', 'sunflower'],
+  // Food and animals
+  '🎃': ['pumpkin', 'pumpkin'],
+  '🍄': ['mushroom', 'mushroom'],
+  '🍓': ['strawberry', 'strawberry'],
+  '🥕': ['carrot', 'carrot'],
+  '🍅': ['tomato', 'tomato'],
+  '🌽': ['corn', 'corn'],
+  '🍇': ['grapes', 'grapes'],
+  '🥔': ['potato', 'potato'],
+  '🍎': ['apple', 'apple'],
+  '🍒': ['cherries', 'cherries'],
+  '🍊': ['orange', 'orange'],
+  '🥚': ['egg', 'egg'],
+  '🥛': ['milk', 'milk'],
+  '🍞': ['bread', 'bread'],
+  '🧀': ['cheese', 'cheese'],
+  '🍷': ['wine', 'wine'],
+  '🥐': ['croissant', 'croissant'],
+  '🥖': ['baguette', 'baguette'],
+  '🧁': ['cupcake', 'cupcake'],
+  '🥧': ['pie', 'pie'],
+  '🥨': ['pretzel', 'pretzel'],
+  '🍯': ['honey', 'honey'],
+  '🫙': ['jar', 'preserves'],
+  '🦞': ['lobster', 'lobster'],
+  '🐟': ['fish', 'fish'],
+  '🐝': ['bee', 'bee'],
+  '🐚': ['shell', 'seashell'],
+  '🦀': ['crab', 'crab'],
+  '🐔': ['chicken', 'chicken'],
+  // Materials and things
   '🪵': ['log', 'log'],
   '🪨': ['rock', 'rock'],
-  '🫙': ['jar', 'preserves'],
+  '🧱': ['bricks', 'bricks'],
+  '🪟': ['window', 'window'],
+  '🔩': ['screw', 'steel'],
+  '🔨': ['hammer', 'hammer'],
+  '🔧': ['spanner', 'wrench'],
+  '🛠': ['tools', 'tools'],
+  '📜': ['scroll', 'scroll'],
+  '🎒': ['backpack', 'backpack'],
+  '🗺': ['map', 'map'],
+  '🧺': ['basket', 'basket'],
+  '🧳': ['suitcase', 'suitcase'],
+  '🛒': ['cart', 'shop'],
+  '👕': ['shirt', 'clothes'],
+  '🛋': ['sofa', 'furniture'],
+  '🧶': ['yarn', 'wool'],
   '🪣': ['bucket', 'bucket'],
   '🪸': ['coral', 'coral'],
+  '🧸': ['teddy', 'teddy bear'],
+  '🕯': ['candle', 'candle'],
+  '🖼': ['picture', 'picture'],
+  '🔑': ['key', 'key'],
+  '🗝': ['old-key', 'old key'],
+  '👒': ['sunhat', 'straw hat'],
+  '🧭': ['compass', 'compass'],
+  '📰': ['newspaper', 'newspaper'],
+  '🎟': ['ticket', 'ticket'],
+  '🎺': ['trumpet', 'trumpet'],
+  '📚': ['books', 'books'],
+  // Signs, tools and buttons
+  '🏷': ['tag', 'price tag'],
+  '📍': ['pin', 'place'],
+  '🔒': ['lock', 'locked'],
+  '⚠': ['warning', 'warning'],
+  '🚧': ['roadblock', 'roadblock'],
+  '🛣': ['road', 'road'],
+  '🛤': ['track', 'railway'],
+  '💡': ['bulb', 'tip'],
+  '🔌': ['plug', 'electricity'],
+  '🧯': ['extinguisher', 'fire extinguisher'],
+  '🛢': ['barrel', 'oil'],
+  '🪖': ['helmet', 'army helmet'],
+  '📷': ['camera', 'camera'],
+  '💾': ['disk', 'save'],
+  '🗑': ['trash', 'bin'],
+  '📬': ['mailbox', 'mail'],
+  '📋': ['clipboard', 'list'],
+  '✅': ['check-box', 'done'],
+  '◻': ['box-empty', 'not done'],
+  '⏸': ['pause', 'paused'],
+  '⏩': ['fast-forward', 'fast forward'],
+  '⏱': ['stopwatch', 'timer'],
+  '🕐': ['clock', 'clock'],
+  '🕒': ['clock', 'clock'],
+  '❓': ['question', 'question mark'],
+  'ℹ': ['info', 'details'],
+  '⬆': ['arrow-up', 'up'],
+  '⬇': ['arrow-down', 'down'],
+  '🔄': ['refresh', 'turn'],
+  '⚙': ['cog', 'settings'],
+  '🔊': ['speaker', 'sound'],
+  '🔠': ['letters', 'letters'],
+  '🖱': ['mouse', 'mouse'],
+  '📲': ['phone', 'phone'],
+  '🎄': ['xmas-tree', 'holiday tree'],
 }
-// Splits text around those emoji. The parentheses keep each emoji as a piece
-// of its own; an invisible "show as emoji" mark after one (U+FE0F) is dropped.
-const EMOJI_PATTERN = new RegExp(`(${Object.keys(EMOJI_ICONS).join('|')})\uFE0F?`, 'u')
+
+// One pattern that finds any of those emoji in a piece of text. Some emoji are
+// several characters joined together (🧑‍🌾 is a person, an invisible "join"
+// and wheat), and the "show as emoji" mark can sit after any of them. Longest
+// first, so a joined emoji wins over the plain one it starts with; and an emoji
+// followed by a join we don't know is left alone rather than cut in two.
+const EMOJI_PATTERN = new RegExp(
+  `((?:${Object.keys(EMOJI_ICONS)
+    .sort((a, b) => b.length - a.length)
+    .map((emoji) => `${[...emoji].join('\\uFE0F?')}\\uFE0F?`)
+    .join('|')})(?!\\u200D))`,
+  'u',
+)
 
 // Text with those emoji swapped for the icons, so "+50 🪙" floating up from a
 // shop shows the same gold coin as the counter it flies to. el() (dom.ts)
@@ -163,7 +313,7 @@ const EMOJI_PATTERN = new RegExp(`(${Object.keys(EMOJI_ICONS).join('|')})\uFE0F?
 export function withIcons(text: string): DocumentFragment {
   const fragment = document.createDocumentFragment()
   for (const piece of text.split(EMOJI_PATTERN)) {
-    const match = EMOJI_ICONS[piece]
+    const match = EMOJI_ICONS[piece.replace(/\uFE0F/g, '')]
     if (match) fragment.append(icon(...match))
     else if (piece) fragment.append(piece)
   }

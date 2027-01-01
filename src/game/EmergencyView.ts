@@ -11,6 +11,7 @@ import { Polyline } from './routes'
 import { PRIORITY, type RoadSpace } from './roadSpace'
 import { liftVehicle } from './bridges'
 import { makeKitCar } from './TrafficView'
+import { withIcons } from '../ui/icons'
 
 // Fires, and the emergency services that answer them.
 //
@@ -150,7 +151,7 @@ export class EmergencyView {
     })
     const button = document.createElement('button')
     button.className = 'sky-gift'
-    button.textContent = '🔥'
+    button.append(withIcons('🔥'))
     button.title = button.ariaLabel = 'Fire! Tap to put it out'
     button.addEventListener('click', (e) => {
       e.stopPropagation()

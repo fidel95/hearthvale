@@ -97,16 +97,13 @@ bottom toolbar. On a desktop the top bar is one row; on a phone it's two: the
 counters wrap on the left while the round buttons sit in two rows of three on
 the right (`style.css`, under 440px), which `scripts/topbar-check.mjs`
 measures. Their icons are the game's own (`ui/icons.ts`), so they look the
-same on every device, where emoji differ from one brand of phone to the next:
-the main ones are little 3D pictures (`src/art/`, drawn in Blender by
-`assets-src/diorama/icons.py`), the small buttons' are one-color SVG drawings. The coin, goods, energy and star emoji in any text
-become the same icons too: `el()` and `setText()` pass text through
-`withIcons()`, which swaps each of those emoji for its icon (with a label for
-screen readers). So do five newer emoji older devices draw as empty boxes
-(🪵 🪨 🫙 🪣 🪸, as log, rock, jar, bucket and coral); the game keeps them
-in its words and data, and `src/tests/sharing.test.ts` makes sure no other
-2019–2021 emoji appears. Text outside `el()` and `setText()` (tooltips,
-`<option>`s, the Studio) can't hold an icon, so it avoids them. Everything else is a **Sheet** or a **Modal** (`ui/Sheet.ts`):
+same on every device, where emoji differ from one brand of phone to the next.
+The small round buttons are one-color SVG drawings; everything else is a little
+3D picture ([the pictures](#the-pictures), below). The game's words and data
+still hold ordinary emoji: `el()` and `setText()` pass text through
+`withIcons()`, which swaps each one for its picture, with a label for screen
+readers. Text outside them (tooltips, `<option>`s) can't hold a picture, so it
+avoids emoji. Everything else is a **Sheet** or a **Modal** (`ui/Sheet.ts`):
 
 - A Sheet slides up from the bottom (a drawer on the right on wide screens)
   and leaves the city visible. Only one is open at a time, and tapping the map
@@ -1083,6 +1080,22 @@ cream surfaces, deep green ink, gold for the main button, no borders, soft warm
 shadows. Colors and shadows are variables at the top of `style.css`, so a
 change there changes every screen. Window titles are plain words (`headline()`
 in `ui/Sheet.ts` leaves off a leading emoji).
+
+### The pictures
+
+About 200 soft 3D pictures, one for each emoji the game uses. Blender draws
+them from simple shapes (`assets-src/diorama/`): `icon_kit.py` has the shapes
+and paints, `icons_things.py`, `icons_people.py`, `icons_places.py` and
+`icons_nature.py` have one function per picture, and `icons.py` frames and
+renders each one and lays them all side by side in one file,
+`src/art/icons.webp` (about 600 KB), writing `src/art/atlas.ts` to say which
+square is which. An icon is an SVG that shows just its square, so the whole
+set costs one download.
+
+To add one: write its function, add it to that file's `ICONS` list, run
+`icons.py` (the command is at its top) and give its emoji a line in
+`EMOJI_ICONS` (`ui/icons.ts`). `src/tests/icons.test.ts` fails if the game
+uses an emoji that has no picture.
 
 ## Layers on screen
 

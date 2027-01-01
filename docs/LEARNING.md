@@ -739,12 +739,14 @@ the `*.test.ts` files, and [TAXES.md](TAXES.md)
   is smoother. It costs every pixel a few more steps each frame, so it's a
   choice in Settings, never the default.
 - **Your own icons.** Emoji are drawn by the device, so the same 🪙 is gold on
-  one phone and silver on another. `icons.ts` draws the game's icons as SVG:
-  shapes described in text (circles, paths), sharp at any size, colored like
-  the game. Sized in `em`, an icon is as big as the text around it, so the
-  font sizes that sized the emoji size the icons too. `withIcons()` swaps the
-  coin, goods, energy and star emoji in any text for the icons, so a pop-up,
-  a price and the top bar all show the same coin.
+  one phone and silver on another. `icons.ts` gives the game its own: sized in
+  `em`, an icon is as big as the text around it, so the font sizes that sized
+  the emoji size the icons too. `withIcons()` swaps every emoji in the game's
+  words for its picture, so a pop-up, a price and the top bar all show the same
+  coin, and the words themselves never had to change.
+- **One picture holding many (a "sprite atlas").** 200 small files would mean
+  200 downloads. Instead all the pictures sit in a grid inside one file, and
+  each icon is a window onto one square of it (an SVG `viewBox`).
 - **Ship through CI.** The deploy workflow runs the tests before building, so a
   failing test blocks a release.
 

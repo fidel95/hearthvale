@@ -157,7 +157,7 @@ export class Visit {
   private sign(b: PlacedBuilding, text: string) {
     const el = document.createElement('div')
     el.className = 'franchise-sign'
-    el.textContent = text
+    el.append(withIcons(text))
     const sign = new CSS2DObject(el)
     sign.center.set(0.5, 1)
     sign.position.copy(footprintCenter(b.tile, sizeOf(b))).setY(1.9)

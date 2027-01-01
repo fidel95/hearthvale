@@ -29,6 +29,7 @@ dist-ssr
 assets-src/*
 !assets-src/cartoon/
 !assets-src/blender/
+!assets-src/diorama/
 !assets-src/spare-models/
 
 # Python caches from the Blender model scripts
