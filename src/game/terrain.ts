@@ -116,7 +116,7 @@ export function nearMountain(tile: Tile, reach = 1): boolean {
 }
 
 // Height of a peak's surface at a distance from its middle (the shape
-// MountainView draws: broad flanks to half its height, then a steeper summit).
+// MountainView draws up to half its height; above that it draws a rounder top).
 export function mountainHeight(p: Peak, distance: number): number {
   const base = p.radius + 0.4
   const waist = base * 0.48

@@ -394,14 +394,14 @@ line, the player's season.
   InstancedMesh each for PeopleView and TrafficView, refilled every frame
   (`begin`, `add`, `end`). People cast no sun shadow at all (a skinned mesh
   is dear to draw twice), and vehicles get both.
-- **Mountains:** `mountainShape.ts` builds each peak like a lampshade, from
-  the summit down in rings. Each ring keeps its height but its points are
-  pushed out along spurs and pulled in along gullies (two waves round the
-  mountain), every point is nudged a little, and each flat-shaded face is
-  colored snow, rock or grass by its height and steepness, a shade lighter or
-  darker than the next. The Highlands' lower halves keep exactly to
-  `mountainHeight` (the cable car's top station and the tunnel stand on
-  them). Beyond the world's edge, LandView lays a coarser copy of the
+- **Mountains:** `mountainShape.ts` builds each peak from the summit down in
+  rings, as a smooth toy shape: a soft top, a few broad swells (a wave round
+  the mountain), soft lumps, and smooth shading. Snow is the top of the same
+  surface with a wavy, dripping edge and a small step down to the rock, like
+  icing; grass comes up from the foot. The Highlands' lower halves keep
+  exactly to `mountainHeight` (the cable car's top station and the tunnel
+  stand on them); above that they're drawn rounder and a little lower.
+  Beyond the world's edge, LandView lays a coarser copy of the
   countryside (same colors, texture and seasons), so there's no seam.
 - **Time of day:** `timeOfDay.ts` pins five complete looks (night, dawn, day,
   golden hour, dusk: light colors and strengths, the sun's height, the sky,

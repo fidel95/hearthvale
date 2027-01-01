@@ -14,8 +14,8 @@ import { EAST_RANGE, PEAKS, mountainHeight } from './terrain'
 // looking at turns see-through (the view can be turned to look from any
 // side). A peak with nothing of yours behind it stays solid: a see-through
 // mountain over empty grass just looks like a ghost. Their shapes
-// come from mountainShape.ts: ridged, rough, faceted rock with snow up high
-// and grass low down. (The countryside under them is LandView's.)
+// come from mountainShape.ts: round toy peaks of warm stone, snow poured over
+// the tall ones, grass at the foot. (The countryside under them is LandView's.)
 //
 // The grassy foothills round a peak's foot lie over land you can build on, so
 // they give way: a foothill that a building, a construction site or a road
@@ -25,9 +25,13 @@ const HALF = GRID_SIZE / 2
 
 // The colors of rock, snow and grass (mountainShape.ts's ROCK, SNOW and GREEN,
 // in that order), and how far each turns white in snow mode.
-const COLORS = ['#7e8c84', '#f7fbff', '#68a85c']
+const COLORS = ['#b4aa93', '#fbf8ef', '#8dc66a']
 const SNOWED = [0.35, 0, 0.75]
 const SEE_THROUGH = 0.28 // opacity of a peak in the way
+
+// A round-shouldered peak, h tall and r across at the foot: a soft top, full
+// flanks, and a gentle run-out into the ground.
+const dome = (h: number, r: number) => (d: number) => h * Math.max(0, Math.cos((Math.min(1, d / r) * Math.PI) / 2)) ** 1.5
 
 // A grassy foothill: a dome in the peak's mesh, where it stands (in tiles),
 // which of the mesh's points are its own, and whether it's levelled now.
@@ -66,21 +70,26 @@ export class MountainView {
       const x = p.x - HALF
       const z = p.z - HALF
       const base = p.radius + 0.4
-      // The shape terrain.ts describes (mountainHeight: broad flanks, then a
-      // steeper summit). Its lower half is kept to exactly that shape (the
-      // cable car's top station and the tunnel stand on it), so the ridges
-      // are on the summit, and its roughness is small.
-      const surface = (d: number) => mountainHeight(p, d)
-      parts.push(mountainPart({ x, z, height: p.height, radius: base, surface, rand, ridges: 0.16, rough: 0.1, snowline: p.height >= 8 ? 0.66 : null, treeline: 0.1, sides: 11, rings: 7, exactFoot: 0.5 }))
+      // Up to half its height this is exactly the shape terrain.ts describes
+      // (mountainHeight): the cable car's top station and the tunnel stand on
+      // it. Above that it's drawn rounder and a little lower than the rule,
+      // so it reads as a toy peak, not a spike.
+      const waist = base * 0.48 // where mountainHeight reaches half height
+      const top = p.height * 0.85
+      // (This power makes the two halves meet at the same slope.)
+      const bend = (waist * 0.5) / ((base - waist) * 0.35)
+      const surface = (d: number) => (d >= waist ? mountainHeight(p, d) : top - (top - p.height / 2) * (d / waist) ** bend)
+      parts.push(mountainPart({ x, z, height: p.height, radius: base, surface, rand, ridges: 0.14, rough: 0.12, snowline: p.height >= 8 ? 0.6 : null, treeline: 0.1, exactFoot: 0.5 }))
       // Lower shoulders, poking out of its flanks.
       const turn = rand() * Math.PI
       for (let i = 0; i < 2; i++) {
         const a = turn + i * 2.6 + rand()
-        const h = p.height * (0.35 + rand() * 0.12)
-        const r = p.radius * 0.6
-        const d = p.radius - r * 0.6
-        const surface = (dd: number) => h * Math.pow(Math.max(0, 1 - dd / r), 1.2)
-        parts.push(mountainPart({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, height: h, radius: r, surface, rand, ridges: 0.12, rough: 0.12, snowline: null, treeline: 0.25, sides: 8, rings: 4 }))
+        const h = p.height * (0.28 + rand() * 0.1)
+        const r = p.radius * 0.75
+        const d = p.radius - r * 0.75
+        // (A broad, soft swelling: a rounder shape than a peak's.)
+        const surface = (dd: number) => h * Math.max(0, 1 - (dd / r) ** 2)
+        parts.push(mountainPart({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d, height: h, radius: r, surface, rand, ridges: 0.1, rough: 0.1, snowline: null, treeline: 0.3, sides: 24, rings: 8 }))
       }
       // Grassy foothills round the foot.
       for (let i = 0; i < 3; i++) {
@@ -91,22 +100,20 @@ export class MountainView {
         hills.push({ part: parts.length, x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d, r, h })
         parts.push(hillPart(x + Math.cos(a) * d, z + Math.sin(a) * d, r, h, rand))
       }
-      this.add(scene, parts, new THREE.Vector3(x, 0, z), p.height, base, hills)
+      this.add(scene, parts, new THREE.Vector3(x, 0, z), top, base, hills)
     }
 
     // Close behind the edge of the world, so they rise just past the far lots.
     const peak = (x: number, z: number) => {
       const height = 7 + rand() * 6
       const radius = height * (0.8 + rand() * 0.25)
-      // Concave flanks: steep near the summit, spreading wide at the foot.
-      const surface = (h: number, r: number) => (d: number) => h * Math.pow(Math.max(0, 1 - d / r), 1.4)
-      const parts: Part[] = [mountainPart({ x, z, height, radius, surface: surface(height, radius), rand, ridges: 0.16, rough: 0.3, snowline: 0.5, treeline: 0.12, sides: 12, rings: 7 })]
+      const parts: Part[] = [mountainPart({ x, z, height, radius, surface: dome(height, radius), rand, ridges: 0.14, rough: 0.28, snowline: 0.62, treeline: 0.14 })]
       // Often a lower second summit beside it, so it reads as a range, not a row of cones.
       if (rand() < 0.6) {
         const a = rand() * Math.PI * 2
         const h = height * (0.5 + rand() * 0.2)
         const r = radius * 0.65
-        parts.push(mountainPart({ x: x + Math.cos(a) * radius * 0.55, z: z + Math.sin(a) * radius * 0.55, height: h, radius: r, surface: surface(h, r), rand, ridges: 0.14, rough: 0.25, snowline: 0.55, treeline: 0.15, sides: 10, rings: 5 }))
+        parts.push(mountainPart({ x: x + Math.cos(a) * radius * 0.55, z: z + Math.sin(a) * radius * 0.55, height: h, radius: r, surface: dome(h, r), rand, ridges: 0.12, rough: 0.22, snowline: 0.66, treeline: 0.16, sides: 24, rings: 10 }))
       }
       // A low, rolling foothill in front.
       const hill = 1.4 + rand() * 1.4
@@ -120,13 +127,12 @@ export class MountainView {
     for (const p of EAST_RANGE) {
       const x = p.x - HALF
       const z = p.z - HALF
-      const surface = (h: number, r: number) => (d: number) => h * Math.pow(Math.max(0, 1 - d / r), 1.4)
-      const parts: Part[] = [mountainPart({ x, z, height: p.height, radius: p.radius, surface: surface(p.height, p.radius), rand, ridges: 0.16, rough: 0.3, snowline: 0.5, treeline: 0.12, sides: 12, rings: 7 })]
+      const parts: Part[] = [mountainPart({ x, z, height: p.height, radius: p.radius, surface: dome(p.height, p.radius), rand, ridges: 0.14, rough: 0.28, snowline: 0.62, treeline: 0.14 })]
       // A lower second summit behind it (further east), so it reads as a range.
       const h = p.height * (0.55 + rand() * 0.15)
       const r = p.radius * 0.65
       const a = (rand() - 0.5) * 1.6
-      parts.push(mountainPart({ x: x + Math.cos(a) * p.radius * 0.6, z: z + Math.sin(a) * p.radius * 0.6, height: h, radius: r, surface: surface(h, r), rand, ridges: 0.14, rough: 0.25, snowline: 0.55, treeline: 0.15, sides: 10, rings: 5 }))
+      parts.push(mountainPart({ x: x + Math.cos(a) * p.radius * 0.6, z: z + Math.sin(a) * p.radius * 0.6, height: h, radius: r, surface: dome(h, r), rand, ridges: 0.12, rough: 0.22, snowline: 0.66, treeline: 0.16, sides: 24, rings: 10 }))
       this.add(scene, parts, new THREE.Vector3(x, 0, z), p.height, p.radius)
     }
     this.setSnow(0)
