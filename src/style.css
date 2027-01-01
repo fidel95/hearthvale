@@ -628,6 +628,11 @@ button {
     font-size: 11px;
   }
 
+  /* Room either side of the words, so "Inventory" and "Collections" don't run together. */
+  .tool-label {
+    padding: 0 3px;
+  }
+
   .tool-icon {
     width: 46px;
     height: 46px;
